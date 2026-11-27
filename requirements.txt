@@ -1,0 +1,16 @@
+PySide6
+pandas
+numpy
+python-dotenv
+httpx
+scikit-learn
+scipy
+pyarrow
+openpyxl
+xlrd
+jinja2
+matplotlib
+pytest
+Pillow
+opencv-python-headless
+PyInstaller

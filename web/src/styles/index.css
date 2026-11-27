@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+/* Self-hosted Plus Jakarta Sans variable font */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/PlusJakartaSans-Variable.ttf") format("truetype");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Dark mode via .dark class pada <html> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Token warna — light mode */
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --subtle: #f5f5f5;
+  --line: #e5e5e5;
+  --line-strong: #0a0a0a;
+  --fg: #0a0a0a;
+  --fg-2: #404040;
+  --muted: #737373;
+  --inverse-bg: #0a0a0a;
+  --inverse-fg: #ffffff;
+  --critical: #b42318;
+  --critical-bg: #fef3f2;
+  --warning: #93600a;
+  --warning-bg: #fffaeb;
+  --good: #067647;
+  --good-bg: #ecfdf3;
+}
+
+/* Token warna — dark mode */
+.dark {
+  --bg: #0a0a0a;
+  --surface: #111111;
+  --subtle: #1a1a1a;
+  --line: #262626;
+  --line-strong: #ffffff;
+  --fg: #fafafa;
+  --fg-2: #c7c7c7;
+  --muted: #8a8a8a;
+  --inverse-bg: #fafafa;
+  --inverse-fg: #0a0a0a;
+  --critical: #f97066;
+  --critical-bg: #2a1211;
+  --warning: #fdb022;
+  --warning-bg: #2a1f0a;
+  --good: #47cd89;
+  --good-bg: #0c2318;
+}
+
+/* Map token ke utilitas Tailwind */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-muted: var(--muted);
+  --color-inverse: var(--inverse-bg);
+  --color-on-inverse: var(--inverse-fg);
+  --color-critical: var(--critical);
+  --color-critical-bg: var(--critical-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-good: var(--good);
+  --color-good-bg: var(--good-bg);
+
+  --font-display: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "Fira Code", monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
+
+/* Print: paksa token light dan rapikan margin A4 */
+@media print {
+  :root,
+  .dark {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --subtle: #f5f5f5;
+    --line: #e5e5e5;
+    --line-strong: #0a0a0a;
+    --fg: #0a0a0a;
+    --fg-2: #404040;
+    --muted: #525252;
+    --inverse-bg: #0a0a0a;
+    --inverse-fg: #ffffff;
+  }
+
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0a0a0a !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+body {
+  @apply bg-bg text-fg font-sans antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+}
+
+/* Skip to content — aksesibilitas */
+.skip-link {
+  @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50
+    focus:bg-inverse focus:text-on-inverse focus:px-4 focus:py-2;
+  border-radius: var(--radius-md);
+}
+
+/* Transisi global — hormati reduced-motion */
+*,
+*::before,
+*::after {
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
