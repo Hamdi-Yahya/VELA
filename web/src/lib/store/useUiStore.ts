@@ -2,14 +2,33 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Theme, ToastItem } from "../types.extra";
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+export interface UiToastItem extends ToastItem {
+  action?: ToastAction;
+  durationMs?: number;
+}
+
 interface UiState {
   theme: Theme;
   sidebarCollapsed: boolean;
-  toasts: ToastItem[];
+  commandPaletteOpen: boolean;
+  savedGapKeys: string[];
+  toasts: UiToastItem[];
 
   setTheme: (theme: Theme) => void;
   toggleSidebar: () => void;
-  addToast: (msg: string, kind?: ToastItem["kind"]) => void;
+  setCommandPaletteOpen: (open: boolean) => void;
+  toggleCommandPalette: () => void;
+  toggleSavedGap: (gapKey: string) => void;
+  addToast: (
+    msg: string,
+    kind?: ToastItem["kind"],
+    options?: { action?: ToastAction; durationMs?: number }
+  ) => void;
   removeToast: (id: string) => void;
 }
 
@@ -18,18 +37,39 @@ export const useUiStore = create<UiState>()(
     (set) => ({
       theme: "system" as Theme,
       sidebarCollapsed: false,
+      commandPaletteOpen: false,
+      savedGapKeys: [],
       toasts: [],
 
       setTheme: (theme: Theme) => set({ theme }),
       toggleSidebar: () =>
         set((s: UiState) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
+      setCommandPaletteOpen: (open: boolean) => set({ commandPaletteOpen: open }),
+      toggleCommandPalette: () =>
+        set((s: UiState) => ({ commandPaletteOpen: !s.commandPaletteOpen })),
+      toggleSavedGap: (gapKey: string) =>
+        set((s: UiState) => ({
+          savedGapKeys: s.savedGapKeys.includes(gapKey)
+            ? s.savedGapKeys.filter((k) => k !== gapKey)
+            : [...s.savedGapKeys, gapKey],
+        })),
 
-      /** Tambah notifikasi toast — auto-dismiss dikelola komponen Toast */
-      addToast: (msg: string, kind: ToastItem["kind"] = "info") =>
+      /** Tambah notifikasi toast — auto-dismiss & aksi opsional dikelola komponen Toast */
+      addToast: (
+        msg: string,
+        kind: ToastItem["kind"] = "info",
+        options?: { action?: ToastAction; durationMs?: number }
+      ) =>
         set((s: UiState) => ({
           toasts: [
-            ...s.toasts,
-            { id: crypto.randomUUID(), message: msg, kind },
+            ...s.toasts.slice(-4),
+            {
+              id: crypto.randomUUID(),
+              message: msg,
+              kind,
+              action: options?.action,
+              durationMs: options?.durationMs ?? 4500,
+            },
           ],
         })),
 
@@ -41,6 +81,7 @@ export const useUiStore = create<UiState>()(
       partialize: (s: UiState) => ({
         theme: s.theme,
         sidebarCollapsed: s.sidebarCollapsed,
+        savedGapKeys: s.savedGapKeys,
       }),
     }
   )

@@ -4,7 +4,7 @@ interface ProgressBarProps {
   showPercent?: boolean;
 }
 
-/** Progress bar linear monokrom untuk upload file dan job proses */
+/** Progress bar linear beraksen indigo untuk upload file dan job proses */
 export default function ProgressBar({
   value,
   label,
@@ -15,26 +15,26 @@ export default function ProgressBar({
     <div className="flex flex-col gap-1.5 w-full">
       {(label || showPercent) && (
         <div className="flex items-center justify-between text-xs">
-          {label && <span className="text-fg-2 truncate">{label}</span>}
+          {label && <span className="text-fg-2 font-medium truncate">{label}</span>}
           {showPercent && (
-            <span className="text-muted tabular-nums ml-auto">{clamped}%</span>
+            <span className="text-accent font-semibold tabular-nums ml-auto">
+              {clamped}%
+            </span>
           )}
         </div>
       )}
       <div
-        className="h-1.5 w-full bg-subtle overflow-hidden"
-        style={{ borderRadius: 2 }}
+        className="h-2 w-full bg-subtle overflow-hidden rounded-full border border-line/60"
         role="progressbar"
         aria-valuenow={clamped}
         aria-valuemin={0}
         aria-valuemax={100}
       >
         <div
-          className="h-full bg-fg transition-[width]"
-          style={{ width: `${clamped}%`, borderRadius: 2 }}
+          className="h-full bg-accent rounded-full transition-[width] duration-300 ease-out"
+          style={{ width: `${clamped}%` }}
         />
       </div>
     </div>
   );
 }
-
