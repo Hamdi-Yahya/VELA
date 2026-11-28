@@ -11,17 +11,34 @@ interface EmptyStateProps {
   };
 }
 
-/** Tampilan kosong — icon + judul + deskripsi + tombol aksi opsional */
-export default function EmptyState({ icon, title, description, action }: EmptyStateProps) {
+/** Tampilan kosong studio — kartu bersih dengan titik halus & CTA aksen */
+export default function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+}: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 px-6 text-center gap-4">
-      {icon && <div className="text-muted">{icon}</div>}
-      <div className="flex flex-col gap-1.5">
-        <p className="font-semibold text-fg">{title}</p>
-        {description && <p className="text-sm text-muted max-w-xs">{description}</p>}
+    <div
+      className="flex flex-col items-center justify-center py-14 px-6 text-center gap-4 border border-dashed border-line bg-surface studio-dots"
+      style={{ borderRadius: "var(--radius-lg)" }}
+    >
+      {icon && (
+        <div
+          className="w-12 h-12 flex items-center justify-center bg-accent-soft border border-accent-border text-accent"
+          style={{ borderRadius: "var(--radius-md)" }}
+        >
+          {icon}
+        </div>
+      )}
+      <div className="flex flex-col gap-1.5 max-w-md">
+        <p className="font-semibold text-base text-fg">{title}</p>
+        {description && (
+          <p className="text-sm text-muted leading-relaxed">{description}</p>
+        )}
       </div>
       {action && (
-        <Button variant="secondary" size="sm" onClick={action.onClick}>
+        <Button variant="primary" size="sm" onClick={action.onClick}>
           {action.label}
         </Button>
       )}

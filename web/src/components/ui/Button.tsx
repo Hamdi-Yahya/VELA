@@ -12,13 +12,13 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    "bg-inverse text-on-inverse hover:opacity-90 disabled:opacity-40",
+    "bg-accent text-accent-fg border border-transparent hover:bg-accent-hover shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-accent)] disabled:opacity-45 disabled:shadow-none",
   secondary:
-    "bg-subtle border border-line text-fg hover:bg-line disabled:opacity-40",
+    "bg-surface border border-line text-fg hover:border-line-hover hover:bg-subtle shadow-[var(--shadow-xs)] disabled:opacity-45",
   ghost:
-    "text-fg-2 hover:bg-subtle disabled:opacity-40",
+    "text-fg-2 border border-transparent hover:bg-subtle hover:text-fg disabled:opacity-45",
   "danger-outline":
-    "border border-critical text-critical hover:bg-critical-bg disabled:opacity-40",
+    "bg-surface border border-critical-border text-critical hover:bg-critical-bg hover:border-critical disabled:opacity-45",
 };
 
 const SIZES: Record<ButtonSize, string> = {
@@ -41,8 +41,9 @@ export default function Button({
       {...props}
       disabled={disabled || loading}
       className={[
-        "inline-flex items-center justify-center font-medium transition-colors cursor-pointer",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-strong",
+        "inline-flex items-center justify-center font-medium transition-all duration-150 cursor-pointer select-none",
+        "active:scale-[0.98] disabled:active:scale-100 disabled:cursor-not-allowed",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         VARIANTS[variant],
         SIZES[size],
         className,
@@ -51,11 +52,11 @@ export default function Button({
     >
       {loading ? (
         <span
-          className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin"
+          className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin shrink-0"
           aria-hidden
         />
       ) : (
-        icon
+        icon && <span className="shrink-0 inline-flex">{icon}</span>
       )}
       {children}
     </button>

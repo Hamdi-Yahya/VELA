@@ -1,7 +1,17 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Cpu, Play, CheckCircle2, ShieldAlert } from "lucide-react";
+import {
+  Cpu,
+  Play,
+  ShieldAlert,
+  Sparkles,
+  Zap,
+  Eye,
+  LayoutGrid,
+  Table2,
+  Trophy,
+} from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
 import EmptyState from "../../components/ui/EmptyState";
 import Card from "../../components/ui/Card";
@@ -14,14 +24,16 @@ import { Checkbox, Select } from "../../components/ui/Input";
 import JobProgress from "../../components/ui/JobProgress";
 import ErrorState from "../../components/ui/ErrorState";
 import Term from "../../components/ui/Term";
+import { MonochromeBarChart } from "../../components/charts/MonochromeCharts";
 import { fetchMlReadiness, type MlReadinessResult } from "../../lib/api/analysis";
 import { fetchMlCatalog, startMlEvaluation } from "../../lib/api/ml";
 import { useJob } from "../../lib/api/jobs";
 import { useDatasetStore } from "../../lib/store/useDatasetStore";
 import { useUiStore } from "../../lib/store/useUiStore";
 import { confidenceLabel } from "../../lib/summary";
-import { formatInt, formatNumber, formatPercent } from "../../lib/format";
+import { formatInt, formatNumber } from "../../lib/format";
 import type { MlEvaluationResult } from "../../lib/types.extra";
+import type { MlRecommendation } from "../../lib/types";
 
 const METRIC_LABELS: Record<string, string> = {
   accuracy: "Akurasi",
@@ -37,7 +49,66 @@ const METRIC_LABELS: Record<string, string> = {
   davies_bouldin_score: "Davies-Bouldin",
 };
 
-/** Halaman ML Intelligence — deteksi task, kesiapan ML, rekomendasi, uji model empiris, dan katalog */
+type NeedFilter = "all" | "accuracy" | "speed" | "explainable";
+
+function inferModelTraits(rec: MlRecommendation): {
+  accuracy: 1 | 2 | 3;
+  speed: 1 | 2 | 3;
+  explainable: 1 | 2 | 3;
+  tags: Exclude<NeedFilter, "all">[];
+} {
+  const key = `${rec.method_id} ${rec.method} ${rec.category ?? ""}`.toLowerCase();
+  const isLinearOrTree =
+    key.includes("linear") ||
+    key.includes("logistic") ||
+    key.includes("ridge") ||
+    key.includes("lasso") ||
+    key.includes("decision_tree") ||
+    key.includes("decision tree") ||
+    key.includes("naive") ||
+    key.includes("bayes");
+  const isEnsemble =
+    key.includes("boost") ||
+    key.includes("forest") ||
+    key.includes("xgb") ||
+    key.includes("lgbm") ||
+    key.includes("catboost") ||
+    key.includes("ensemble");
+  const isHeavy = key.includes("svm") || key.includes("neural") || key.includes("mlp");
+
+  const accuracy: 1 | 2 | 3 = isEnsemble ? 3 : isHeavy ? 3 : 2;
+  const speed: 1 | 2 | 3 = isLinearOrTree || key.includes("kmeans") ? 3 : isHeavy ? 1 : 2;
+  const explainable: 1 | 2 | 3 = isLinearOrTree ? 3 : isEnsemble ? 2 : 1;
+
+  const tags: Exclude<NeedFilter, "all">[] = [];
+  if (accuracy === 3 || (rec.score ?? 0) >= 82) tags.push("accuracy");
+  if (speed === 3) tags.push("speed");
+  if (explainable === 3) tags.push("explainable");
+  if (!tags.length) tags.push("accuracy");
+
+  return { accuracy, speed, explainable, tags };
+}
+
+function TraitDots({ level, label }: { level: 1 | 2 | 3; label: string }) {
+  return (
+    <div className="flex items-center gap-1.5" title={`${label}: ${level}/3`}>
+      <span className="text-[11px] text-muted">{label}</span>
+      <span className="inline-flex items-center gap-0.5">
+        {[1, 2, 3].map((n) => (
+          <span
+            key={n}
+            className={[
+              "w-1.5 h-1.5 rounded-full",
+              n <= level ? "bg-accent" : "bg-line",
+            ].join(" ")}
+          />
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/** Halaman ML Intelligence — deteksi task, filter kebutuhan, comparison matrix, dan evaluasi interaktif */
 export default function Ml() {
   const navigate = useNavigate();
   const analysis = useDatasetStore((s) => s.analysis);
@@ -62,6 +133,11 @@ export default function Ml() {
   const [evalError, setEvalError] = useState<string | null>(null);
   const [catalogTaskFilter, setCatalogTaskFilter] = useState<string>("all");
 
+  // Interactive recommendation filters & view mode
+  const [needFilter, setNeedFilter] = useState<NeedFilter>("all");
+  const [recView, setRecView] = useState<"cards" | "matrix">("cards");
+  const [evalMetricKey, setEvalMetricKey] = useState<string>("");
+
   const [readiness, setReadiness] = useState<MlReadinessResult | null>(null);
   const [readinessBusy, setReadinessBusy] = useState(false);
   const [readinessError, setReadinessError] = useState<string | null>(null);
@@ -69,18 +145,21 @@ export default function Ml() {
   const jobQuery = useJob<MlEvaluationResult>(jobId, (result) => {
     setMlEvaluation(result);
     setJobId(null);
-    addToast("Evaluasi model ML selesai.", "success");
+    addToast("Evaluasi model ML selesai!", "success");
   });
 
-  const openEvalDialog = () => {
+  const openEvalDialog = (preselectedMethodId?: string) => {
     if (!analysis) return;
     const primary = analysis.ml_intelligence.task_detection.primary_task;
     const defaultTask = primary?.task || "binary_classification";
-    const defaultTarget = primary?.target || analysis.column_names[analysis.column_names.length - 1] || "";
-    const recs = analysis.ml_intelligence.recommendation.recommendations
-      .slice(0, 3)
-      .map((r) => r.method_id)
-      .filter(Boolean);
+    const defaultTarget =
+      primary?.target || analysis.column_names[analysis.column_names.length - 1] || "";
+    const recs = preselectedMethodId
+      ? [preselectedMethodId]
+      : analysis.ml_intelligence.recommendation.recommendations
+          .slice(0, 3)
+          .map((r) => r.method_id)
+          .filter(Boolean);
 
     setSelectedTask(defaultTask);
     setSelectedTarget(defaultTarget);
@@ -107,7 +186,9 @@ export default function Ml() {
       setEvalDialogOpen(false);
       setJobId(res.job_id);
     } catch (err) {
-      setEvalError(err instanceof Error ? err.message : "Gagal memulai evaluasi model.");
+      setEvalError(
+        err instanceof Error ? err.message : "Gagal memulai evaluasi model."
+      );
     }
   };
 
@@ -125,7 +206,9 @@ export default function Ml() {
       });
       setReadiness(res);
     } catch (err) {
-      setReadinessError(err instanceof Error ? err.message : "Gagal memeriksa kesiapan ML.");
+      setReadinessError(
+        err instanceof Error ? err.message : "Gagal memeriksa kesiapan ML."
+      );
     } finally {
       setReadinessBusy(false);
     }
@@ -136,9 +219,26 @@ export default function Ml() {
     return Object.entries(catalogQuery.data.methods)
       .map(([id, m]) => ({ id, ...m }))
       .filter(
-        (m) => catalogTaskFilter === "all" || m.suitable_tasks.includes(catalogTaskFilter)
+        (m) =>
+          catalogTaskFilter === "all" || m.suitable_tasks.includes(catalogTaskFilter)
       );
   }, [catalogQuery.data, catalogTaskFilter]);
+
+  const evalResults = mlEvaluation?.evaluation?.results ?? [];
+  const evalMetricKeys = useMemo(() => {
+    const keys = new Set<string>();
+    evalResults.forEach((r) => {
+      Object.entries(r.metrics || {}).forEach(([k, v]) => {
+        if (typeof v === "number" && Number.isFinite(v)) keys.add(k);
+      });
+    });
+    return Array.from(keys);
+  }, [evalResults]);
+
+  const activeEvalMetric =
+    evalMetricKey && evalMetricKeys.includes(evalMetricKey)
+      ? evalMetricKey
+      : evalMetricKeys[0] ?? "";
 
   if (!analysis) {
     return (
@@ -146,10 +246,10 @@ export default function Ml() {
         <PageHeader
           overline="Model"
           title="ML Intelligence"
-          lead="Deteksi task ML yang sesuai, audit kesiapan pemodelan, uji model nyata, dan lihat katalog algoritma."
+          lead="Deteksi task ML yang sesuai, bandingkan karakteristik model, audit kesiapan pemodelan, dan uji model nyata."
         />
         <EmptyState
-          icon={<Cpu size={28} />}
+          icon={<Cpu size={26} />}
           title="Belum ada dataset"
           description="Unggah dataset CSV di halaman Overview agar DORA dapat mendeteksi task ML dan menguji model."
           action={{ label: "Ke Overview", onClick: () => navigate("/") }}
@@ -160,15 +260,28 @@ export default function Ml() {
 
   const { task_detection, recommendation } = analysis.ml_intelligence;
   const primary = task_detection.primary_task;
-  const evalResults = mlEvaluation?.evaluation?.results ?? [];
   const bestMethodId = mlEvaluation?.best_method?.method_id;
+
+  const filteredRecs = recommendation.recommendations.filter((rec) => {
+    if (needFilter === "all") return true;
+    return inferModelTraits(rec).tags.includes(needFilter);
+  });
+
+  const evalChartData = activeEvalMetric
+    ? evalResults
+        .filter((r) => typeof r.metrics?.[activeEvalMetric] === "number")
+        .map((r) => ({
+          label: r.method || r.method_id,
+          value: Number(r.metrics[activeEvalMetric]),
+        }))
+    : [];
 
   return (
     <div className="space-y-8">
       <PageHeader
-        overline="Model"
+        overline="Machine Learning Studio"
         title="ML Intelligence"
-        lead={`Deteksi tugas, audit kesiapan pemodelan, dan pengujian model machine learning untuk ${analysis.filename}.`}
+        lead={`Deteksi tugas, matriks perbandingan algoritma, audit kesiapan, dan pengujian silang untuk ${analysis.filename}.`}
         actions={
           sourceFile ? (
             <>
@@ -185,7 +298,7 @@ export default function Ml() {
                 variant="primary"
                 size="sm"
                 icon={<Play size={13} />}
-                onClick={openEvalDialog}
+                onClick={() => openEvalDialog()}
                 disabled={!!jobId}
               >
                 Uji Model pada Data Saya
@@ -196,8 +309,8 @@ export default function Ml() {
       />
 
       {!sourceFile && (
-        <Card padding="sm" className="text-xs text-fg-2 bg-subtle">
-          Mode pratinjau hanya menampilkan estimasi awal. Unggah file CSV asli di Overview untuk menjalankan audit kesiapan ML dan pelatihan model nyata.
+        <Card padding="sm" tone="accent" className="text-xs text-fg-2">
+          Mode pratinjau menampilkan estimasi rekomendasi awal. Unggah file CSV asli di Overview untuk menjalankan audit kesiapan ML dan pelatihan model nyata.
         </Card>
       )}
 
@@ -213,34 +326,48 @@ export default function Ml() {
         <ErrorState
           title="Evaluasi model gagal"
           reason={jobQuery.data.error || "Terjadi kesalahan saat melatih model."}
-          onRetry={openEvalDialog}
+          onRetry={() => openEvalDialog()}
         />
       )}
 
-      {readinessError && <ErrorState title="Audit kesiapan ML gagal" reason={readinessError} />}
+      {readinessError && (
+        <ErrorState title="Audit kesiapan ML gagal" reason={readinessError} />
+      )}
 
       {/* Audit Kesiapan ML */}
       {readiness && (
-        <section className="space-y-4">
+        <section className="space-y-4 animate-fade-in">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-fg">Audit Kesiapan ML (Pre-Modeling)</h2>
+              <h2 className="text-base font-semibold text-fg">
+                Audit Kesiapan ML (Pre-Modeling)
+              </h2>
               <p className="text-xs text-fg-2 mt-0.5">{readiness.summary_note}</p>
             </div>
             <StatusBadge
-              kind={readiness.leakage.status === "Issue" ? "critical" : readiness.leakage.status === "Warning" ? "warning" : "good"}
+              kind={
+                readiness.leakage.status === "Issue"
+                  ? "critical"
+                  : readiness.leakage.status === "Warning"
+                    ? "warning"
+                    : "good"
+              }
               label={readiness.problem_definition.summary}
             />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Card padding="md" className="space-y-2 text-xs">
-              <h3 className="text-sm font-semibold text-fg">Kebocoran Data (Data Leakage)</h3>
+              <h3 className="text-sm font-semibold text-fg">
+                Kebocoran Data (Data Leakage)
+              </h3>
               <p className="text-fg-2">{readiness.leakage.summary}</p>
               {readiness.leakage.items?.length > 0 && (
                 <ul className="space-y-1 text-critical">
                   {readiness.leakage.items.map((item, i) => (
-                    <li key={i}>• <span className="font-mono">{item.column}</span>: {item.reason}</li>
+                    <li key={i}>
+                      • <span className="font-mono">{item.column}</span>: {item.reason}
+                    </li>
                   ))}
                 </ul>
               )}
@@ -249,26 +376,32 @@ export default function Ml() {
             <Card padding="md" className="space-y-2 text-xs">
               <h3 className="text-sm font-semibold text-fg">Keseimbangan Kelas</h3>
               <p className="text-fg-2">{readiness.class_balance.summary}</p>
-              {readiness.class_balance.applicable && readiness.class_balance.classes.length > 0 && (
-                <ul className="space-y-1">
-                  {readiness.class_balance.classes.slice(0, 6).map((c) => (
-                    <li key={c.label} className="flex justify-between tabular-nums">
-                      <span>{c.label}</span>
-                      <span className="text-muted">
-                        {formatInt(c.count)} ({formatPercent(c.percentage)})
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              {readiness.class_balance.applicable &&
+                readiness.class_balance.classes.length > 0 && (
+                  <ul className="space-y-1.5 pt-1">
+                    {readiness.class_balance.classes.slice(0, 6).map((c) => (
+                      <li key={c.label}>
+                        <ScoreBar
+                          label={`${c.label} (${formatInt(c.count)})`}
+                          value={c.percentage}
+                          tone="accent"
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
             </Card>
 
             <Card padding="md" className="space-y-2 text-xs">
-              <h3 className="text-sm font-semibold text-fg">Saran Split & Preprocessing</h3>
+              <h3 className="text-sm font-semibold text-fg">
+                Saran Split & Preprocessing
+              </h3>
               <p className="text-fg-2">{readiness.split.summary}</p>
               <p className="text-fg-2">{readiness.preprocessing.summary}</p>
               {readiness.preprocessing.recommendations?.slice(0, 4).map((rec, i) => (
-                <p key={i} className="text-muted">• {rec}</p>
+                <p key={i} className="text-muted">
+                  • {rec}
+                </p>
               ))}
             </Card>
 
@@ -277,7 +410,11 @@ export default function Ml() {
               <p className="text-fg-2">{readiness.data_types.summary}</p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {readiness.data_types.columns.slice(0, 12).map((col) => (
-                  <span key={col.column} className="px-2 py-0.5 bg-subtle border border-line font-mono text-[11px]" style={{ borderRadius: "var(--radius-sm)" }}>
+                  <span
+                    key={col.column}
+                    className="px-2 py-0.5 bg-subtle border border-line font-mono text-[11px]"
+                    style={{ borderRadius: "var(--radius-sm)" }}
+                  >
                     {col.column}: {col.detected_type}
                   </span>
                 ))}
@@ -285,17 +422,29 @@ export default function Ml() {
             </Card>
           </div>
 
-          <Disclosure expandLabel="Lihat checklist 15 tahap pipeline ML" collapseLabel="Tutup checklist">
+          <Disclosure
+            expandLabel="Lihat checklist 15 tahap pipeline ML"
+            collapseLabel="Tutup checklist"
+          >
             <Card padding="md">
               <div className="divide-y divide-line text-xs">
                 {readiness.pipeline_checklist.map((step) => (
-                  <div key={step.stage} className="py-2 flex flex-wrap items-center justify-between gap-2">
+                  <div
+                    key={step.stage}
+                    className="py-2 flex flex-wrap items-center justify-between gap-2"
+                  >
                     <div>
                       <p className="font-medium text-fg">{step.stage}</p>
                       <p className="text-muted">{step.details}</p>
                     </div>
                     <StatusBadge
-                      kind={step.status === "Done" ? "good" : step.status === "Recommended" ? "warning" : "info"}
+                      kind={
+                        step.status === "Done"
+                          ? "good"
+                          : step.status === "Recommended"
+                            ? "warning"
+                            : "info"
+                      }
                       label={step.status}
                     />
                   </div>
@@ -306,12 +455,14 @@ export default function Ml() {
         </section>
       )}
 
-      {/* Hasil Uji Model Nyata */}
+      {/* Hasil Uji Model Empiris dengan Visualisasi Metrik Interaktif */}
       {mlEvaluation && (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <section className="space-y-4 animate-fade-in">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-fg">Hasil Uji Model Empiris</h2>
+              <h2 className="text-base font-semibold text-fg">
+                Hasil Evaluasi Model Empiris
+              </h2>
               <p className="text-xs text-fg-2 mt-0.5">
                 {mlEvaluation.evaluation.message ||
                   `Task: ${mlEvaluation.primary_task?.label || mlEvaluation.primary_task?.task || "—"} · Validasi: ${mlEvaluation.evaluation.validation || "K-Fold"}`}
@@ -325,32 +476,75 @@ export default function Ml() {
             )}
           </div>
 
+          {evalChartData.length > 0 && (
+            <Card padding="lg" className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Trophy size={15} className="text-accent" />
+                  <h3 className="text-sm font-semibold text-fg">
+                    Perbandingan Visual Metrik ({METRIC_LABELS[activeEvalMetric] ?? activeEvalMetric})
+                  </h3>
+                </div>
+                {evalMetricKeys.length > 1 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {evalMetricKeys.map((mk) => (
+                      <button
+                        key={mk}
+                        type="button"
+                        onClick={() => setEvalMetricKey(mk)}
+                        className={[
+                          "px-2.5 py-1 text-xs font-medium border rounded-full transition-colors cursor-pointer",
+                          mk === activeEvalMetric
+                            ? "bg-accent-soft text-accent border-accent-border"
+                            : "bg-surface text-muted border-line hover:text-fg",
+                        ].join(" ")}
+                      >
+                        {METRIC_LABELS[mk] ?? mk}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <MonochromeBarChart
+                data={evalChartData}
+                valueLabel={METRIC_LABELS[activeEvalMetric] ?? activeEvalMetric}
+                height={230}
+                horizontal
+                multiColor
+                interactiveControls={false}
+                exportName={`evaluasi_ml_${activeEvalMetric}`}
+                exportTitle={`Perbandingan Model — ${METRIC_LABELS[activeEvalMetric] ?? activeEvalMetric}`}
+              />
+            </Card>
+          )}
+
           {evalResults.length > 0 ? (
-            <div className="border border-line bg-surface overflow-x-auto" style={{ borderRadius: "var(--radius-md)" }}>
+            <div
+              className="border border-line bg-surface overflow-x-auto"
+              style={{ borderRadius: "var(--radius-md)", boxShadow: "var(--shadow-xs)" }}
+            >
               <table className="w-full text-xs border-collapse text-left">
                 <thead className="bg-subtle border-b border-line">
                   <tr>
-                    <th className="px-4 py-2.5 font-medium text-fg-2">Peringkat</th>
-                    <th className="px-4 py-2.5 font-medium text-fg-2">Metode</th>
-                    <th className="px-4 py-2.5 font-medium text-fg-2">Metrik Evaluasi</th>
-                    <th className="px-4 py-2.5 font-medium text-fg-2">Status</th>
+                    <th className="px-4 py-2.5 font-semibold text-fg-2">Peringkat</th>
+                    <th className="px-4 py-2.5 font-semibold text-fg-2">Metode</th>
+                    <th className="px-4 py-2.5 font-semibold text-fg-2">Metrik Evaluasi</th>
+                    <th className="px-4 py-2.5 font-semibold text-fg-2">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {evalResults.map((item, idx) => {
                     const isBest = item.method_id === bestMethodId || idx === 0;
                     return (
-                      <tr key={item.method_id} className={isBest ? "bg-subtle/60" : ""}>
-                        <td className="px-4 py-3 font-semibold tabular-nums text-fg">
+                      <tr key={item.method_id} className={isBest ? "bg-accent-soft/35" : "hover:bg-subtle/60"}>
+                        <td className="px-4 py-3 font-bold tabular-nums text-fg">
                           #{idx + 1}
                         </td>
-                        <td className="px-4 py-3 font-medium text-fg">
+                        <td className="px-4 py-3 font-semibold text-fg">
                           <div className="flex items-center gap-2">
                             <span>{item.method || item.method_id}</span>
                             {isBest && (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 bg-inverse text-on-inverse" style={{ borderRadius: "var(--radius-sm)" }}>
-                                <CheckCircle2 size={10} /> Terbaik
-                              </span>
+                              <StatusBadge kind="good" label="Terbaik" />
                             )}
                           </div>
                         </td>
@@ -359,7 +553,7 @@ export default function Ml() {
                             {Object.entries(item.metrics || {}).map(([k, v]) => (
                               <span key={k} className="text-fg-2">
                                 <span className="text-muted">{METRIC_LABELS[k] ?? k}: </span>
-                                <strong className="text-fg">
+                                <strong className={k === activeEvalMetric ? "text-accent" : "text-fg"}>
                                   {typeof v === "number" ? formatNumber(v, 3) : String(v)}
                                 </strong>
                               </span>
@@ -382,7 +576,8 @@ export default function Ml() {
           ) : (
             <Card padding="md">
               <p className="text-sm text-fg-2">
-                {mlEvaluation.evaluation.message || "Tidak ada model yang berhasil dievaluasi."}
+                {mlEvaluation.evaluation.message ||
+                  "Tidak ada model yang berhasil dievaluasi."}
               </p>
             </Card>
           )}
@@ -391,21 +586,24 @@ export default function Ml() {
 
       {/* Seksi 1: Deteksi Task */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card padding="lg" className="space-y-3">
+        <Card padding="lg" tone="accent" className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-fg">Tugas yang terdeteksi</h2>
-            <StatusBadge kind="info" label="Estimasi awal" />
+            <StatusBadge kind="info" label="Estimasi otomatis" />
           </div>
           {primary ? (
             <>
-              <p className="text-lg font-semibold text-fg">
+              <p className="text-xl font-bold text-fg">
                 {primary.label || primary.task}
               </p>
               <p className="text-xs text-fg-2">
                 {primary.target ? (
                   <>
                     Kandidat <Term id="target">target</Term>:{" "}
-                    <span className="font-mono font-semibold text-fg">{primary.target}</span> ·{" "}
+                    <span className="font-mono font-semibold text-accent">
+                      {primary.target}
+                    </span>{" "}
+                    ·{" "}
                   </>
                 ) : null}
                 {confidenceLabel(primary.score)}
@@ -434,6 +632,7 @@ export default function Ml() {
                   key={t.task}
                   value={t.score ?? 0}
                   label={`${t.label || t.task}${t.target ? ` (${t.target})` : ""}`}
+                  tone="accent"
                 />
               ))}
             </div>
@@ -443,47 +642,232 @@ export default function Ml() {
         </Card>
       </section>
 
-      {/* Seksi 2: Rekomendasi Metode */}
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-base font-semibold text-fg">Rekomendasi metode</h2>
-          <p className="text-xs text-fg-2 mt-0.5">{recommendation.message}</p>
+      {/* Seksi 2: Rekomendasi Metode + Filter Kebutuhan & Comparison Matrix */}
+      <section className="space-y-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-fg">
+              Rekomendasi & Perbandingan Model
+            </h2>
+            <p className="text-xs text-muted mt-0.5">{recommendation.message}</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Filter kebutuhan */}
+            <div
+              className="inline-flex flex-wrap items-center gap-1 bg-subtle border border-line p-1 text-xs"
+              style={{ borderRadius: "var(--radius-sm)" }}
+            >
+              {(
+                [
+                  { id: "all", label: "Semua", icon: null },
+                  { id: "accuracy", label: "Akurasi", icon: <Sparkles size={12} /> },
+                  { id: "speed", label: "Cepat", icon: <Zap size={12} /> },
+                  { id: "explainable", label: "Mudah Dijelaskan", icon: <Eye size={12} /> },
+                ] as const
+              ).map((f) => {
+                const active = needFilter === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setNeedFilter(f.id)}
+                    className={[
+                      "inline-flex items-center gap-1 px-2.5 py-1 font-medium transition-colors cursor-pointer",
+                      active
+                        ? "bg-surface text-accent shadow-[var(--shadow-xs)]"
+                        : "text-muted hover:text-fg",
+                    ].join(" ")}
+                    style={{ borderRadius: "calc(var(--radius-sm) - 2px)" }}
+                  >
+                    {f.icon}
+                    {f.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Toggle Kartu vs Matrix */}
+            <div
+              className="inline-flex items-center bg-subtle border border-line p-1 text-xs"
+              style={{ borderRadius: "var(--radius-sm)" }}
+            >
+              <button
+                type="button"
+                onClick={() => setRecView("cards")}
+                className={[
+                  "inline-flex items-center gap-1 px-2 py-1 font-medium cursor-pointer",
+                  recView === "cards"
+                    ? "bg-surface text-accent shadow-[var(--shadow-xs)]"
+                    : "text-muted hover:text-fg",
+                ].join(" ")}
+                style={{ borderRadius: "calc(var(--radius-sm) - 2px)" }}
+              >
+                <LayoutGrid size={12} />
+                Kartu
+              </button>
+              <button
+                type="button"
+                onClick={() => setRecView("matrix")}
+                className={[
+                  "inline-flex items-center gap-1 px-2 py-1 font-medium cursor-pointer",
+                  recView === "matrix"
+                    ? "bg-surface text-accent shadow-[var(--shadow-xs)]"
+                    : "text-muted hover:text-fg",
+                ].join(" ")}
+                style={{ borderRadius: "calc(var(--radius-sm) - 2px)" }}
+              >
+                <Table2 size={12} />
+                Matriks
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div className="space-y-3">
-          {recommendation.recommendations.map((rec, index) => (
-            <Card key={rec.method_id} padding="md" className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-xs font-semibold text-muted tabular-nums w-5">
-                    #{index + 1}
-                  </span>
-                  <h3 className="text-sm font-semibold text-fg">{rec.method}</h3>
-                  {rec.category && <StatusBadge kind="info" label={rec.category} />}
-                </div>
-                {rec.score !== undefined && (
-                  <span className="text-xs font-medium text-fg tabular-nums">
-                    {confidenceLabel(rec.score)}
-                  </span>
-                )}
-              </div>
-              {rec.score !== undefined && <ScoreBar value={rec.score} showValue={false} />}
-              {rec.description && (
-                <p className="text-xs text-fg-2 leading-relaxed">{rec.description}</p>
-              )}
-            </Card>
-          ))}
-        </div>
+        {filteredRecs.length === 0 ? (
+          <Card padding="md">
+            <p className="text-xs text-muted">
+              Tidak ada model rekomendasi yang cocok dengan filter ini. Klik “Semua” untuk melihat seluruh daftar.
+            </p>
+          </Card>
+        ) : recView === "matrix" ? (
+          <div
+            className="border border-line bg-surface overflow-x-auto animate-fade-in"
+            style={{ borderRadius: "var(--radius-md)", boxShadow: "var(--shadow-xs)" }}
+          >
+            <table className="w-full text-xs border-collapse text-left">
+              <thead className="bg-subtle border-b border-line">
+                <tr>
+                  <th className="px-4 py-2.5 font-semibold text-fg-2">Model</th>
+                  <th className="px-4 py-2.5 font-semibold text-fg-2">Kategori</th>
+                  <th className="px-4 py-2.5 font-semibold text-fg-2 text-right">Kecocokan</th>
+                  <th className="px-4 py-2.5 font-semibold text-fg-2">Akurasi</th>
+                  <th className="px-4 py-2.5 font-semibold text-fg-2">Kecepatan</th>
+                  <th className="px-4 py-2.5 font-semibold text-fg-2">Interpretabilitas</th>
+                  {sourceFile && <th className="px-4 py-2.5 font-semibold text-fg-2 text-right">Aksi</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {filteredRecs.map((rec) => {
+                  const traits = inferModelTraits(rec);
+                  return (
+                    <tr key={rec.method_id} className="hover:bg-subtle/60">
+                      <td className="px-4 py-3 font-semibold text-fg">{rec.method}</td>
+                      <td className="px-4 py-3">
+                        {rec.category ? <StatusBadge kind="info" label={rec.category} /> : "—"}
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-accent">
+                        {rec.score !== undefined ? `${Math.round(rec.score)}/100` : "—"}
+                      </td>
+                      <td className="px-4 py-3">
+                        <TraitDots level={traits.accuracy} label="" />
+                      </td>
+                      <td className="px-4 py-3">
+                        <TraitDots level={traits.speed} label="" />
+                      </td>
+                      <td className="px-4 py-3">
+                        <TraitDots level={traits.explainable} label="" />
+                      </td>
+                      {sourceFile && (
+                        <td className="px-4 py-3 text-right">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => openEvalDialog(rec.method_id)}
+                            disabled={!!jobId}
+                          >
+                            Uji
+                          </Button>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 stagger-children">
+            {filteredRecs.map((rec, index) => {
+              const traits = inferModelTraits(rec);
+              return (
+                <Card
+                  key={rec.method_id}
+                  padding="lg"
+                  interactive
+                  className="flex flex-col justify-between gap-3.5"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-6 h-6 rounded-full bg-accent-soft text-accent text-xs font-bold inline-flex items-center justify-center shrink-0 tabular-nums">
+                          {index + 1}
+                        </span>
+                        <h3 className="text-sm font-semibold text-fg truncate">
+                          {rec.method}
+                        </h3>
+                        {rec.category && (
+                          <StatusBadge kind="info" label={rec.category} />
+                        )}
+                      </div>
+                      {rec.score !== undefined && (
+                        <span className="text-xs font-bold text-accent tabular-nums">
+                          {Math.round(rec.score)}/100
+                        </span>
+                      )}
+                    </div>
+
+                    {rec.score !== undefined && (
+                      <ScoreBar value={rec.score} showValue={false} tone="accent" />
+                    )}
+
+                    {rec.description && (
+                      <p className="text-xs text-fg-2 leading-relaxed">
+                        {rec.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-line">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <TraitDots level={traits.accuracy} label="Akurasi" />
+                      <TraitDots level={traits.speed} label="Cepat" />
+                      <TraitDots level={traits.explainable} label="Jelas" />
+                    </div>
+                    {sourceFile && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={<Play size={11} />}
+                        onClick={() => openEvalDialog(rec.method_id)}
+                        disabled={!!jobId}
+                      >
+                        Uji
+                      </Button>
+                    )}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Seksi 3: Katalog Lengkap */}
       <section className="space-y-3">
-        <Disclosure expandLabel="Buka katalog lengkap semua metode ML" collapseLabel="Tutup katalog">
+        <Disclosure
+          expandLabel="Buka katalog lengkap semua metode ML"
+          collapseLabel="Tutup katalog"
+        >
           <Card padding="md" className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="text-sm font-semibold text-fg">Katalog algoritma DORA</h2>
-                <p className="text-xs text-muted">Daftar metode yang tersedia beserta tugas yang cocok.</p>
+                <h2 className="text-sm font-semibold text-fg">
+                  Katalog algoritma DORA
+                </h2>
+                <p className="text-xs text-muted">
+                  Daftar metode yang tersedia beserta tugas yang cocok.
+                </p>
               </div>
               {catalogQuery.data && (
                 <div className="w-56">
@@ -493,7 +877,10 @@ export default function Ml() {
                     onChange={(e) => setCatalogTaskFilter(e.target.value)}
                     options={[
                       { value: "all", label: "Semua tugas" },
-                      ...catalogQuery.data.tasks.map((t) => ({ value: t.id, label: t.label })),
+                      ...catalogQuery.data.tasks.map((t) => ({
+                        value: t.id,
+                        label: t.label,
+                      })),
                     ]}
                   />
                 </div>
@@ -504,7 +891,7 @@ export default function Ml() {
               {catalogMethods.map((m) => (
                 <div key={m.id} className="py-3 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium text-fg">{m.name}</span>
+                    <span className="text-sm font-semibold text-fg">{m.name}</span>
                     {m.category && <StatusBadge kind="info" label={m.category} />}
                   </div>
                   <p className="text-xs text-fg-2">{m.description}</p>
@@ -573,10 +960,13 @@ export default function Ml() {
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs font-medium text-fg">
+            <p className="text-xs font-semibold text-fg">
               Pilih metode ({selectedMethods.length}/5 dipilih, kosongkan untuk otomatis)
             </p>
-            <div className="max-h-40 overflow-y-auto border border-line p-3 space-y-2" style={{ borderRadius: "var(--radius-sm)" }}>
+            <div
+              className="max-h-40 overflow-y-auto border border-line p-3 space-y-2 bg-subtle/40"
+              style={{ borderRadius: "var(--radius-sm)" }}
+            >
               {recommendation.recommendations.map((rec) => {
                 const checked = selectedMethods.includes(rec.method_id);
                 return (
@@ -601,10 +991,19 @@ export default function Ml() {
           {evalError && <p className="text-xs text-critical">{evalError}</p>}
 
           <div className="flex justify-end gap-2 pt-2 border-t border-line">
-            <Button variant="ghost" size="sm" onClick={() => setEvalDialogOpen(false)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setEvalDialogOpen(false)}
+            >
               Batal
             </Button>
-            <Button variant="primary" size="sm" onClick={handleStartEvaluation}>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<Play size={12} />}
+              onClick={handleStartEvaluation}
+            >
               Mulai Uji Model
             </Button>
           </div>

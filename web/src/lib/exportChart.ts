@@ -1,26 +1,40 @@
 import type { VisualizationResponse } from "./api/analysis";
 
 function sanitizeFilename(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, "_")
-    .replace(/^_+|_+$/g, "") || "visualisasi_dora";
+  return (
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "_")
+      .replace(/^_+|_+$/g, "") || "visualisasi_dora"
+  );
 }
 
 function getCssVarMap(): Record<string, string> {
   const cs = getComputedStyle(document.documentElement);
   const vars = [
     "--surface",
+    "--surface-elevated",
     "--subtle",
     "--fg",
     "--fg-2",
     "--muted",
     "--line",
     "--line-strong",
+    "--accent",
+    "--accent-hover",
+    "--accent-soft",
+    "--accent-border",
     "--critical",
     "--good",
     "--warning",
+    "--info",
     "--inverse-fg",
+    "--chart-1",
+    "--chart-2",
+    "--chart-3",
+    "--chart-4",
+    "--chart-5",
+    "--chart-6",
   ];
   const map: Record<string, string> = {};
   for (const v of vars) {
@@ -28,17 +42,19 @@ function getCssVarMap(): Record<string, string> {
     if (val) map[v] = val;
   }
   if (!map["--surface"]) map["--surface"] = "#ffffff";
-  if (!map["--fg"]) map["--fg"] = "#111111";
-  if (!map["--fg-2"]) map["--fg-2"] = "#404040";
-  if (!map["--muted"]) map["--muted"] = "#737373";
-  if (!map["--line"]) map["--line"] = "#e5e5e5";
-  if (!map["--critical"]) map["--critical"] = "#b91c1c";
+  if (!map["--fg"]) map["--fg"] = "#0f172a";
+  if (!map["--fg-2"]) map["--fg-2"] = "#334155";
+  if (!map["--muted"]) map["--muted"] = "#64748b";
+  if (!map["--line"]) map["--line"] = "#e2e7f0";
+  if (!map["--accent"]) map["--accent"] = "#4f46e5";
+  if (!map["--chart-1"]) map["--chart-1"] = "#4f46e5";
+  if (!map["--critical"]) map["--critical"] = "#dc2626";
   return map;
 }
 
 function resolveCssVarsInSvg(svgText: string, vars: Record<string, string>): string {
   return svgText.replace(/var\((--[a-zA-Z0-9-]+)(?:\s*,\s*([^)]+))?\)/g, (_m, name, fb) => {
-    return vars[name] ?? (fb ? fb.trim() : "#111111");
+    return vars[name] ?? (fb ? fb.trim() : "#4f46e5");
   });
 }
 
@@ -51,7 +67,12 @@ function triggerDownload(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function loadSvgImage(svgElement: SVGSVGElement, width: number, height: number, vars: Record<string, string>): Promise<HTMLImageElement> {
+function loadSvgImage(
+  svgElement: SVGSVGElement,
+  width: number,
+  height: number,
+  vars: Record<string, string>
+): Promise<HTMLImageElement> {
   const clone = svgElement.cloneNode(true) as SVGSVGElement;
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   clone.setAttribute("width", String(width));
@@ -75,6 +96,43 @@ function loadSvgImage(svgElement: SVGSVGElement, width: number, height: number, 
     };
     img.src = svgUrl;
   });
+}
+
+/** Ekspor grafik SVG langsung sebagai file .svg vektor bersih */
+export function downloadChartAsSvg(
+  container: HTMLElement | null,
+  filename: string
+): boolean {
+  if (!container) return false;
+  const primarySvg =
+    container.querySelector<SVGSVGElement>("svg.recharts-surface") ??
+    container.querySelector<SVGSVGElement>("svg");
+  if (!primarySvg) return false;
+
+  const vars = getCssVarMap();
+  const rect = primarySvg.getBoundingClientRect();
+  const width = Math.max(320, Math.round(rect.width) || 680);
+  const height = Math.max(120, Math.round(rect.height) || 300);
+
+  const clone = primarySvg.cloneNode(true) as SVGSVGElement;
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("width", String(width));
+  clone.setAttribute("height", String(height));
+  if (!clone.getAttribute("viewBox")) {
+    clone.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  }
+
+  // Tambahkan latar belakang solid sesuai tema aktif
+  const bgRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  bgRect.setAttribute("width", "100%");
+  bgRect.setAttribute("height", "100%");
+  bgRect.setAttribute("fill", vars["--surface"]);
+  clone.insertBefore(bgRect, clone.firstChild);
+
+  const serialized = resolveCssVarsInSvg(new XMLSerializer().serializeToString(clone), vars);
+  const blob = new Blob([serialized], { type: "image/svg+xml;charset=utf-8" });
+  triggerDownload(blob, `${sanitizeFilename(filename)}.svg`);
+  return true;
 }
 
 /**
@@ -101,7 +159,9 @@ export async function downloadChartAsPng(
   const svgs = Array.from(container.querySelectorAll("svg"));
 
   if (table && !hasRechartsSvg && svgs.length === 0) {
-    const colHeaders = Array.from(table.querySelectorAll("thead th")).slice(1).map((el) => el.textContent?.trim() ?? "");
+    const colHeaders = Array.from(table.querySelectorAll("thead th"))
+      .slice(1)
+      .map((el) => el.textContent?.trim() ?? "");
     const bodyRows = Array.from(table.querySelectorAll("tbody tr"));
     if (!colHeaders.length || !bodyRows.length) return false;
 
@@ -259,7 +319,10 @@ export async function downloadChartAsPng(
 }
 
 /** Ekspor data numerik/kategori di balik visualisasi aktif sebagai file CSV. */
-export function downloadVisualizationCsv(viz: VisualizationResponse, datasetFilename: string): boolean {
+export function downloadVisualizationCsv(
+  viz: VisualizationResponse,
+  datasetFilename: string
+): boolean {
   const stem = datasetFilename.replace(/\.[^.]+$/, "");
   let lines: string[] = [];
 
@@ -277,7 +340,8 @@ export function downloadVisualizationCsv(viz: VisualizationResponse, datasetFile
     lines = [
       "label,count,min,q1,median,q3,max,outliers_count",
       ...viz.boxes.map(
-        (b) => `"${b.label.replaceAll('"', '""')}",${b.count},${b.min},${b.q1},${b.median},${b.q3},${b.max},${b.outliers.length}`
+        (b) =>
+          `"${b.label.replaceAll('"', '""')}",${b.count},${b.min},${b.q1},${b.median},${b.q3},${b.max},${b.outliers.length}`
       ),
     ];
   } else if (viz.matrix?.columns.length) {
@@ -297,4 +361,3 @@ export function downloadVisualizationCsv(viz: VisualizationResponse, datasetFile
   triggerDownload(blob, `${sanitizeFilename(`${stem}_${viz.chart_type}`)}.csv`);
   return true;
 }
-
