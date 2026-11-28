@@ -599,12 +599,52 @@ export default function Analysis() {
                             setStatSearch(col);
                             navigate("/analisis/statistik");
                           }}
-                          className="px-2 py-0.5 bg-subtle border border-line font-mono text-[11px] hover:border-line-strong cursor-pointer"
+                          className="px-2 py-0.5 bg-subtle border border-line font-mono text-[11px] hover:border-accent-border hover:text-accent transition-colors cursor-pointer"
                           style={{ borderRadius: "var(--radius-sm)" }}
                         >
                           {col}
                         </button>
                       ))}
+                    </div>
+                  )}
+
+                  {sourceFile && item.category === "missing_values" && analysis.profile.missing_values > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line text-xs">
+                      <span className="text-muted">
+                        Perbaikan cepat: isi {formatInt(analysis.profile.missing_values)} sel kosong tanpa mengurangi baris.
+                      </span>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        icon={<Sparkles size={12} />}
+                        loading={isCleaning && cleaningStrategy === "impute"}
+                        disabled={isCleaning}
+                        onClick={() => void runQuickClean("impute")}
+                      >
+                        {cleanPhase === "analyzing" && cleaningStrategy === "impute"
+                          ? "Menganalisis ulang…"
+                          : "Perbaiki Otomatis (Imputasi)"}
+                      </Button>
+                    </div>
+                  )}
+
+                  {sourceFile && item.category === "duplicates" && analysis.profile.duplicate_rows > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line text-xs">
+                      <span className="text-muted">
+                        Perbaikan cepat: hapus {formatInt(analysis.profile.duplicate_rows)} baris ganda.
+                      </span>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        icon={<CopyX size={12} />}
+                        loading={isCleaning && cleaningStrategy === "drop_duplicates"}
+                        disabled={isCleaning}
+                        onClick={() => void runQuickClean("drop_duplicates")}
+                      >
+                        {cleanPhase === "analyzing" && cleaningStrategy === "drop_duplicates"
+                          ? "Menganalisis ulang…"
+                          : "Hapus Duplikat Otomatis"}
+                      </Button>
                     </div>
                   )}
                 </Card>
@@ -735,7 +775,8 @@ export default function Analysis() {
                     <MonochromeBarChart
                       data={vizData.bins.map((b) => ({ label: b.label, value: b.count }))}
                       valueLabel="Frekuensi"
-                      height={300}
+                      height={310}
+                      multiColor={vizData.chart_type === "bar"}
                       exportName={`${vizData.chart_type}_${vizData.column ?? "data"}`}
                       exportTitle={`${vizData.chart_type === "histogram" ? "Histogram" : "Bar Chart"} — ${vizData.column ?? ""}`}
                     />
@@ -885,8 +926,42 @@ export default function Analysis() {
                 <MonochromeBarChart
                   data={activeDist.bins.map((b) => ({ label: b.label, value: b.count }))}
                   valueLabel="Frekuensi"
-                  height={260}
+                  height={270}
+                  multiColor={activeDist.kind === "categorical"}
+                  exportName={`distribusi_${activeDist.column}`}
+                  exportTitle={`Distribusi — ${activeDist.column}`}
                 />
+                {(() => {
+                  const colStat = analysis.statistics.find((s) => s.column === activeDist.column);
+                  const topBin = [...activeDist.bins].sort((a, b) => b.count - a.count)[0];
+                  return (
+                    <div
+                      className="p-3 bg-accent-soft/45 border border-accent-border text-xs text-fg-2 leading-relaxed"
+                      style={{ borderRadius: "var(--radius-sm)" }}
+                    >
+                      <strong className="text-fg">Ringkasan awam ({activeDist.column}):</strong>{" "}
+                      {activeDist.kind === "numeric" && colStat?.mean !== undefined && colStat.mean !== null ? (
+                        <>
+                          Sebagian besar nilai berkumpul di rentang <strong>{topBin?.label ?? "—"}</strong>{" "}
+                          ({formatInt(topBin?.count ?? 0)} data). Rata-ratanya{" "}
+                          <strong>{formatNumber(colStat.mean)}</strong> dengan nilai tengah (median){" "}
+                          <strong>{formatNumber(colStat.median)}</strong>.
+                          {colStat.skewness !== undefined && colStat.skewness !== null && Math.abs(colStat.skewness) >= 0.75
+                            ? colStat.skewness > 0
+                              ? " Sebaran condong ke kanan (ada beberapa nilai sangat tinggi)."
+                              : " Sebaran condong ke kiri (ada beberapa nilai sangat rendah)."
+                            : " Sebaran relatif simetris."}
+                        </>
+                      ) : (
+                        <>
+                          Kategori paling dominan adalah <strong>{topBin?.label ?? "—"}</strong>{" "}
+                          sebanyak <strong>{formatInt(topBin?.count ?? 0)}</strong> data (
+                          {distTotal ? formatPercent(((topBin?.count ?? 0) / distTotal) * 100) : "0%"} dari total).
+                        </>
+                      )}
+                    </div>
+                  );
+                })()}
                 <div className="space-y-2 border-t border-line pt-3">
                   {activeDist.bins.map((bin) => (
                     <div key={bin.label} className="space-y-1 text-xs">
@@ -899,6 +974,7 @@ export default function Analysis() {
                       <ScoreBar
                         value={distTotal ? (bin.count / distTotal) * 100 : 0}
                         showValue={false}
+                        tone="accent"
                       />
                     </div>
                   ))}
@@ -1117,22 +1193,39 @@ export default function Analysis() {
           </p>
 
           {topCorrelations.length > 0 && (
-            <Card padding="md" className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
-                5 pasangan kolom paling berhubungan
-              </h3>
-              <ul className="divide-y divide-line text-xs">
-                {topCorrelations.map((pair) => (
-                  <li key={`${pair.a}-${pair.b}`} className="py-2 flex items-center justify-between gap-2">
-                    <span className="font-mono text-fg">
-                      {pair.a} ↔ {pair.b}
-                    </span>
-                    <span className="tabular-nums font-semibold text-fg">
-                      r = {pair.r.toFixed(3)} ({pair.r >= 0 ? "searah" : "berlawanan"})
-                    </span>
-                  </li>
-                ))}
-              </ul>
+            <Card padding="md" className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  5 pasangan kolom paling berhubungan
+                </h3>
+                <span className="text-[11px] text-muted">Klik sel di matriks bawah untuk detail awam</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {topCorrelations.map((pair) => {
+                  const pos = pair.r >= 0;
+                  return (
+                    <div
+                      key={`${pair.a}-${pair.b}`}
+                      className="p-3 bg-subtle/50 border border-line flex items-center justify-between gap-2 text-xs"
+                      style={{ borderRadius: "var(--radius-sm)" }}
+                    >
+                      <span className="font-mono font-medium text-fg truncate">
+                        {pair.a} ↔ {pair.b}
+                      </span>
+                      <span
+                        className={[
+                          "tabular-nums font-semibold px-2 py-0.5 rounded-full text-[11px] shrink-0",
+                          pos
+                            ? "bg-accent-soft text-accent"
+                            : "bg-critical-bg text-critical",
+                        ].join(" ")}
+                      >
+                        r = {pair.r.toFixed(2)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </Card>
           )}
 

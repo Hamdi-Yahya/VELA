@@ -3,12 +3,17 @@ import { useSearchParams } from "react-router-dom";
 import CodeMirror from "@uiw/react-codemirror";
 import { python } from "@codemirror/lang-python";
 import {
+  Columns2,
   Download,
   FileCode2,
+  GripVertical,
   Play,
   Plus,
   RotateCcw,
+  Rows2,
+  Sparkles,
   Square,
+  Terminal,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -16,15 +21,19 @@ import PageHeader from "../../components/ui/PageHeader";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import { Input, Select } from "../../components/ui/Input";
-import StatusBadge from "../../components/ui/StatusBadge";
 import { useDatasetStore } from "../../lib/store/useDatasetStore";
 import { useUiStore } from "../../lib/store/useUiStore";
-import { localDb, useLiveQuery, type CellOutputItem, type LocalCell } from "../../lib/local/db";
+import {
+  localDb,
+  useLiveQuery,
+  type CellOutputItem,
+  type LocalCell,
+} from "../../lib/local/db";
 
 const DEFAULT_CELL_CODE = (csvName: string) =>
   `import pandas as pd\n\ndf = pd.read_csv("/workspace/${csvName}")\ndf.head(10)`;
 
-/** Editor Analisis lokal berbasis Pyodide (WebAssembly) dan IndexedDB */
+/** Editor Analisis lokal berbasis Pyodide dengan split-pane resizable & snippet cepat */
 export default function Editor() {
   const [searchParams, setSearchParams] = useSearchParams();
   const sourceFile = useDatasetStore((s) => s.sourceFile);
@@ -32,7 +41,12 @@ export default function Editor() {
   const addToast = useUiStore((s) => s.addToast);
 
   const workspaces = useLiveQuery(
-    () => localDb.workspaces.where("kind").equals("notebook").reverse().sortBy("updatedAt"),
+    () =>
+      localDb.workspaces
+        .where("kind")
+        .equals("notebook")
+        .reverse()
+        .sortBy("updatedAt"),
     [],
     []
   );
@@ -49,22 +63,51 @@ export default function Editor() {
     [] as LocalCell[]
   );
 
-  const [runtimeState, setRuntimeState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [runtimeState, setRuntimeState] = useState<
+    "idle" | "loading" | "ready" | "error"
+  >("idle");
   const [runtimeMsg, setRuntimeMsg] = useState("Runtime Python belum dimuat");
   const [runningCellId, setRunningCellId] = useState<string | null>(null);
+  const [focusedCellId, setFocusedCellId] = useState<string | null>(null);
+  const [layoutMode, setLayoutMode] = useState<"split" | "stack">("split");
+  const [splitPct, setSplitPct] = useState(56);
+  const [isDraggingSplit, setIsDraggingSplit] = useState(false);
+
   const [isDark, setIsDark] = useState(() =>
     document.documentElement.classList.contains("dark")
   );
   const workerRef = useRef<Worker | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
+  const splitContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const observer = new MutationObserver(() => {
       setIsDark(document.documentElement.classList.contains("dark"));
     });
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
     return () => observer.disconnect();
   }, []);
+
+  // Drag resize split-pane
+  useEffect(() => {
+    if (!isDraggingSplit) return;
+    const onMove = (e: MouseEvent) => {
+      const rect = splitContainerRef.current?.getBoundingClientRect();
+      if (!rect || rect.width <= 0) return;
+      const pct = ((e.clientX - rect.left) / rect.width) * 100;
+      setSplitPct(Math.min(72, Math.max(35, pct)));
+    };
+    const onUp = () => setIsDraggingSplit(false);
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, [isDraggingSplit]);
 
   // Buat workspace awal otomatis jika belum ada
   useEffect(() => {
@@ -72,7 +115,10 @@ export default function Editor() {
       const id = crypto.randomUUID();
       const now = new Date().toISOString();
       void (async () => {
-        const count = await localDb.workspaces.where("kind").equals("notebook").count();
+        const count = await localDb.workspaces
+          .where("kind")
+          .equals("notebook")
+          .count();
         if (count > 0) return;
         await localDb.workspaces.put({
           id,
@@ -87,7 +133,8 @@ export default function Editor() {
             workspaceId: id,
             order: 0,
             type: "markdown",
-            source: "# Eksplorasi Dataset\nJalankan sel Python di bawah ini langsung di browser.",
+            source:
+              "# Eksplorasi Dataset\nTekan Shift+Enter pada sel Python untuk melihat hasil di panel konsol kanan.",
             outputs: [],
           },
           {
@@ -121,7 +168,9 @@ export default function Editor() {
   const startWorker = useCallback(() => {
     workerRef.current?.terminate();
     setRuntimeState("loading");
-    setRuntimeMsg("Menyiapkan Python di browser (±30 MB pertama kali, selanjutnya di-cache)…");
+    setRuntimeMsg(
+      "Menyiapkan Python Pyodide di browser (±30 MB pertama kali, selanjutnya di-cache)…"
+    );
 
     const worker = new Worker(
       new URL("../../workers/python.worker.ts", import.meta.url),
@@ -151,14 +200,21 @@ export default function Editor() {
         }
       } else if (data.type === "result" && data.cellId && data.result) {
         const outputs: CellOutputItem[] = [];
-        if (data.result.stdout) outputs.push({ kind: "stdout", data: data.result.stdout });
-        if (data.result.stderr) outputs.push({ kind: "stderr", data: data.result.stderr });
-        if (data.result.html) outputs.push({ kind: "html", data: data.result.html });
+        if (data.result.stdout)
+          outputs.push({ kind: "stdout", data: data.result.stdout });
+        if (data.result.stderr)
+          outputs.push({ kind: "stderr", data: data.result.stderr });
+        if (data.result.html)
+          outputs.push({ kind: "html", data: data.result.html });
         if (Array.isArray(data.result.images)) {
-          data.result.images.forEach((b64) => outputs.push({ kind: "image", data: b64 }));
+          data.result.images.forEach((b64) =>
+            outputs.push({ kind: "image", data: b64 })
+          );
         }
-        if (data.result.error) outputs.push({ kind: "error", data: data.result.error });
+        if (data.result.error)
+          outputs.push({ kind: "error", data: data.result.error });
         await localDb.cells.update(data.cellId, { outputs });
+        setFocusedCellId(data.cellId);
         setRunningCellId(null);
       } else if (data.type === "fatal") {
         setRuntimeState("error");
@@ -186,40 +242,56 @@ export default function Editor() {
 
   const runCell = (cell: LocalCell) => {
     if (!workerRef.current || cell.type !== "code") return;
+    setFocusedCellId(cell.id);
     setRunningCellId(cell.id);
-    workerRef.current.postMessage({ type: "run", cellId: cell.id, code: cell.source });
+    workerRef.current.postMessage({
+      type: "run",
+      cellId: cell.id,
+      code: cell.source,
+    });
   };
 
   const runAllCells = () => {
     const codeCells = cells.filter((c) => c.type === "code");
     if (!codeCells.length || !workerRef.current) return;
     for (const c of codeCells) {
-      workerRef.current.postMessage({ type: "run", cellId: c.id, code: c.source });
+      workerRef.current.postMessage({
+        type: "run",
+        cellId: c.id,
+        code: c.source,
+      });
     }
   };
 
   const updateCellSource = async (cellId: string, source: string) => {
     await localDb.cells.update(cellId, { source });
     if (activeWsId) {
-      await localDb.workspaces.update(activeWsId, { updatedAt: new Date().toISOString() });
+      await localDb.workspaces.update(activeWsId, {
+        updatedAt: new Date().toISOString(),
+      });
     }
   };
 
   const addCell = async (type: "code" | "markdown", initialSource?: string) => {
     if (!activeWsId) return;
     const maxOrder = cells.reduce((m, c) => Math.max(m, c.order), -1);
+    const id = crypto.randomUUID();
     await localDb.cells.put({
-      id: crypto.randomUUID(),
+      id,
       workspaceId: activeWsId,
       order: maxOrder + 1,
       type,
-      source: initialSource ?? (type === "code" ? "# Tulis kode Python di sini\n" : "## Catatan\n"),
+      source:
+        initialSource ??
+        (type === "code" ? "# Tulis kode Python di sini\n" : "## Catatan\n"),
       outputs: [],
     });
+    setFocusedCellId(id);
   };
 
   const deleteCell = async (cellId: string) => {
     await localDb.cells.delete(cellId);
+    if (focusedCellId === cellId) setFocusedCellId(null);
   };
 
   const createWorkspace = async () => {
@@ -237,7 +309,9 @@ export default function Editor() {
       workspaceId: id,
       order: 0,
       type: "code",
-      source: sourceFile ? DEFAULT_CELL_CODE(sourceFile.name) : 'print("Siap analisis")',
+      source: sourceFile
+        ? DEFAULT_CELL_CODE(sourceFile.name)
+        : 'print("Siap analisis")',
       outputs: [],
     });
     setSearchParams({ ws: id });
@@ -252,12 +326,18 @@ export default function Editor() {
         source: c.source.split("\n").map((l) => `${l}\n`),
       })),
       metadata: {
-        kernelspec: { display_name: "Python 3", language: "python", name: "python3" },
+        kernelspec: {
+          display_name: "Python 3",
+          language: "python",
+          name: "python3",
+        },
       },
       nbformat: 4,
       nbformat_minor: 5,
     };
-    const blob = new Blob([JSON.stringify(nb, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(nb, null, 2)], {
+      type: "application/json",
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -268,7 +348,11 @@ export default function Editor() {
 
   const exportPython = () => {
     const code = cells
-      .map((c) => (c.type === "markdown" ? `# ${c.source.replace(/\n/g, "\n# ")}` : c.source))
+      .map((c) =>
+        c.type === "markdown"
+          ? `# ${c.source.replace(/\n/g, "\n# ")}`
+          : c.source
+      )
       .join("\n\n");
     const blob = new Blob([code], { type: "text/x-python" });
     const url = URL.createObjectURL(blob);
@@ -298,7 +382,9 @@ export default function Editor() {
         workspaceId: id,
         order: idx,
         type: c.cell_type === "markdown" ? "markdown" : "code",
-        source: Array.isArray(c.source) ? c.source.join("") : String(c.source ?? ""),
+        source: Array.isArray(c.source)
+          ? c.source.join("")
+          : String(c.source ?? ""),
         outputs: [],
       }));
       await localDb.cells.bulkPut(importedCells);
@@ -309,24 +395,124 @@ export default function Editor() {
     }
   };
 
+  const snippets = [
+    {
+      label: "Baca Dataset",
+      code: DEFAULT_CELL_CODE(sourceFile?.name ?? "dataset.csv"),
+    },
+    {
+      label: "Statistik Ringkas",
+      code: "df.describe(include='all').T",
+    },
+    {
+      label: "Cek Missing & Duplikat",
+      code: 'print("Sel kosong per kolom:")\nprint(df.isna().sum()[df.isna().sum() > 0])\nprint("\\nBaris duplikat:", df.duplicated().sum())',
+    },
+    {
+      label: "Plot Distribusi",
+      code: "import matplotlib.pyplot as plt\nnum_cols = df.select_dtypes('number').columns\nif len(num_cols):\n    fig, ax = plt.subplots(figsize=(6, 3.5))\n    df[num_cols[0]].hist(bins=18, color='#4f46e5', edgecolor='white', ax=ax)\n    ax.set_title(f'Distribusi {num_cols[0]}')\n    ax.grid(alpha=0.25)\n    plt.tight_layout()\n    plt.show()",
+    },
+    {
+      label: "Korelasi Top",
+      code: "corr = df.select_dtypes('number').corr()\ncorr.round(3)",
+    },
+  ];
+
+  const cellsWithOutput = cells
+    .map((cell, idx) => ({ cell, idx }))
+    .filter(({ cell }) => cell.outputs.length > 0);
+
+  const renderOutputs = (outputs: CellOutputItem[]) => (
+    <div className="space-y-2.5 text-xs">
+      {outputs.map((out, i) => {
+        if (out.kind === "image") {
+          return (
+            <div
+              key={i}
+              className="border border-line bg-white p-2 overflow-hidden"
+              style={{ borderRadius: "var(--radius-sm)" }}
+            >
+              <img
+                src={`data:image/png;base64,${out.data}`}
+                alt="Output grafik Python"
+                className="max-w-full h-auto mx-auto"
+              />
+            </div>
+          );
+        }
+        if (out.kind === "html") {
+          return (
+            <div
+              key={i}
+              className="overflow-x-auto border border-line bg-surface p-2 text-xs [&_table]:w-full [&_table]:border-collapse [&_th]:bg-subtle [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold [&_td]:px-2.5 [&_td]:py-1.5 [&_td]:border-t [&_td]:border-line [&_td]:tabular-nums"
+              style={{ borderRadius: "var(--radius-sm)" }}
+              dangerouslySetInnerHTML={{ __html: out.data }}
+            />
+          );
+        }
+        return (
+          <pre
+            key={i}
+            className={[
+              "p-3 overflow-x-auto font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap border",
+              out.kind === "error" || out.kind === "stderr"
+                ? "bg-critical-bg border-critical-border text-critical"
+                : "bg-subtle/80 border-line text-fg",
+            ].join(" ")}
+            style={{ borderRadius: "var(--radius-sm)" }}
+          >
+            {out.data}
+          </pre>
+        );
+      })}
+    </div>
+  );
+
+  const runtimeDot =
+    runtimeState === "ready"
+      ? "bg-good"
+      : runtimeState === "error"
+        ? "bg-critical"
+        : "bg-warning animate-pulse";
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
-        overline="Alat · Lokal di Browser"
+        overline="Studio Python · WebAssembly"
         title="Editor Analisis"
-        lead="Jalankan kode Python (pandas, numpy, scikit-learn, matplotlib) langsung di browser. Workspace tersimpan di IndexedDB perangkat kamu."
+        lead="Jalankan Python (pandas, numpy, scikit-learn, matplotlib) langsung di browser dengan panel editor & konsol split-pane."
         actions={
           <>
-            <Button variant="secondary" size="sm" icon={<Plus size={13} />} onClick={createWorkspace}>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Plus size={13} />}
+              onClick={createWorkspace}
+            >
               Notebook Baru
             </Button>
-            <Button variant="secondary" size="sm" icon={<Upload size={13} />} onClick={() => importRef.current?.click()}>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Upload size={13} />}
+              onClick={() => importRef.current?.click()}
+            >
               Impor .ipynb
             </Button>
-            <Button variant="secondary" size="sm" icon={<Download size={13} />} onClick={exportNotebook}>
-              Ekspor .ipynb
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Download size={13} />}
+              onClick={exportNotebook}
+            >
+              .ipynb
             </Button>
-            <Button variant="ghost" size="sm" icon={<FileCode2 size={13} />} onClick={exportPython}>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<FileCode2 size={13} />}
+              onClick={exportPython}
+            >
               .py
             </Button>
           </>
@@ -345,201 +531,318 @@ export default function Editor() {
         }}
       />
 
-      <Card padding="sm" className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-56">
-            <Select
-              aria-label="Pilih workspace"
-              value={activeWsId}
-              onChange={(e) => setSearchParams({ ws: e.target.value })}
-              options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
-            />
+      {/* Toolbar Pyodide & Layout */}
+      <Card padding="sm" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
+            <div className="w-52">
+              <Select
+                aria-label="Pilih workspace"
+                value={activeWsId}
+                onChange={(e) => setSearchParams({ ws: e.target.value })}
+                options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
+              />
+            </div>
+
+            <div
+              className="inline-flex items-center gap-2 px-2.5 py-1.5 text-xs border border-line bg-subtle/60 max-w-md"
+              style={{ borderRadius: "var(--radius-sm)" }}
+            >
+              <span className={`w-2 h-2 rounded-full shrink-0 ${runtimeDot}`} />
+              <span className="truncate text-fg-2 font-medium">{runtimeMsg}</span>
+            </div>
+
+            {sourceFile && (
+              <span className="text-xs text-muted hidden xl:inline">
+                Mount:{" "}
+                <code className="text-accent font-mono">
+                  /workspace/{sourceFile.name}
+                </code>
+              </span>
+            )}
           </div>
-          <StatusBadge
-            kind={runtimeState === "ready" ? "good" : runtimeState === "error" ? "critical" : "info"}
-            label={runtimeMsg}
-          />
-          {sourceFile && (
-            <span className="text-xs text-muted">
-              File terpasang: <code className="text-fg">/workspace/{sourceFile.name}</code>
-            </span>
-          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Switch Split vs Stack (desktop) */}
+            <div
+              className="hidden lg:inline-flex items-center bg-subtle border border-line p-0.5 text-xs"
+              style={{ borderRadius: "var(--radius-sm)" }}
+            >
+              <button
+                type="button"
+                onClick={() => setLayoutMode("split")}
+                className={[
+                  "inline-flex items-center gap-1 px-2 py-1 font-medium cursor-pointer",
+                  layoutMode === "split"
+                    ? "bg-surface text-accent shadow-[var(--shadow-xs)]"
+                    : "text-muted hover:text-fg",
+                ].join(" ")}
+                style={{ borderRadius: "calc(var(--radius-sm) - 2px)" }}
+                title="Mode Split-Pane (Editor kiri, Output kanan)"
+              >
+                <Columns2 size={12} /> Split
+              </button>
+              <button
+                type="button"
+                onClick={() => setLayoutMode("stack")}
+                className={[
+                  "inline-flex items-center gap-1 px-2 py-1 font-medium cursor-pointer",
+                  layoutMode === "stack"
+                    ? "bg-surface text-accent shadow-[var(--shadow-xs)]"
+                    : "text-muted hover:text-fg",
+                ].join(" ")}
+                style={{ borderRadius: "calc(var(--radius-sm) - 2px)" }}
+                title="Mode Notebook Vertikal"
+              >
+                <Rows2 size={12} /> Vertikal
+              </button>
+            </div>
+
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<Play size={13} />}
+              disabled={runtimeState !== "ready"}
+              onClick={runAllCells}
+            >
+              Jalankan Semua
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={runningCellId ? <Square size={13} /> : <RotateCcw size={13} />}
+              onClick={() => {
+                setRunningCellId(null);
+                startWorker();
+                addToast("Runtime Python di-reset.", "info");
+              }}
+            >
+              Reset
+            </Button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="primary"
-            size="sm"
-            icon={<Play size={13} />}
-            disabled={runtimeState !== "ready"}
-            onClick={runAllCells}
-          >
-            Jalankan Semua
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={runningCellId ? <Square size={13} /> : <RotateCcw size={13} />}
-            onClick={() => {
-              setRunningCellId(null);
-              startWorker();
-              addToast("Runtime Python di-reset.", "info");
-            }}
-          >
-            Reset Runtime
-          </Button>
+        {/* Snippet kode cepat */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-line text-xs">
+          <span className="inline-flex items-center gap-1 text-muted mr-1 font-medium">
+            <Sparkles size={12} className="text-accent" /> Snippet cepat:
+          </span>
+          {snippets.map((s) => (
+            <button
+              key={s.label}
+              type="button"
+              onClick={() => void addCell("code", s.code)}
+              className="px-2.5 py-1 border border-line bg-surface text-fg-2 hover:text-accent hover:border-accent-border hover:bg-accent-soft/45 transition-colors cursor-pointer"
+              style={{ borderRadius: "var(--radius-sm)" }}
+            >
+              + {s.label}
+            </button>
+          ))}
         </div>
       </Card>
 
-      {/* Template cepat */}
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-muted">Template sel:</span>
-        <button
-          type="button"
-          className="px-2.5 py-1 border border-line bg-surface hover:border-fg-2 cursor-pointer"
-          style={{ borderRadius: "var(--radius-sm)" }}
-          onClick={() =>
-            void addCell(
-              "code",
-              DEFAULT_CELL_CODE(sourceFile?.name ?? "dataset.csv")
-            )
+      {/* Workspace Split-Pane (Resizable) atau Vertikal */}
+      <div
+        ref={splitContainerRef}
+        className={[
+          layoutMode === "split"
+            ? "flex flex-col lg:flex-row gap-4 lg:gap-0 items-stretch"
+            : "space-y-4",
+          isDraggingSplit ? "select-none" : "",
+        ].join(" ")}
+      >
+        {/* Left Pane: Cells */}
+        <div
+          className="space-y-3 min-w-0"
+          style={
+            layoutMode === "split"
+              ? { flexBasis: `${splitPct}%`, flexShrink: 0 }
+              : undefined
           }
         >
-          + Baca dataset aktif
-        </button>
-        <button
-          type="button"
-          className="px-2.5 py-1 border border-line bg-surface hover:border-fg-2 cursor-pointer"
-          style={{ borderRadius: "var(--radius-sm)" }}
-          onClick={() => void addCell("code", "df.describe(include='all')")}
-        >
-          + Statistik ringkas
-        </button>
-        <button
-          type="button"
-          className="px-2.5 py-1 border border-line bg-surface hover:border-fg-2 cursor-pointer"
-          style={{ borderRadius: "var(--radius-sm)" }}
-          onClick={() =>
-            void addCell(
-              "code",
-              "import matplotlib.pyplot as plt\nnum_cols = df.select_dtypes('number').columns\nif len(num_cols):\n    df[num_cols[0]].hist(bins=15, color='#0a0a0a')\n    plt.title(num_cols[0])\n    plt.show()"
-            )
-          }
-        >
-          + Plot distribusi
-        </button>
-      </div>
-
-      {/* Daftar Sel */}
-      <div className="space-y-4">
-        {cells.map((cell, index) => (
-          <Card key={cell.id} padding="md" className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-mono text-muted">
-                [{index + 1}] {cell.type === "code" ? "Python" : "Catatan Markdown"}
-              </span>
-              <div className="flex items-center gap-1.5">
-                {cell.type === "code" && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    icon={<Play size={12} />}
-                    loading={runningCellId === cell.id}
-                    disabled={runtimeState !== "ready"}
-                    onClick={() => runCell(cell)}
-                  >
-                    Jalankan
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={<Trash2 size={13} />}
-                  aria-label="Hapus sel"
-                  onClick={() => void deleteCell(cell.id)}
-                />
-              </div>
-            </div>
-
-            {cell.type === "code" ? (
-              <div
-                className="border border-line overflow-hidden text-sm"
-                style={{ borderRadius: "var(--radius-sm)" }}
-                onKeyDown={(e) => {
-                  if (e.shiftKey && e.key === "Enter") {
-                    e.preventDefault();
-                    runCell(cell);
-                  }
-                }}
+          {cells.map((cell, index) => {
+            const isFocused = focusedCellId === cell.id;
+            return (
+              <Card
+                key={cell.id}
+                padding="md"
+                tone={isFocused ? "accent" : "default"}
+                onClick={() => setFocusedCellId(cell.id)}
+                className="space-y-2.5"
               >
-                <CodeMirror
-                  value={cell.source}
-                  extensions={[python()]}
-                  theme={isDark ? "dark" : "light"}
-                  onChange={(val) => void updateCellSource(cell.id, val)}
-                  basicSetup={{ lineNumbers: true, foldGutter: false }}
-                />
-              </div>
-            ) : (
-              <Input
-                value={cell.source}
-                onChange={(e) => void updateCellSource(cell.id, e.target.value)}
-                aria-label="Catatan markdown"
-              />
-            )}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-mono font-semibold text-muted">
+                    [{index + 1}]{" "}
+                    <span className={cell.type === "code" ? "text-accent" : "text-fg-2"}>
+                      {cell.type === "code" ? "Python" : "Markdown"}
+                    </span>
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {cell.type === "code" && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={<Play size={11} />}
+                        loading={runningCellId === cell.id}
+                        disabled={runtimeState !== "ready"}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          runCell(cell);
+                        }}
+                      >
+                        Jalankan
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={<Trash2 size={13} />}
+                      aria-label="Hapus sel"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void deleteCell(cell.id);
+                      }}
+                    />
+                  </div>
+                </div>
 
-            {cell.outputs.length > 0 && (
-              <div className="border-t border-line pt-3 space-y-2 text-xs">
-                {cell.outputs.map((out, i) => {
-                  if (out.kind === "image") {
-                    return (
-                      <img
-                        key={i}
-                        src={`data:image/png;base64,${out.data}`}
-                        alt="Output grafik"
-                        className="max-w-full border border-line bg-white"
-                        style={{ borderRadius: "var(--radius-sm)" }}
-                      />
-                    );
-                  }
-                  if (out.kind === "html") {
-                    return (
-                      <div
-                        key={i}
-                        className="overflow-x-auto border border-line p-2 [&_table]:w-full [&_table]:border-collapse [&_th]:bg-subtle [&_th]:px-2 [&_th]:py-1 [&_td]:px-2 [&_td]:py-1 [&_td]:border-t [&_td]:border-line"
-                        style={{ borderRadius: "var(--radius-sm)" }}
-                        dangerouslySetInnerHTML={{ __html: out.data }}
-                      />
-                    );
-                  }
-                  return (
-                    <pre
-                      key={i}
-                      className={[
-                        "p-3 overflow-x-auto font-mono whitespace-pre-wrap",
-                        out.kind === "error" || out.kind === "stderr"
-                          ? "bg-critical-bg text-critical"
-                          : "bg-subtle text-fg",
-                      ].join(" ")}
-                      style={{ borderRadius: "var(--radius-sm)" }}
-                    >
-                      {out.data}
-                    </pre>
-                  );
-                })}
-              </div>
-            )}
-          </Card>
-        ))}
+                {cell.type === "code" ? (
+                  <div
+                    className="border border-line overflow-hidden text-sm"
+                    style={{ borderRadius: "var(--radius-sm)" }}
+                    onKeyDown={(e) => {
+                      if (e.shiftKey && e.key === "Enter") {
+                        e.preventDefault();
+                        runCell(cell);
+                      }
+                    }}
+                  >
+                    <CodeMirror
+                      value={cell.source}
+                      extensions={[python()]}
+                      theme={isDark ? "dark" : "light"}
+                      onChange={(val) => void updateCellSource(cell.id, val)}
+                      basicSetup={{ lineNumbers: true, foldGutter: false }}
+                    />
+                  </div>
+                ) : (
+                  <Input
+                    value={cell.source}
+                    onChange={(e) =>
+                      void updateCellSource(cell.id, e.target.value)
+                    }
+                    aria-label="Catatan markdown"
+                  />
+                )}
 
-        <div className="flex gap-2">
-          <Button variant="secondary" size="sm" icon={<Plus size={13} />} onClick={() => void addCell("code")}>
-            Tambah Sel Kode
-          </Button>
-          <Button variant="ghost" size="sm" icon={<Plus size={13} />} onClick={() => void addCell("markdown")}>
-            Tambah Catatan
-          </Button>
+                {/* Di mode stack atau mobile, tampilkan output tepat di bawah sel */}
+                {cell.outputs.length > 0 && (
+                  <div
+                    className={
+                      layoutMode === "split"
+                        ? "lg:hidden border-t border-line pt-3"
+                        : "border-t border-line pt-3"
+                    }
+                  >
+                    {renderOutputs(cell.outputs)}
+                  </div>
+                )}
+              </Card>
+            );
+          })}
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Plus size={13} />}
+              onClick={() => void addCell("code")}
+            >
+              Tambah Sel Kode
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Plus size={13} />}
+              onClick={() => void addCell("markdown")}
+            >
+              Tambah Catatan
+            </Button>
+          </div>
         </div>
+
+        {/* Resizable Drag Divider (Desktop Split Mode) */}
+        {layoutMode === "split" && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Ubah lebar panel editor dan konsol"
+            onMouseDown={() => setIsDraggingSplit(true)}
+            className="hidden lg:flex w-4 items-center justify-center cursor-col-resize group shrink-0"
+          >
+            <div className="w-1 h-24 rounded-full bg-line group-hover:bg-accent transition-colors flex items-center justify-center">
+              <GripVertical size={12} className="text-muted group-hover:text-accent" />
+            </div>
+          </div>
+        )}
+
+        {/* Right Pane: Output Console & Table Viewer (Desktop Split Mode) */}
+        {layoutMode === "split" && (
+          <div className="hidden lg:block flex-1 min-w-0">
+            <Card
+              padding="md"
+              className="sticky top-20 max-h-[calc(100vh-7rem)] overflow-y-auto space-y-4"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-line pb-2.5">
+                <div className="flex items-center gap-2">
+                  <Terminal size={14} className="text-accent" />
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-fg">
+                    Konsol Output & Tabel
+                  </h2>
+                </div>
+                <span className="text-[11px] text-muted tabular-nums">
+                  {cellsWithOutput.length} sel ber-output
+                </span>
+              </div>
+
+              {cellsWithOutput.length === 0 ? (
+                <div className="py-14 text-center space-y-2">
+                  <Terminal size={24} className="text-muted/60 mx-auto" />
+                  <p className="text-xs font-medium text-fg">Belum ada output</p>
+                  <p className="text-[11px] text-muted max-w-[240px] mx-auto leading-relaxed">
+                    Klik tombol <strong>Jalankan</strong> atau tekan{" "}
+                    <kbd className="px-1 py-0.5 bg-subtle border border-line rounded font-mono text-[10px]">
+                      Shift+Enter
+                    </kbd>{" "}
+                    di sel Python sebelah kiri.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {cellsWithOutput.map(({ cell, idx }) => (
+                    <div
+                      key={cell.id}
+                      className={[
+                        "space-y-2 pb-4 border-b border-line last:border-b-0 last:pb-0",
+                        focusedCellId === cell.id
+                          ? "ring-1 ring-accent-border bg-accent-soft/20 p-2.5 -mx-2.5 rounded-lg"
+                          : "",
+                      ].join(" ")}
+                    >
+                      <div className="flex items-center justify-between text-[11px] font-mono text-muted">
+                        <span>Out [{idx + 1}]</span>
+                        {runningCellId === cell.id && (
+                          <span className="text-accent">Menjalankan…</span>
+                        )}
+                      </div>
+                      {renderOutputs(cell.outputs)}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
+        )}
       </div>
     </div>
   );

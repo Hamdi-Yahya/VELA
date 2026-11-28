@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { Monitor, Sun, Moon, ChevronDown } from "lucide-react";
+import { Monitor, Sun, Moon, ChevronDown, Check } from "lucide-react";
 import { useUiStore } from "../../lib/store/useUiStore";
 import { applyTheme } from "../../lib/store/theme";
 import type { Theme } from "../../lib/types.extra";
@@ -27,14 +27,14 @@ export default function ThemeToggle() {
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
         <button
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-muted hover:text-fg
-            border border-line hover:border-fg-2 transition-colors"
+          type="button"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-hover transition-all cursor-pointer active:scale-[0.98]"
           style={{ borderRadius: "var(--radius-sm)" }}
-          aria-label="Ganti tema"
+          aria-label="Ganti tema tampilan"
         >
-          {current.icon}
-          <span className="hidden sm:inline">{current.label}</span>
-          <ChevronDown size={12} />
+          <span className="text-muted">{current.icon}</span>
+          <span className="hidden sm:inline font-medium">{current.label}</span>
+          <ChevronDown size={12} className="text-muted" />
         </button>
       </DropdownMenu.Trigger>
 
@@ -42,23 +42,34 @@ export default function ThemeToggle() {
         <DropdownMenu.Content
           align="end"
           sideOffset={6}
-          className="z-50 min-w-[120px] bg-surface border border-line py-1"
-          style={{ borderRadius: "var(--radius-sm)" }}
+          className="z-50 min-w-[140px] bg-surface-elevated border border-line p-1 animate-popover-in"
+          style={{
+            borderRadius: "var(--radius-md)",
+            boxShadow: "var(--shadow-md)",
+          }}
         >
-          {OPTIONS.map((opt) => (
-            <DropdownMenu.Item
-              key={opt.value}
-              onClick={() => handleSelect(opt.value)}
-              className={[
-                "flex items-center gap-2 px-3 py-2 text-xs cursor-pointer outline-none",
-                "hover:bg-subtle",
-                opt.value === theme ? "text-fg font-medium" : "text-fg-2",
-              ].join(" ")}
-            >
-              {opt.icon}
-              {opt.label}
-            </DropdownMenu.Item>
-          ))}
+          {OPTIONS.map((opt) => {
+            const active = opt.value === theme;
+            return (
+              <DropdownMenu.Item
+                key={opt.value}
+                onClick={() => handleSelect(opt.value)}
+                className={[
+                  "flex items-center justify-between gap-2 px-2.5 py-2 text-xs cursor-pointer outline-none transition-colors",
+                  active
+                    ? "bg-accent-soft text-accent font-semibold"
+                    : "text-fg-2 hover:bg-subtle hover:text-fg",
+                ].join(" ")}
+                style={{ borderRadius: "var(--radius-sm)" }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  {opt.icon}
+                  {opt.label}
+                </span>
+                {active && <Check size={12} />}
+              </DropdownMenu.Item>
+            );
+          })}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

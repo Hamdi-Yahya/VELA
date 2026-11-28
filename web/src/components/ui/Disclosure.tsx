@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 interface DisclosureProps {
   label?: string;
@@ -9,7 +9,7 @@ interface DisclosureProps {
   children: ReactNode;
 }
 
-/** Expand/collapse detail — "Lihat detail" / "Sembunyikan detail" */
+/** Expand/collapse detail interaktif dengan rotasi ikon halus */
 export default function Disclosure({
   label,
   expandLabel = "Lihat detail",
@@ -23,12 +23,16 @@ export default function Disclosure({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-1 text-xs text-muted hover:text-fg transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:text-accent-hover transition-colors cursor-pointer"
+        aria-expanded={open}
       >
-        {open ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+        <ChevronDown
+          size={14}
+          className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+        />
         {open ? collapseLabel : expandLabel}
       </button>
-      {open && <div className="mt-3">{children}</div>}
+      {open && <div className="mt-3 animate-fade-in">{children}</div>}
     </div>
   );
 }
