@@ -13,6 +13,7 @@ import {
   Eye,
   Code2,
   Network,
+  Sparkles,
   Info,
   PanelLeftClose,
   PanelLeftOpen,
@@ -51,6 +52,12 @@ const GROUPS: NavGroup[] = [
         label: "Overview",
         hint: "Peta kondisi riset, unggah data, dan langkah berikutnya",
         icon: <LayoutDashboard size={16} strokeWidth={1.6} />,
+      },
+      {
+        to: "/tanya-vela",
+        label: "Tanya VELA",
+        hint: "Asisten AI riset & penjelasan akademik dataset/pustaka (Ctrl+J)",
+        icon: <Sparkles size={16} strokeWidth={1.6} />,
       },
     ],
   },
@@ -489,6 +496,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
     <Tooltip.Provider delayDuration={150}>
       {/* Desktop sidebar >= 1024px */}
       <aside
+        data-tour="sidebar"
         className="hidden lg:flex flex-col bg-surface border-r border-line h-screen sticky top-0 shrink-0 transition-[width] duration-[180ms] ease-out print:hidden"
         style={{ width: collapsed ? 68 : 252 }}
       >

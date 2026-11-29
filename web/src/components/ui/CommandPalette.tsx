@@ -55,6 +55,9 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
   const togglePalette = useUiStore((s) => s.toggleCommandPalette);
   const setTheme = useUiStore((s) => s.setTheme);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
+  const openProjects = useUiStore((s) => s.setProjectModalOpen);
+  const setCopilotOpen = useUiStore((s) => s.setCopilotOpen);
+  const startTour = useUiStore((s) => s.startTour);
   const addToast = useUiStore((s) => s.addToast);
 
   const analysis = useDatasetStore((s) => s.analysis);
@@ -103,6 +106,24 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         keywords: ["beranda", "home", "ringkasan", "upload", "mulai"],
         icon: <LayoutDashboard size={15} strokeWidth={1.5} />,
         onSelect: () => closeAnd(() => navigate("/")),
+      },
+      {
+        id: "nav-tanya-vela",
+        group: "Navigasi",
+        label: "Tanya VELA (Asisten Riset AI)",
+        description: "Diskusi interaktif & sintesis narasi akademik dari dataset/literatur aktif",
+        keywords: ["ai", "chat", "tanya", "copilot", "gemini", "ollama", "akademik"],
+        icon: <Compass size={15} strokeWidth={1.5} />,
+        onSelect: () => closeAnd(() => navigate("/tanya-vela")),
+      },
+      {
+        id: "act-copilot-drawer",
+        group: "Dataset & Aksi",
+        label: "Buka Panel Samping Tanya VELA (Ctrl+J)",
+        description: "Tampilkan asisten AI di sebelah kanan halaman aktif",
+        keywords: ["copilot", "drawer", "chat", "tanya"],
+        icon: <Compass size={15} strokeWidth={1.5} />,
+        onSelect: () => closeAnd(() => setCopilotOpen(true)),
       },
       {
         id: "nav-search",
@@ -208,6 +229,28 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
     ];
 
     const actionItems: CommandItem[] = [
+      {
+        id: "act-projects",
+        group: "Dataset & Aksi",
+        label: "Buka / Simpan Proyek Riset (.vela.json)",
+        description: "Kelola snapshot sesi riset lengkap di browser atau file portabel",
+        keywords: ["proyek", "project", "simpan", "save", "load", "vela"],
+        icon: <Compass size={15} strokeWidth={1.5} />,
+        onSelect: () => closeAnd(() => openProjects(true)),
+      },
+      {
+        id: "act-tour",
+        group: "Tampilan",
+        label: "Mulai Tur Panduan VELA",
+        description: "Lihat tur interaktif 4 langkah mengenal fitur utama VELA",
+        keywords: ["tur", "tour", "panduan", "onboarding", "bantuan"],
+        icon: <Compass size={15} strokeWidth={1.5} />,
+        onSelect: () =>
+          closeAnd(() => {
+            navigate("/");
+            startTour();
+          }),
+      },
       {
         id: "act-load-sample",
         group: "Dataset & Aksi",
