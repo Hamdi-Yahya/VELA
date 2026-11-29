@@ -1,5 +1,5 @@
 import { useLocation } from "react-router-dom";
-import { Menu, Search, ChevronRight, RefreshCw } from "lucide-react";
+import { Menu, Search, ChevronRight, RefreshCw, Sparkles } from "lucide-react";
 import DatasetSwitcher from "../components/ui/DatasetSwitcher";
 import ThemeToggle from "../components/ui/ThemeToggle";
 import { useUiStore } from "../lib/store/useUiStore";
@@ -19,6 +19,11 @@ const ROUTE_META: Record<
   { group: string; title: string; compass: CompassTone }
 > = {
   "/": { group: "Kompas Utama", title: "Overview", compass: "neutral" },
+  "/tanya-vela": {
+    group: "Kompas Utama",
+    title: "Tanya VELA",
+    compass: "empiris",
+  },
   "/cari-dataset": {
     group: "Eksplorasi Empiris",
     title: "Cari Dataset",
@@ -119,6 +124,7 @@ export default function Header({
 }: HeaderProps) {
   const location = useLocation();
   const openPalette = useUiStore((s) => s.setCommandPaletteOpen);
+  const toggleCopilot = useUiStore((s) => s.toggleCopilot);
   const crumb = resolveBreadcrumb(location.pathname, location.search);
 
   const statusText =
@@ -190,6 +196,7 @@ export default function Header({
 
         <button
           type="button"
+          data-tour="quick-search"
           onClick={() => openPalette(true)}
           className="inline-flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted hover:text-fg bg-subtle/60 hover:bg-subtle border border-line transition-colors duration-[120ms] ease-out cursor-pointer"
           style={{ borderRadius: "var(--radius-sm)" }}
@@ -204,6 +211,18 @@ export default function Header({
           >
             Ctrl K
           </kbd>
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleCopilot}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-empiris bg-empiris-bg hover:border-empiris border border-empiris-border transition-colors duration-[120ms] ease-out cursor-pointer"
+          style={{ borderRadius: "var(--radius-sm)" }}
+          aria-label="Buka panel asisten Tanya VELA (Ctrl+J)"
+          title="Tanya VELA Copilot (Ctrl+J)"
+        >
+          <Sparkles size={13} strokeWidth={1.7} className="shrink-0" />
+          <span className="hidden xl:inline">Tanya VELA</span>
         </button>
 
         <button

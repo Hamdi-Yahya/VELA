@@ -1,6 +1,12 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Download, FileText, Printer, SlidersHorizontal } from "lucide-react";
+import {
+  Check,
+  Download,
+  FileText,
+  Printer,
+  SlidersHorizontal,
+} from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
 import EmptyState from "../../components/ui/EmptyState";
 import Card from "../../components/ui/Card";
@@ -9,16 +15,35 @@ import { Input } from "../../components/ui/Input";
 import { useDatasetStore } from "../../lib/store/useDatasetStore";
 import { useResearchStore } from "../../lib/store/useResearchStore";
 import { useUiStore } from "../../lib/store/useUiStore";
-import { formatBytes, formatInt, formatNumber, formatPercent } from "../../lib/format";
+import {
+  formatBytes,
+  formatInt,
+  formatNumber,
+  formatPercent,
+} from "../../lib/format";
 import { summarizeQuality } from "../../lib/summary";
+import { generateAcademicDatasetNarrative } from "../../lib/academicExplainer";
+import { formatCitationApa } from "../../lib/citations";
 
-type SectionKey = "identity" | "quality" | "stats" | "ml" | "research" | "gaps";
+type SectionKey =
+  | "identity"
+  | "narrative"
+  | "quality"
+  | "stats"
+  | "ml"
+  | "research"
+  | "gaps";
 
 const SECTION_META: { key: SectionKey; label: string; desc: string }[] = [
   {
     key: "identity",
     label: "Identitas & skor data",
     desc: "Ringkasan dimensi, memori, dan kesiapan",
+  },
+  {
+    key: "narrative",
+    label: "Narasi metodologis",
+    desc: "6 paragraf interpretasi akademik dataset",
   },
   {
     key: "quality",
@@ -37,8 +62,8 @@ const SECTION_META: { key: SectionKey; label: string; desc: string }[] = [
   },
   {
     key: "research",
-    label: "Pustaka akademik",
-    desc: "Daftar 10 paper referensi teratas",
+    label: "Daftar pustaka (APA)",
+    desc: "Referensi tersimpan atau 10 paper teratas",
   },
   {
     key: "gaps",
@@ -47,13 +72,14 @@ const SECTION_META: { key: SectionKey; label: string; desc: string }[] = [
   },
 ];
 
-/** Halaman Laporan — patuh pada design.md §8.8 */
+/** Halaman Laporan A4 VELA — sinkron dengan Keranjang Sitasi & Narasi Akademik (master.md §15.9) */
 export default function Report() {
   const navigate = useNavigate();
   const analysis = useDatasetStore((s) => s.analysis);
   const mlEvaluation = useDatasetStore((s) => s.mlEvaluation);
   const research = useResearchStore((s) => s.result);
   const savedGapKeys = useUiStore((s) => s.savedGapKeys);
+  const savedPapers = useUiStore((s) => s.savedPapers);
   const addToast = useUiStore((s) => s.addToast);
   const reportRef = useRef<HTMLDivElement>(null);
 
@@ -61,6 +87,7 @@ export default function Report() {
   const [authorNote, setAuthorNote] = useState("");
   const [sections, setSections] = useState<Record<SectionKey, boolean>>({
     identity: true,
+    narrative: true,
     quality: true,
     stats: true,
     ml: true,
@@ -70,16 +97,17 @@ export default function Report() {
 
   if (!analysis) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 vela-panel-enter">
         <PageHeader
-          overline="Riset"
-          title="Laporan"
-          lead="Susun ringkasan analisis dataset, kualitas, model ML, dan pustaka dalam format siap cetak A4."
+          overline="Eksplorasi Literatur · Laporan"
+          compass="literatur"
+          title="Laporan Riset Siap Cetak"
+          lead="Susun ringkasan analisis dataset, narasi metodologis, model ML, serta daftar pustaka APA dalam format A4 siap cetak PDF."
         />
         <EmptyState
           icon={<FileText size={24} />}
-          title="Belum ada laporan"
-          description="Analisis dataset CSV di Overview terlebih dahulu agar laporan dapat disusun."
+          title="Belum ada dataset untuk disusun laporannya"
+          description="Analisis dataset di halaman Overview terlebih dahulu agar laporan terstruktur dapat disusun."
           action={{ label: "Ke Overview", onClick: () => navigate("/") }}
         />
       </div>
@@ -91,6 +119,7 @@ export default function Report() {
   const recommendations =
     analysis.ml_intelligence?.recommendation?.recommendations ?? [];
   const summary = summarizeQuality(qualityList);
+  const academicParagraphs = generateAcademicDatasetNarrative(analysis);
   const primaryTask = analysis.ml_intelligence?.task_detection?.primary_task;
   const rows = analysis.profile?.rows ?? 0;
   const cols = analysis.profile?.columns ?? 0;
@@ -121,6 +150,7 @@ export default function Report() {
   const setAllSections = (val: boolean) => {
     setSections({
       identity: val,
+      narrative: val,
       quality: val,
       stats: val,
       ml: val,
@@ -137,12 +167,12 @@ export default function Report() {
   <meta charset="UTF-8" />
   <title>Laporan VELA — ${reportTitle.trim() || analysis.filename}</title>
   <style>
-    body { font-family: "Inter", "Plus Jakarta Sans", system-ui, sans-serif; color: #0a0a0a; background: #ffffff; max-width: 820px; margin: 32px auto; padding: 0 20px; line-height: 1.55; }
+    body { font-family: "Inter", "Plus Jakarta Sans", system-ui, sans-serif; color: #0b1120; background: #ffffff; max-width: 820px; margin: 32px auto; padding: 0 20px; line-height: 1.6; }
     h1, h2, h3 { margin-top: 24px; margin-bottom: 8px; }
     table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
-    th, td { border: 1px solid #e5e5e5; padding: 8px 10px; text-align: left; }
-    th { background: #f5f5f5; }
-    .meta { color: #525252; font-size: 13px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
+    th { background: #f8fafc; }
+    .meta { color: #64748b; font-size: 13px; }
   </style>
 </head>
 <body>${content}</body>
@@ -164,12 +194,13 @@ export default function Report() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 vela-panel-enter">
       <div className="print:hidden space-y-5">
         <PageHeader
-          overline="Riset"
-          title="Laporan"
-          lead="Pilih bagian yang ingin disertakan, sesuaikan judul atau catatan, lalu cetak ke PDF atau unduh HTML."
+          overline="Eksplorasi Literatur · Laporan"
+          compass="literatur"
+          title="Laporan Riset"
+          lead="Pilih bagian yang ingin disertakan, sesuaikan judul atau catatan peneliti, lalu cetak ke PDF atau unduh HTML."
           actions={
             <>
               <Button
@@ -198,9 +229,10 @@ export default function Report() {
         <Card padding="lg" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <SlidersHorizontal size={15} className="text-fg" />
+              <SlidersHorizontal size={15} className="text-literatur" />
               <h2 className="text-sm font-semibold text-fg">
-                Pilih isi laporan ({activeSectionCount}/{SECTION_META.length} bagian aktif)
+                Pilih isi laporan ({activeSectionCount}/{SECTION_META.length}{" "}
+                bagian aktif)
               </h2>
             </div>
             <div className="flex items-center gap-2">
@@ -217,10 +249,11 @@ export default function Report() {
                 onClick={() =>
                   setSections({
                     identity: true,
+                    narrative: true,
                     quality: true,
                     stats: false,
                     ml: true,
-                    research: false,
+                    research: savedPapers.length > 0,
                     gaps: false,
                   })
                 }
@@ -230,7 +263,7 @@ export default function Report() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             {SECTION_META.map((sec) => {
               const active = sections[sec.key];
               return (
@@ -241,8 +274,8 @@ export default function Report() {
                   className={[
                     "p-3 border text-left transition-colors cursor-pointer flex items-start gap-2.5",
                     active
-                      ? "bg-subtle border-line-strong"
-                      : "bg-surface border-line hover:border-line-strong",
+                      ? "bg-literatur-bg/60 border-literatur-border"
+                      : "bg-surface border-line hover:border-fg/35",
                   ].join(" ")}
                   style={{ borderRadius: "var(--radius-sm)" }}
                 >
@@ -250,7 +283,7 @@ export default function Report() {
                     className={[
                       "w-4 h-4 mt-0.5 flex items-center justify-center shrink-0 border",
                       active
-                        ? "bg-inverse border-line-strong text-on-inverse"
+                        ? "bg-literatur-vivid border-literatur-vivid text-white"
                         : "border-line bg-surface",
                     ].join(" ")}
                     style={{ borderRadius: "4px" }}
@@ -289,19 +322,26 @@ export default function Report() {
       <article
         ref={reportRef}
         className="bg-surface border border-line p-6 sm:p-10 max-w-4xl space-y-8 print:border-0 print:p-0 print:max-w-none"
-        style={{ borderRadius: "var(--radius-md)" }}
+        style={{
+          borderRadius: "var(--radius-md)",
+          boxShadow: "var(--card-shadow)",
+        }}
       >
         <header className="border-b border-line pb-5 space-y-1.5">
           <p className="text-[11px] font-semibold uppercase tracking-widest text-muted flex items-center gap-2">
-            <img src="/vela-mark.png" alt="" className="w-4 h-4 object-contain" />
+            <img
+              src="/vela-mark.png"
+              alt=""
+              className="w-4 h-4 object-contain"
+            />
             Laporan Visual Exploration &amp; Literature Assistant (VELA)
           </p>
           <h1 className="text-2xl font-bold text-fg tracking-tight">
             {reportTitle.trim() || analysis.filename}
           </h1>
           <p className="text-xs text-muted">
-            Dataset: <span className="font-mono">{analysis.filename}</span> · Dibuat
-            pada {new Date().toLocaleString("id-ID")}
+            Dataset: <span className="font-mono">{analysis.filename}</span> ·
+            Dibuat pada {new Date().toLocaleString("id-ID")}
           </p>
           {authorNote.trim() && (
             <p className="text-xs text-fg-2 pt-1 italic">{authorNote.trim()}</p>
@@ -310,14 +350,15 @@ export default function Report() {
 
         {activeSectionCount === 0 && (
           <p className="text-sm text-muted text-center py-8">
-            Aktifkan minimal satu bagian di atas untuk melihat pratinjau laporan.
+            Aktifkan minimal satu bagian di atas untuk melihat pratinjau
+            laporan.
           </p>
         )}
 
         {sections.identity && (
           <section className="space-y-3 print-avoid-break">
             <h2 className="text-base font-bold text-fg">
-              {nextNum()}. Identitas & kesiapan dataset
+              {nextNum()}. Identitas &amp; kesiapan dataset
             </h2>
             <div
               className="grid grid-cols-2 sm:grid-cols-5 gap-4 border border-line p-4 text-xs"
@@ -357,6 +398,19 @@ export default function Report() {
           </section>
         )}
 
+        {sections.narrative && (
+          <section className="space-y-2.5 print-avoid-break">
+            <h2 className="text-base font-bold text-fg">
+              {nextNum()}. Narasi metodologis &amp; interpretasi akademik
+            </h2>
+            <div className="space-y-2.5 text-xs text-fg-2 leading-relaxed text-justify">
+              {academicParagraphs.map((p, idx) => (
+                <p key={idx}>{p}</p>
+              ))}
+            </div>
+          </section>
+        )}
+
         {sections.quality && (
           <section className="space-y-3 print-avoid-break">
             <h2 className="text-base font-bold text-fg">
@@ -376,7 +430,9 @@ export default function Report() {
                     </p>
                     <p className="text-fg-2 mt-1">{item.problem}</p>
                     {item.options?.[0] && (
-                      <p className="text-muted mt-1">Saran: {item.options[0]}</p>
+                      <p className="text-muted mt-1">
+                        Saran: {item.options[0]}
+                      </p>
                     )}
                   </li>
                 ))}
@@ -439,7 +495,7 @@ export default function Report() {
         {sections.ml && (
           <section className="space-y-3 print-avoid-break">
             <h2 className="text-base font-bold text-fg">
-              {nextNum()}. Rekomendasi & uji Machine Learning
+              {nextNum()}. Rekomendasi &amp; uji Machine Learning
             </h2>
             {primaryTask && (
               <p className="text-xs text-fg-2">
@@ -503,22 +559,33 @@ export default function Report() {
         {sections.research && (
           <section className="space-y-3 print-avoid-break">
             <h2 className="text-base font-bold text-fg">
-              {nextNum()}. Referensi akademik
+              {nextNum()}. Daftar pustaka akademik{" "}
+              {savedPapers.length > 0 ? "(kurasi peneliti)" : ""}
             </h2>
-            {(research?.papers?.length ?? 0) > 0 ? (
-              <ol className="list-decimal list-inside space-y-2 text-xs text-fg-2">
-                {research!.papers.slice(0, 10).map((p, idx) => (
-                  <li key={idx}>
-                    <span className="font-medium text-fg">{p.title}</span>
-                    {p.year ? ` (${p.year})` : ""}
-                    {p.venue ? ` — ${p.venue}` : ""}
-                    {p.doi ? ` · DOI: ${p.doi}` : ""}
+            {savedPapers.length > 0 ? (
+              <ol className="list-decimal list-inside space-y-2 text-xs text-fg-2 leading-relaxed">
+                {savedPapers.map((entry) => (
+                  <li key={entry.key}>
+                    <span>{formatCitationApa(entry.paper)}</span>
+                    {entry.sintaRank && (
+                      <span className="font-semibold text-fg">
+                        {" "}
+                        [SINTA {entry.sintaRank.replace(/^S/i, "")}]
+                      </span>
+                    )}
                   </li>
+                ))}
+              </ol>
+            ) : (research?.papers?.length ?? 0) > 0 ? (
+              <ol className="list-decimal list-inside space-y-2 text-xs text-fg-2 leading-relaxed">
+                {research!.papers.slice(0, 10).map((p, idx) => (
+                  <li key={idx}>{formatCitationApa(p)}</li>
                 ))}
               </ol>
             ) : (
               <p className="text-xs text-muted">
-                Belum ada pencarian pustaka yang dijalankan pada sesi ini.
+                Belum ada referensi tersimpan atau pencarian pustaka pada sesi
+                ini.
               </p>
             )}
           </section>
@@ -547,7 +614,8 @@ export default function Report() {
               </ul>
             ) : (
               <p className="text-xs text-muted">
-                Belum ada research gap yang ditemukan atau ditandai. Cari pustaka di halaman Pustaka terlebih dahulu.
+                Belum ada research gap yang ditemukan atau ditandai. Cari
+                pustaka di halaman Pustaka terlebih dahulu.
               </p>
             )}
           </section>
