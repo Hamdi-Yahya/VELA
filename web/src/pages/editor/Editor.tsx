@@ -51,6 +51,8 @@ import { formatInt } from "../../lib/format";
 const DEFAULT_CELL_CODE = (csvName: string) =>
   `import pandas as pd\n\ndf = pd.read_csv("/workspace/${csvName}")\ndf.head(10)`;
 
+let bootstrapNotebookPromise: Promise<string | null> | null = null;
+
 interface PythonVarItem {
   name: string;
   type: string;
@@ -133,7 +135,6 @@ export default function Editor() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const sourceFile = useDatasetStore((s) => s.sourceFile);
-  const analysis = useDatasetStore((s) => s.analysis);
   const setDataset = useDatasetStore((s) => s.setDataset);
   const addToast = useUiStore((s) => s.addToast);
 
@@ -246,17 +247,18 @@ export default function Editor() {
     };
   }, [isDraggingSplit]);
 
-  // Buat workspace awal otomatis jika belum ada
+  // Buat workspace awal otomatis jika belum ada (dengan lock agar React StrictMode tidak membuat duplikat)
   useEffect(() => {
-    if (!workspaces.length) {
-      const id = crypto.randomUUID();
-      const now = new Date().toISOString();
-      void (async () => {
-        const count = await localDb.workspaces
+    if (workspaces.length > 0) return;
+    if (!bootstrapNotebookPromise) {
+      bootstrapNotebookPromise = (async () => {
+        const existing = await localDb.workspaces
           .where("kind")
           .equals("notebook")
-          .count();
-        if (count > 0) return;
+          .toArray();
+        if (existing.length > 0) return existing[0].id;
+        const id = crypto.randomUUID();
+        const now = new Date().toISOString();
         await localDb.workspaces.put({
           id,
           name: "Analisis Data Utama",
@@ -285,10 +287,15 @@ export default function Editor() {
             outputs: [],
           },
         ]);
-        setSearchParams({ ws: id }, { replace: true });
+        return id;
       })();
     }
-  }, [workspaces.length, analysis?.filename, sourceFile, setSearchParams]);
+    void bootstrapNotebookPromise.then((id) => {
+      if (id && !requestedWs) {
+        setSearchParams({ ws: id }, { replace: true });
+      }
+    });
+  }, [workspaces.length, requestedWs, sourceFile, setSearchParams]);
 
   const mountActiveFile = useCallback(
     async (worker: Worker) => {

@@ -168,6 +168,7 @@ function DoraNode({ data, selected }: NodeProps<DoraFlowNode>) {
 
 const NODE_TYPES = { dora: DoraNode };
 const LEGACY_GRAPH_ID = "default-graph";
+let bootstrapGraphPromise: Promise<string | null> | null = null;
 
 const DEFAULT_EDGE_STYLE = {
   stroke: "var(--muted)",
@@ -195,6 +196,7 @@ export default function NodeEditor() {
   const sourceFile = useDatasetStore((s) => s.sourceFile);
   const addToast = useUiStore((s) => s.addToast);
   const importRef = useRef<HTMLInputElement>(null);
+  const codePanelRef = useRef<HTMLDivElement>(null);
 
   const nodesQuery = useQuery({
     queryKey: ["graph-nodes"],
@@ -278,34 +280,35 @@ export default function NodeEditor() {
     });
   }, [nodes, edges, setNodes, setEdges]);
 
-  // Inisialisasi workspace graph awal (migrasi dari default-graph bila ada)
-  const wsBootstrappedRef = useRef(false);
+  // Inisialisasi workspace graph awal (migrasi dari default-graph bila ada, aman terhadap React StrictMode)
   useEffect(() => {
-    if (wsBootstrappedRef.current) return;
     if (graphWorkspaces.length > 0) {
-      wsBootstrappedRef.current = true;
       if (!activeGraphId) setActiveGraphId(graphWorkspaces[0].id);
       return;
     }
-    void (async () => {
-      const count = await localDb.workspaces
-        .where("kind")
-        .equals("graph")
-        .count();
-      if (count > 0) return;
-      wsBootstrappedRef.current = true;
-      const now = new Date().toISOString();
-      const legacy = await localDb.graphs.get(LEGACY_GRAPH_ID);
-      const id = legacy ? LEGACY_GRAPH_ID : crypto.randomUUID();
-      await localDb.workspaces.put({
-        id,
-        name: "Pipeline Utama",
-        kind: "graph",
-        createdAt: now,
-        updatedAt: now,
-      });
-      setActiveGraphId(id);
-    })();
+    if (!bootstrapGraphPromise) {
+      bootstrapGraphPromise = (async () => {
+        const existing = await localDb.workspaces
+          .where("kind")
+          .equals("graph")
+          .toArray();
+        if (existing.length > 0) return existing[0].id;
+        const now = new Date().toISOString();
+        const legacy = await localDb.graphs.get(LEGACY_GRAPH_ID);
+        const id = legacy ? LEGACY_GRAPH_ID : crypto.randomUUID();
+        await localDb.workspaces.put({
+          id,
+          name: "Pipeline Utama",
+          kind: "graph",
+          createdAt: now,
+          updatedAt: now,
+        });
+        return id;
+      })();
+    }
+    void bootstrapGraphPromise.then((id) => {
+      if (id && !activeGraphId) setActiveGraphId(id);
+    });
   }, [graphWorkspaces, activeGraphId]);
 
   // Muat payload graph saat activeGraphId atau specMap siap
@@ -524,22 +527,34 @@ export default function NodeEditor() {
       return;
     }
 
+    const findRichModel = (matcher: (s: GraphNodeSpec) => boolean) =>
+      allSpecs.find((s) => matcher(s) && Object.keys(s.params ?? {}).length > 0) ||
+      allSpecs.find(matcher);
+
     const modelSpec =
       preset === "regression"
-        ? specMap.get("model:random_forest_regressor") ||
-          specMap.get("model:linear_regression") ||
-          allSpecs.find(
+        ? specMap.get("sklearn:RandomForestRegressor") ||
+          specMap.get("sklearn:GradientBoostingRegressor") ||
+          specMap.get("sklearn:ExtraTreesRegressor") ||
+          specMap.get("sklearn:DecisionTreeRegressor") ||
+          findRichModel(
             (s) =>
               s.category.toLowerCase().includes("regress") ||
               (s.task_types ?? []).includes("regression")
-          )
-        : specMap.get("model:random_forest_classifier") ||
-          allSpecs.find(
+          ) ||
+          specMap.get("model:random_forest_regressor") ||
+          specMap.get("model:linear_regression")
+        : specMap.get("sklearn:RandomForestClassifier") ||
+          specMap.get("sklearn:GradientBoostingClassifier") ||
+          specMap.get("sklearn:ExtraTreesClassifier") ||
+          specMap.get("sklearn:DecisionTreeClassifier") ||
+          findRichModel(
             (s) =>
               s.category === "Classification" ||
               s.category === "Ensemble" ||
               (s.task_types ?? []).some((t) => t.includes("classification"))
-          );
+          ) ||
+          specMap.get("model:random_forest_classifier");
 
     if (!modelSpec) {
       addToast(`Node model untuk preset ${preset} tidak ditemukan.`, "warning");
@@ -667,7 +682,17 @@ export default function NodeEditor() {
     try {
       const meta = inferTargetAndTask();
       const res = await exportGraph(toPayload(), { format: "py", ...meta });
-      setExportedCode(res.code ?? "");
+      const brandedCode = (res.code ?? "").replace(
+        /DORA Dataset Research/g,
+        "VELA Dataset Research"
+      );
+      setExportedCode(brandedCode);
+      setTimeout(() => {
+        codePanelRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+        });
+      }, 60);
     } catch (err) {
       addToast(
         err instanceof Error ? err.message : "Gagal mengekspor kode.",
@@ -818,14 +843,33 @@ export default function NodeEditor() {
 
   const groupedSpecs = useMemo(() => {
     const all = nodesQuery.data?.nodes ?? [];
+    // Deduplikasi nama node identik (mis. AdaBoost vs Ada Boost) dengan memprioritaskan node yang memiliki parameter lebih lengkap
+    const dedupMap = new Map<string, GraphNodeSpec>();
+    all.forEach((n) => {
+      const normKey = `${n.category.toLowerCase()}::${n.name.toLowerCase().replace(/[^a-z0-9]/g, "")}`;
+      const existing = dedupMap.get(normKey);
+      if (!existing) {
+        dedupMap.set(normKey, n);
+      } else {
+        const curParams = Object.keys(n.params ?? {}).length;
+        const prevParams = Object.keys(existing.params ?? {}).length;
+        if (
+          curParams > prevParams ||
+          (curParams === prevParams && n.id.startsWith("sklearn:"))
+        ) {
+          dedupMap.set(normKey, n);
+        }
+      }
+    });
+    const deduped = Array.from(dedupMap.values());
     const q = paletteFilter.trim().toLowerCase();
     const filtered = q
-      ? all.filter(
+      ? deduped.filter(
           (n) =>
             n.name.toLowerCase().includes(q) ||
             n.category.toLowerCase().includes(q)
         )
-      : all;
+      : deduped;
     const groups: Record<string, GraphNodeSpec[]> = {};
     filtered.forEach((n) => {
       if (!groups[n.category]) groups[n.category] = [];
@@ -833,6 +877,12 @@ export default function NodeEditor() {
     });
     return groups;
   }, [nodesQuery.data, paletteFilter]);
+
+  const totalVisibleSpecs = useMemo(
+    () =>
+      Object.values(groupedSpecs).reduce((acc, list) => acc + list.length, 0),
+    [groupedSpecs]
+  );
 
   return (
     <div className="space-y-5">
@@ -1115,7 +1165,7 @@ export default function NodeEditor() {
         <Card padding="sm" className="space-y-3 max-h-[600px] overflow-y-auto">
           <div className="flex items-center justify-between px-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-              Palet node ({nodesQuery.data?.nodes?.length ?? 0})
+              Palet node ({totalVisibleSpecs})
             </span>
             <div className="flex items-center gap-1">
               <button
@@ -1325,18 +1375,32 @@ export default function NodeEditor() {
                   {selectedNode.data.spec.description}
                 </p>
 
-                {Object.keys(selectedNode.data.parameters).length === 0 ? (
-                  <p
-                    className="text-xs text-muted bg-subtle p-3"
-                    style={{ borderRadius: "var(--radius-sm)" }}
-                  >
-                    Node ini tidak memiliki parameter kustom.
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    {Object.entries(selectedNode.data.parameters).map(
-                      ([key, val]) => {
-                        const def = selectedNode.data.spec.params?.[key];
+                {(() => {
+                  const specParams = selectedNode.data.spec.params ?? {};
+                  const paramKeys = Array.from(
+                    new Set([
+                      ...Object.keys(specParams),
+                      ...Object.keys(selectedNode.data.parameters ?? {}),
+                    ])
+                  );
+                  if (paramKeys.length === 0) {
+                    return (
+                      <p
+                        className="text-xs text-muted bg-subtle p-3"
+                        style={{ borderRadius: "var(--radius-sm)" }}
+                      >
+                        Node ini tidak memiliki parameter kustom.
+                      </p>
+                    );
+                  }
+                  return (
+                    <div className="space-y-3">
+                      {paramKeys.map((key) => {
+                        const def = specParams[key];
+                        const val =
+                          key in (selectedNode.data.parameters ?? {})
+                            ? selectedNode.data.parameters[key]
+                            : def?.default;
                         const isColumnParam =
                           (key === "target" ||
                             key === "column" ||
@@ -1467,10 +1531,10 @@ export default function NodeEditor() {
                             )}
                           </div>
                         );
-                      }
-                    )}
-                  </div>
-                )}
+                      })}
+                    </div>
+                  );
+                })()}
               </div>
             </aside>
           )}
@@ -1561,7 +1625,8 @@ export default function NodeEditor() {
       )}
 
       {exportedCode !== null && (
-        <Card padding="md" className="space-y-3 dora-panel-enter">
+        <div ref={codePanelRef}>
+          <Card padding="md" className="space-y-3 dora-panel-enter">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-fg">
               Kode Python hasil ekspor
@@ -1593,7 +1658,8 @@ export default function NodeEditor() {
           >
             {exportedCode}
           </pre>
-        </Card>
+          </Card>
+        </div>
       )}
 
       <p className="text-xs text-muted">

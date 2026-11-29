@@ -27,6 +27,7 @@
  *   - Literatur (Vibrant Coral): Pustaka Akademik, SINTA, Research Gap, Laporan
  * ========================================================================== */
 :root {
+  color-scheme: light;
   --bg: #f6f8fb;
   --surface: #ffffff;
   --surface-elevated: #ffffff;
@@ -64,6 +65,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --bg: #0b0d17;
   --surface: #111525;
   --surface-elevated: #161b2e;
@@ -100,6 +102,15 @@
 }
 
 /* Map token resmi ke utilitas Tailwind v4 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.dark * {
+  scrollbar-color: #2f3b5c transparent;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

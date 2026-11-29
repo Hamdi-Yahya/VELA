@@ -11,7 +11,10 @@ import { Dialog } from "./Dialog";
 import Button from "./Button";
 import { Input } from "./Input";
 import StatusBadge from "./StatusBadge";
-import { useDatasetStore } from "../../lib/store/useDatasetStore";
+import {
+  ACTIVE_SESSION_ID,
+  useDatasetStore,
+} from "../../lib/store/useDatasetStore";
 import { useResearchStore } from "../../lib/store/useResearchStore";
 import { useUiStore } from "../../lib/store/useUiStore";
 import {
@@ -46,7 +49,14 @@ export default function ProjectManagerDialog() {
   const importInputRef = useRef<HTMLInputElement>(null);
 
   const projects = useLiveQuery(
-    () => localDb.projects.orderBy("updatedAt").reverse().limit(20).toArray(),
+    async () => {
+      const all = await localDb.projects
+        .orderBy("updatedAt")
+        .reverse()
+        .limit(21)
+        .toArray();
+      return all.filter((p) => p.id !== ACTIVE_SESSION_ID).slice(0, 20);
+    },
     [],
     [] as ProjectSnapshotEntry[]
   );

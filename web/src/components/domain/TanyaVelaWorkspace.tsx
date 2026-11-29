@@ -35,23 +35,16 @@ import {
   saveGeminiKey,
 } from "../../lib/academicExplainer";
 
-/** Render teks markdown ringan (paragraf, daftar bullet/angka, **tebal**, *miring*, dan `kode`) */
+/** Render teks markdown ringan (paragraf, daftar bullet/angka, **tebal**, *miring*, dan `kode` bersarang) */
 function FormattedAnswer({ text }: { text: string }) {
-  const renderInline = (line: string) => {
-    const tokens = line.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g);
-    return tokens.map((tok, i) => {
-      if (tok.startsWith("**") && tok.endsWith("**")) {
-        return (
-          <strong key={i} className="font-semibold text-fg">
-            {tok.slice(2, -2)}
-          </strong>
-        );
-      }
-      if (tok.startsWith("`") && tok.endsWith("`")) {
+  const renderCodeAndItalic = (segment: string, keyPrefix: string) => {
+    const sub = segment.split(/(`[^`]+`|\*[^*]+\*)/g);
+    return sub.map((tok, j) => {
+      if (tok.startsWith("`") && tok.endsWith("`") && tok.length > 2) {
         return (
           <code
-            key={i}
-            className="px-1.5 py-0.5 bg-subtle border border-line font-mono text-[11.5px] text-fg"
+            key={`${keyPrefix}-${j}`}
+            className="px-1.5 py-0.5 bg-subtle border border-line font-mono text-[11.5px] text-fg font-normal"
             style={{ borderRadius: 4 }}
           >
             {tok.slice(1, -1)}
@@ -60,12 +53,26 @@ function FormattedAnswer({ text }: { text: string }) {
       }
       if (tok.startsWith("*") && tok.endsWith("*") && tok.length > 2) {
         return (
-          <em key={i} className="italic">
+          <em key={`${keyPrefix}-${j}`} className="italic">
             {tok.slice(1, -1)}
           </em>
         );
       }
-      return <span key={i}>{tok}</span>;
+      return <span key={`${keyPrefix}-${j}`}>{tok}</span>;
+    });
+  };
+
+  const renderInline = (line: string) => {
+    const tokens = line.split(/(\*\*[^*]+\*\*)/g);
+    return tokens.map((tok, i) => {
+      if (tok.startsWith("**") && tok.endsWith("**") && tok.length > 4) {
+        return (
+          <strong key={i} className="font-semibold text-fg">
+            {renderCodeAndItalic(tok.slice(2, -2), `b${i}`)}
+          </strong>
+        );
+      }
+      return <span key={i}>{renderCodeAndItalic(tok, `t${i}`)}</span>;
     });
   };
 
