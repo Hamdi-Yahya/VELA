@@ -6,12 +6,12 @@ import { applyTheme } from "../../lib/store/theme";
 import type { Theme } from "../../lib/types.extra";
 
 const OPTIONS: { value: Theme; label: string; icon: ReactNode }[] = [
-  { value: "system", label: "Sistem", icon: <Monitor size={14} /> },
-  { value: "light", label: "Terang", icon: <Sun size={14} /> },
-  { value: "dark", label: "Gelap", icon: <Moon size={14} /> },
+  { value: "system", label: "Sistem", icon: <Monitor size={14} strokeWidth={1.5} /> },
+  { value: "light", label: "Terang", icon: <Sun size={14} strokeWidth={1.5} /> },
+  { value: "dark", label: "Gelap", icon: <Moon size={14} strokeWidth={1.5} /> },
 ];
 
-/** Tombol toggle tema — tiga pilihan: sistem / terang / gelap */
+/** Tombol toggle tema — Sistem / Terang / Gelap (design.md §5) */
 export default function ThemeToggle() {
   const theme = useUiStore((s) => s.theme);
   const setTheme = useUiStore((s) => s.setTheme);
@@ -28,13 +28,13 @@ export default function ThemeToggle() {
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-hover transition-all cursor-pointer active:scale-[0.98]"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-strong transition-colors duration-[120ms] ease-out cursor-pointer"
           style={{ borderRadius: "var(--radius-sm)" }}
           aria-label="Ganti tema tampilan"
         >
-          <span className="text-muted">{current.icon}</span>
-          <span className="hidden sm:inline font-medium">{current.label}</span>
-          <ChevronDown size={12} className="text-muted" />
+          {current.icon}
+          <span className="hidden sm:inline">{current.label}</span>
+          <ChevronDown size={12} strokeWidth={1.5} />
         </button>
       </DropdownMenu.Trigger>
 
@@ -42,10 +42,10 @@ export default function ThemeToggle() {
         <DropdownMenu.Content
           align="end"
           sideOffset={6}
-          className="z-50 min-w-[140px] bg-surface-elevated border border-line p-1 animate-popover-in"
+          className="z-50 min-w-[132px] bg-surface border border-line py-1 dora-panel-enter"
           style={{
             borderRadius: "var(--radius-md)",
-            boxShadow: "var(--shadow-md)",
+            boxShadow: "var(--popover-shadow)",
           }}
         >
           {OPTIONS.map((opt) => {
@@ -55,18 +55,15 @@ export default function ThemeToggle() {
                 key={opt.value}
                 onClick={() => handleSelect(opt.value)}
                 className={[
-                  "flex items-center justify-between gap-2 px-2.5 py-2 text-xs cursor-pointer outline-none transition-colors",
-                  active
-                    ? "bg-accent-soft text-accent font-semibold"
-                    : "text-fg-2 hover:bg-subtle hover:text-fg",
+                  "flex items-center justify-between gap-2 px-3 py-2 text-xs cursor-pointer outline-none hover:bg-subtle",
+                  active ? "text-fg font-semibold" : "text-fg-2",
                 ].join(" ")}
-                style={{ borderRadius: "var(--radius-sm)" }}
               >
                 <span className="inline-flex items-center gap-2">
                   {opt.icon}
                   {opt.label}
                 </span>
-                {active && <Check size={12} />}
+                {active && <Check size={12} strokeWidth={1.5} />}
               </DropdownMenu.Item>
             );
           })}

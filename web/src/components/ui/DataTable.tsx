@@ -30,20 +30,17 @@ interface DataTableProps<TData extends object> {
   maxHeight?: number;
   onRowClick?: (row: TData) => void;
   emptyText?: string;
-  /** Aktifkan bilah pencarian, filter kolom & toggle visibilitas kolom */
   searchable?: boolean;
   searchPlaceholder?: string;
-  /** Aktifkan tombol tampil/sembunyi kolom (default true jika > 4 kolom) */
   columnToggle?: boolean;
-  /** Aktifkan drawer detail baris saat klik tombol inspeksi */
   inspectable?: boolean;
-  /** Izinkan klik nilai sel untuk menyalin ke clipboard */
   copyable?: boolean;
 }
 
 /**
- * Tabel data interaktif: pencarian real-time, filter kolom spesifik, sort klik header,
- * toggle visibilitas kolom, salin nilai sel, dan drawer detail baris.
+ * Tabel data monokrom interaktif (design.md §6.2, §8.3, §9):
+ * header sticky, sort klik header, pencarian/filter kolom, visibilitas kolom,
+ * salin nilai sel, detail baris, dan scroll horizontal di dalam kartu.
  */
 export default function DataTable<TData extends object>({
   data,
@@ -52,7 +49,7 @@ export default function DataTable<TData extends object>({
   onRowClick,
   emptyText = "Tidak ada data untuk ditampilkan.",
   searchable = false,
-  searchPlaceholder = "Cari nilai di tabel…",
+  searchPlaceholder = "Cari di tabel…",
   columnToggle,
   inspectable = false,
   copyable = true,
@@ -65,7 +62,8 @@ export default function DataTable<TData extends object>({
   const [copiedCell, setCopiedCell] = useState<string | null>(null);
   const [inspectedRow, setInspectedRow] = useState<TData | null>(null);
 
-  const showColToggle = columnToggle ?? columns.length > 4;
+  const safeData = Array.isArray(data) ? data : [];
+  const showColToggle = columnToggle ?? columns.length > 5;
   const showToolbar = searchable || showColToggle;
 
   const getValue = (row: TData, col: DataColumn<TData>): unknown => {
@@ -81,18 +79,18 @@ export default function DataTable<TData extends object>({
 
   const filteredData = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return data;
+    if (!q) return safeData;
     const colsToCheck =
       filterCol === "__all__"
         ? columns
         : columns.filter((c) => c.id === filterCol);
-    return data.filter((row) =>
+    return safeData.filter((row) =>
       colsToCheck.some((col) => {
         const v = getValue(row, col);
         return v !== null && v !== undefined && String(v).toLowerCase().includes(q);
       })
     );
-  }, [data, columns, searchQuery, filterCol]);
+  }, [safeData, columns, searchQuery, filterCol]);
 
   const sortedData = useMemo(() => {
     if (!sortCol) return filteredData;
@@ -110,7 +108,7 @@ export default function DataTable<TData extends object>({
       if (typeof va === "number" && typeof vb === "number") {
         cmp = va - vb;
       } else {
-        cmp = String(va).localeCompare(String(vb), "id");
+        cmp = String(va).localeCompare(String(vb), "id-ID");
       }
       return sortDir === "asc" ? cmp : -cmp;
     });
@@ -140,10 +138,10 @@ export default function DataTable<TData extends object>({
     setTimeout(() => setCopiedCell((cur) => (cur === cellKey ? null : cur)), 1300);
   };
 
-  if (!data.length) {
+  if (!safeData.length) {
     return (
       <p
-        className="text-sm text-muted py-8 text-center border border-dashed border-line bg-surface px-4"
+        className="text-[13px] text-muted py-6 border border-line bg-surface px-4"
         style={{ borderRadius: "var(--radius-md)" }}
       >
         {emptyText}
@@ -152,7 +150,7 @@ export default function DataTable<TData extends object>({
   }
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2.5 min-w-0">
       {showToolbar && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
@@ -161,6 +159,7 @@ export default function DataTable<TData extends object>({
                 <div className="relative flex-1 min-w-[180px] max-w-xs">
                   <Search
                     size={13}
+                    strokeWidth={1.5}
                     className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
                   />
                   <input
@@ -168,7 +167,7 @@ export default function DataTable<TData extends object>({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={searchPlaceholder}
-                    className="w-full pl-8 pr-7 py-1.5 text-xs bg-surface border border-line text-fg placeholder:text-muted focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition-colors"
+                    className="w-full pl-8 pr-7 py-1.5 text-[13px] bg-surface border border-line text-fg placeholder:text-muted focus:outline-none focus:border-line-strong transition-colors duration-[120ms] ease-out"
                     style={{ borderRadius: "var(--radius-sm)" }}
                     aria-label={searchPlaceholder}
                   />
@@ -179,13 +178,16 @@ export default function DataTable<TData extends object>({
                       className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-fg cursor-pointer"
                       aria-label="Hapus pencarian"
                     >
-                      <X size={12} />
+                      <X size={12} strokeWidth={1.5} />
                     </button>
                   )}
                 </div>
 
-                <div className="inline-flex items-center gap-1.5 bg-surface border border-line px-2 py-1 text-xs text-muted" style={{ borderRadius: "var(--radius-sm)" }}>
-                  <Filter size={12} />
+                <div
+                  className="inline-flex items-center gap-1.5 bg-surface border border-line px-2 py-1.5 text-xs text-muted"
+                  style={{ borderRadius: "var(--radius-sm)" }}
+                >
+                  <Filter size={12} strokeWidth={1.5} />
                   <select
                     value={filterCol}
                     onChange={(e) => setFilterCol(e.target.value)}
@@ -205,10 +207,10 @@ export default function DataTable<TData extends object>({
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
-            <span className="text-[11px] text-muted tabular-nums">
+            <span className="text-xs text-muted tabular-nums">
               {sortedData.length.toLocaleString("id-ID")}
-              {sortedData.length !== data.length
-                ? ` / ${data.length.toLocaleString("id-ID")}`
+              {sortedData.length !== safeData.length
+                ? ` / ${safeData.length.toLocaleString("id-ID")}`
                 : ""}{" "}
               baris
             </span>
@@ -218,13 +220,13 @@ export default function DataTable<TData extends object>({
                 <Popover.Trigger asChild>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-hover transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-strong transition-colors duration-[120ms] ease-out cursor-pointer"
                     style={{ borderRadius: "var(--radius-sm)" }}
                   >
-                    <Columns3 size={13} className="text-muted" />
+                    <Columns3 size={13} strokeWidth={1.5} className="text-muted" />
                     <span>Kolom</span>
-                    <span className="text-[10px] font-mono tabular-nums px-1 bg-subtle text-muted rounded">
-                      {visibleColumns.length}/{columns.length}
+                    <span className="text-[11px] font-mono tabular-nums text-muted">
+                      ({visibleColumns.length}/{columns.length})
                     </span>
                   </button>
                 </Popover.Trigger>
@@ -232,21 +234,21 @@ export default function DataTable<TData extends object>({
                   <Popover.Content
                     align="end"
                     sideOffset={6}
-                    className="z-50 w-56 max-h-72 overflow-y-auto bg-surface-elevated border border-line p-2 animate-popover-in"
+                    className="z-50 w-56 max-h-72 overflow-y-auto bg-surface border border-line p-2 dora-panel-enter"
                     style={{
                       borderRadius: "var(--radius-md)",
-                      boxShadow: "var(--shadow-md)",
+                      boxShadow: "var(--popover-shadow)",
                     }}
                   >
                     <div className="flex items-center justify-between px-2 py-1 mb-1 border-b border-line">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                        Tampilkan Kolom
+                      <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
+                        Tampilkan kolom
                       </span>
                       {hiddenCols.length > 0 && (
                         <button
                           type="button"
                           onClick={() => setHiddenCols([])}
-                          className="text-[11px] text-accent hover:underline cursor-pointer"
+                          className="text-xs text-fg underline underline-offset-4 cursor-pointer"
                         >
                           Semua
                         </button>
@@ -266,9 +268,9 @@ export default function DataTable<TData extends object>({
                               checked={visible}
                               disabled={visible && visibleColumns.length <= 1}
                               onChange={() => toggleColVisibility(col.id)}
-                              className="accent-accent w-3.5 h-3.5"
+                              className="accent-line-strong w-3.5 h-3.5"
                             />
-                            <span className="truncate font-mono text-[11px]">
+                            <span className="truncate font-mono text-xs">
                               {col.header}
                             </span>
                           </label>
@@ -284,18 +286,14 @@ export default function DataTable<TData extends object>({
       )}
 
       <div
-        className="border border-line bg-surface overflow-auto"
-        style={{
-          maxHeight,
-          borderRadius: "var(--radius-md)",
-          boxShadow: "var(--shadow-xs)",
-        }}
+        className="border border-line bg-surface overflow-auto max-w-full"
+        style={{ maxHeight, borderRadius: "var(--radius-md)" }}
       >
         <table className="w-full border-collapse text-left text-[13px]">
-          <thead className="sticky top-0 z-10 bg-subtle/95 backdrop-blur-xs border-b border-line">
+          <thead className="sticky top-0 z-10 bg-subtle border-b border-line">
             <tr>
               {inspectable && (
-                <th className="w-9 px-2 py-2.5 text-center text-[11px] font-semibold text-muted">
+                <th className="w-9 px-2 py-2.5 text-center text-xs font-medium text-muted">
                   #
                 </th>
               )}
@@ -306,7 +304,7 @@ export default function DataTable<TData extends object>({
                   <th
                     key={col.id}
                     className={[
-                      "px-3.5 py-2.5 text-xs font-semibold text-fg-2 whitespace-nowrap select-none",
+                      "px-3.5 py-2.5 text-xs font-medium text-fg-2 whitespace-nowrap select-none",
                       col.numeric ? "text-right" : "text-left",
                     ].join(" ")}
                   >
@@ -315,19 +313,19 @@ export default function DataTable<TData extends object>({
                         type="button"
                         onClick={() => toggleSort(col.id)}
                         className={[
-                          "inline-flex items-center gap-1.5 transition-colors cursor-pointer",
-                          isSorted ? "text-accent" : "hover:text-fg",
+                          "inline-flex items-center gap-1 transition-colors duration-[120ms] ease-out cursor-pointer",
+                          isSorted ? "text-fg font-semibold" : "hover:text-fg",
                         ].join(" ")}
                       >
                         {col.header}
                         {isSorted ? (
                           sortDir === "asc" ? (
-                            <ArrowUp size={12} className="text-accent shrink-0" />
+                            <ArrowUp size={11} strokeWidth={1.5} className="text-fg shrink-0" />
                           ) : (
-                            <ArrowDown size={12} className="text-accent shrink-0" />
+                            <ArrowDown size={11} strokeWidth={1.5} className="text-fg shrink-0" />
                           )
                         ) : (
-                          <ArrowUpDown size={11} className="text-muted/60 shrink-0" />
+                          <ArrowUpDown size={11} strokeWidth={1.5} className="text-muted shrink-0" />
                         )}
                       </button>
                     ) : (
@@ -339,14 +337,14 @@ export default function DataTable<TData extends object>({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-line/80">
+          <tbody className="divide-y divide-line">
             {sortedData.length === 0 ? (
               <tr>
                 <td
                   colSpan={visibleColumns.length + (inspectable ? 1 : 0)}
-                  className="px-4 py-8 text-center text-xs text-muted"
+                  className="px-4 py-8 text-center text-[13px] text-muted"
                 >
-                  Tidak ada baris yang cocok dengan kata kunci “{searchQuery}”.
+                  Tidak ada baris yang cocok dengan “{searchQuery}”.
                 </td>
               </tr>
             ) : (
@@ -355,10 +353,10 @@ export default function DataTable<TData extends object>({
                   key={rIdx}
                   onClick={() => onRowClick?.(row)}
                   className={[
-                    "group transition-colors",
+                    "transition-colors duration-[120ms] ease-out",
                     onRowClick
-                      ? "cursor-pointer hover:bg-accent-soft/45"
-                      : "hover:bg-subtle/75",
+                      ? "cursor-pointer hover:bg-subtle"
+                      : "hover:bg-subtle/70",
                   ].join(" ")}
                 >
                   {inspectable && (
@@ -369,11 +367,12 @@ export default function DataTable<TData extends object>({
                           e.stopPropagation();
                           setInspectedRow(row);
                         }}
-                        className="text-muted hover:text-accent p-1 rounded hover:bg-accent-soft/60 transition-colors cursor-pointer"
+                        className="text-muted hover:text-fg p-1 hover:bg-subtle transition-colors cursor-pointer"
+                        style={{ borderRadius: "var(--radius-sm)" }}
                         title="Lihat detail baris"
                         aria-label="Lihat detail baris"
                       >
-                        <Eye size={13} />
+                        <Eye size={13} strokeWidth={1.5} />
                       </button>
                     </td>
                   )}
@@ -399,11 +398,7 @@ export default function DataTable<TData extends object>({
                               }
                             : undefined
                         }
-                        title={
-                          canCopy
-                            ? "Klik untuk menyalin nilai"
-                            : undefined
-                        }
+                        title={canCopy ? "Klik untuk menyalin nilai" : undefined}
                         className={[
                           "px-3.5 py-2.5 text-fg whitespace-nowrap",
                           col.numeric ? "text-right tabular-nums" : "text-left",
@@ -421,14 +416,18 @@ export default function DataTable<TData extends object>({
                           {canCopy && (
                             <span
                               className={[
-                                "transition-opacity",
+                                "transition-opacity duration-[120ms]",
                                 isCopied
-                                  ? "opacity-100 text-good"
+                                  ? "opacity-100 text-fg"
                                   : "opacity-0 group-hover/cell:opacity-70 text-muted",
                               ].join(" ")}
                               aria-hidden
                             >
-                              {isCopied ? <Check size={11} /> : <Copy size={10} />}
+                              {isCopied ? (
+                                <Check size={11} strokeWidth={1.5} />
+                              ) : (
+                                <Copy size={10} strokeWidth={1.5} />
+                              )}
                             </span>
                           )}
                         </span>
@@ -442,16 +441,15 @@ export default function DataTable<TData extends object>({
         </table>
       </div>
 
-      {/* Row detail drawer/dialog */}
       <Dialog
         open={!!inspectedRow}
         onClose={() => setInspectedRow(null)}
-        title="Detail Baris Data"
-        description="Klik nilai mana pun untuk menyalin ke clipboard."
+        title="Detail baris data"
+        description="Klik nilai mana pun untuk menyalin."
         size="md"
       >
         {inspectedRow && (
-          <dl className="divide-y divide-line max-h-[60vh] overflow-y-auto text-xs">
+          <dl className="divide-y divide-line max-h-[60vh] overflow-y-auto text-[13px]">
             {columns.map((col) => {
               const raw = getValue(inspectedRow, col);
               const valStr =
@@ -468,13 +466,13 @@ export default function DataTable<TData extends object>({
                     <button
                       type="button"
                       onClick={() => handleCopy(key, raw)}
-                      className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent break-all text-right cursor-pointer"
+                      className="inline-flex items-center gap-1.5 font-medium text-fg hover:underline break-all text-right cursor-pointer"
                     >
                       <span>{valStr}</span>
                       {isCopied ? (
-                        <Check size={12} className="text-good shrink-0" />
+                        <Check size={12} strokeWidth={1.5} className="text-good shrink-0" />
                       ) : (
-                        <Copy size={11} className="text-muted shrink-0" />
+                        <Copy size={11} strokeWidth={1.5} className="text-muted shrink-0" />
                       )}
                     </button>
                   </dd>

@@ -8,7 +8,7 @@ export interface StepItem {
   onClick?: () => void;
 }
 
-/** Indikator alur kerja bertahap interaktif (mis. 4 langkah DORA) */
+/** Indikator 4 langkah utama monokrom sesuai design.md §7.1 */
 export default function StepIndicator({ steps }: { steps: StepItem[] }) {
   return (
     <ol className="flex flex-wrap items-center gap-2 text-xs">
@@ -16,35 +16,31 @@ export default function StepIndicator({ steps }: { steps: StepItem[] }) {
         const inner = (
           <span
             className={[
-              "inline-flex items-center gap-2 px-3 py-1.5 border transition-all",
+              "inline-flex items-center gap-2 px-2.5 py-1.5 border transition-colors duration-[120ms] ease-out",
               step.active
-                ? "border-accent-border bg-accent-soft text-accent font-semibold shadow-[var(--shadow-xs)]"
+                ? "border-line-strong bg-subtle text-fg font-semibold"
                 : step.done
-                  ? "border-good-border bg-good-bg/55 text-fg font-medium"
+                  ? "border-line bg-surface text-fg font-medium"
                   : "border-line bg-surface text-muted",
-              step.onClick
-                ? "cursor-pointer hover:border-accent hover:text-fg active:scale-[0.98]"
-                : "",
+              step.onClick ? "cursor-pointer hover:border-line-strong hover:text-fg" : "",
             ].join(" ")}
             style={{ borderRadius: "var(--radius-sm)" }}
           >
             <span
               className={[
-                "inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold rounded-full shrink-0",
+                "inline-flex items-center justify-center w-4 h-4 text-[10px] font-semibold rounded-full shrink-0",
                 step.done
-                  ? "bg-good text-white"
+                  ? "bg-inverse text-on-inverse"
                   : step.active
-                    ? "bg-accent text-accent-fg"
-                    : "border border-current",
+                    ? "border border-line-strong text-fg"
+                    : "border border-line text-muted",
               ].join(" ")}
             >
-              {step.done ? <Check size={10} strokeWidth={2.5} /> : i + 1}
+              {step.done ? <Check size={10} strokeWidth={2} /> : i + 1}
             </span>
             <span>{step.label}</span>
             {step.meta && (
-              <span className="text-[11px] text-muted font-normal">
-                · {step.meta}
-              </span>
+              <span className="text-muted font-normal">({step.meta})</span>
             )}
           </span>
         );
@@ -59,7 +55,7 @@ export default function StepIndicator({ steps }: { steps: StepItem[] }) {
               inner
             )}
             {i < steps.length - 1 && (
-              <ChevronRight size={13} className="text-muted/60 hidden sm:inline" aria-hidden />
+              <ChevronRight size={13} strokeWidth={1.5} className="text-muted hidden sm:inline" aria-hidden />
             )}
           </li>
         );

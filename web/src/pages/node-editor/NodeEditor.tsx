@@ -22,11 +22,11 @@ import {
   CheckCircle2,
   Code2,
   Download,
+  LayoutTemplate,
   Network,
   Play,
   Plus,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -56,66 +56,32 @@ type FlowNodeData = {
 
 type DoraFlowNode = Node<FlowNodeData, "dora">;
 
-function categoryAccent(category: string): string {
-  const c = category.toLowerCase();
-  if (c.includes("data") || c.includes("load") || c.includes("input")) return "var(--chart-1)";
-  if (c.includes("prep") || c.includes("split") || c.includes("clean") || c.includes("feature"))
-    return "var(--chart-2)";
-  if (
-    c.includes("model") ||
-    c.includes("class") ||
-    c.includes("regres") ||
-    c.includes("ensemble") ||
-    c.includes("cluster")
-  )
-    return "var(--chart-3)";
-  if (c.includes("train") || c.includes("eval") || c.includes("metric")) return "var(--chart-4)";
-  return "var(--chart-6)";
-}
-
-/** Node studio modern — header berwarna sesuai kategori, handle koneksi jelas, & indikator error */
+/** Node monokrom patuh design.md §8.11: kotak putih/hitam border 1px, port bulat kecil, error border merah tipis + pesan */
 function DoraNode({ data, selected }: NodeProps<DoraFlowNode>) {
   const { spec, errorMsg } = data;
-  const accent = errorMsg ? "var(--critical)" : categoryAccent(spec.category);
 
   return (
     <div
       className={[
-        "bg-surface-elevated border min-w-[196px] max-w-[240px] transition-shadow overflow-hidden",
+        "bg-surface border min-w-[192px] max-w-[236px] overflow-hidden",
         errorMsg
           ? "border-critical"
           : selected
-            ? "border-accent ring-2 ring-accent/25"
-            : "border-line hover:border-line-hover",
+            ? "border-line-strong"
+            : "border-line hover:border-line-strong",
       ].join(" ")}
-      style={{
-        borderRadius: "var(--radius-md)",
-        boxShadow: selected ? "var(--shadow-md)" : "var(--shadow-sm)",
-      }}
+      style={{ borderRadius: "var(--radius-sm)" }}
     >
-      {/* Colored category header */}
-      <div
-        className="px-3 py-1.5 flex items-center justify-between gap-2 border-b border-line/60"
-        style={{
-          background: `color-mix(in srgb, ${accent} 16%, var(--surface))`,
-        }}
-      >
-        <span className="inline-flex items-center gap-1.5 min-w-0">
-          <span
-            className="w-2 h-2 rounded-full shrink-0"
-            style={{ background: accent }}
-          />
-          <span className="text-[10px] font-bold uppercase tracking-wider text-fg-2 truncate">
-            {spec.category}
-          </span>
+      <div className="px-3 py-1.5 flex items-center justify-between gap-2 bg-subtle border-b border-line">
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted truncate">
+          {spec.category}
         </span>
-        <span className="text-[9px] font-mono text-muted shrink-0">
+        <span className="text-[10px] font-mono text-muted shrink-0">
           {spec.inputs.length}→{spec.outputs.length}
         </span>
       </div>
 
-      {/* Node body */}
-      <div className="px-3 py-2.5 space-y-1">
+      <div className="px-3 py-2 space-y-1">
         <p className="text-xs font-semibold text-fg truncate">{spec.name}</p>
         {(spec.inputs.length > 0 || spec.outputs.length > 0) && (
           <div className="flex items-center justify-between gap-2 text-[10px] text-muted font-mono pt-0.5">
@@ -128,13 +94,12 @@ function DoraNode({ data, selected }: NodeProps<DoraFlowNode>) {
           </div>
         )}
         {errorMsg && (
-          <p className="text-[11px] text-critical mt-1 leading-tight bg-critical-bg px-2 py-1 rounded">
+          <p className="text-[11px] text-critical mt-1 leading-tight bg-critical-bg px-2 py-1">
             {errorMsg}
           </p>
         )}
       </div>
 
-      {/* Input Handles */}
       {spec.inputs.map((inp, idx) => (
         <Handle
           key={`in-${inp.name}`}
@@ -143,16 +108,15 @@ function DoraNode({ data, selected }: NodeProps<DoraFlowNode>) {
           id={inp.name}
           style={{
             top: `${32 + ((idx + 1) / (spec.inputs.length + 1)) * 62}%`,
-            width: 11,
-            height: 11,
+            width: 8,
+            height: 8,
             background: "var(--surface)",
-            border: `2px solid ${accent}`,
+            border: `1.5px solid ${errorMsg ? "var(--critical)" : "var(--line-strong)"}`,
           }}
           title={`Input: ${inp.name} (${inp.type})`}
         />
       ))}
 
-      {/* Output Handles */}
       {spec.outputs.map((out, idx) => (
         <Handle
           key={`out-${out.name}`}
@@ -161,10 +125,10 @@ function DoraNode({ data, selected }: NodeProps<DoraFlowNode>) {
           id={out.name}
           style={{
             top: `${32 + ((idx + 1) / (spec.outputs.length + 1)) * 62}%`,
-            width: 11,
-            height: 11,
-            background: accent,
-            border: "2px solid var(--surface)",
+            width: 8,
+            height: 8,
+            background: errorMsg ? "var(--critical)" : "var(--fg)",
+            border: "1.5px solid var(--surface)",
           }}
           title={`Output: ${out.name} (${out.type})`}
         />
@@ -177,11 +141,11 @@ const NODE_TYPES = { dora: DoraNode };
 const LOCAL_GRAPH_ID = "default-graph";
 
 const DEFAULT_EDGE_STYLE = {
-  stroke: "var(--accent)",
-  strokeWidth: 2,
+  stroke: "var(--muted)",
+  strokeWidth: 1.5,
 };
 
-/** Halaman Node Editor visual — node modern berwarna kategori, MiniMap, Controls, dan Slide-over Properti */
+/** Halaman Node Editor visual — patuh pada design.md §8.11, §6.2 & §12.1 */
 export default function NodeEditor() {
   const navigate = useNavigate();
   const analysis = useDatasetStore((s) => s.analysis);
@@ -197,7 +161,7 @@ export default function NodeEditor() {
 
   const specMap = useMemo(() => {
     const map = new Map<string, GraphNodeSpec>();
-    nodesQuery.data?.nodes.forEach((n) => map.set(n.id, n));
+    (nodesQuery.data?.nodes ?? []).forEach((n) => map.set(n.id, n));
     return map;
   }, [nodesQuery.data]);
 
@@ -249,7 +213,6 @@ export default function NodeEditor() {
           sourceHandle: c[1],
           target: c[2],
           targetHandle: c[3],
-          animated: true,
           style: DEFAULT_EDGE_STYLE,
         }));
         setNodes(loadedNodes);
@@ -291,11 +254,21 @@ export default function NodeEditor() {
 
   const onConnect = useCallback(
     (conn: Connection) => {
-      setEdges((eds) =>
-        addEdge({ ...conn, animated: true, style: DEFAULT_EDGE_STYLE }, eds)
-      );
+      setEdges((eds) => addEdge({ ...conn, style: DEFAULT_EDGE_STYLE }, eds));
     },
     [setEdges]
+  );
+
+  // Edge berwarna abu default, menjadi hitam (var(--fg)) saat dipilih
+  const styledEdges = useMemo(
+    () =>
+      edges.map((e) => ({
+        ...e,
+        style: e.selected
+          ? { stroke: "var(--fg)", strokeWidth: 2 }
+          : DEFAULT_EDGE_STYLE,
+      })),
+    [edges]
   );
 
   const addNodeToCanvas = (spec: GraphNodeSpec, pos?: { x: number; y: number }) => {
@@ -331,7 +304,7 @@ export default function NodeEditor() {
     }
 
     const targetCol =
-      analysis?.ml_intelligence.task_detection.primary_task?.target || "target";
+      analysis?.ml_intelligence?.task_detection?.primary_task?.target || "target";
     const templateNodes: DoraFlowNode[] = [
       { id: "n1", type: "dora", position: { x: 40, y: 120 }, data: { spec: loadSpec, parameters: { ...loadSpec.default_params } } },
       { id: "n2", type: "dora", position: { x: 290, y: 120 }, data: { spec: splitSpec, parameters: { ...splitSpec.default_params, target: targetCol } } },
@@ -341,13 +314,13 @@ export default function NodeEditor() {
       { id: "n6", type: "dora", position: { x: 1050, y: 160 }, data: { spec: evalSpec, parameters: { ...evalSpec.default_params, target: targetCol } } },
     ];
     const templateEdges: Edge[] = [
-      { id: "e1", source: "n1", sourceHandle: "table", target: "n2", targetHandle: "table", animated: true, style: DEFAULT_EDGE_STYLE },
-      { id: "e2", source: "n2", sourceHandle: "train", target: "n3", targetHandle: "train", animated: true, style: DEFAULT_EDGE_STYLE },
-      { id: "e3", source: "n2", sourceHandle: "test", target: "n3", targetHandle: "test", animated: true, style: DEFAULT_EDGE_STYLE },
-      { id: "e4", source: "n3", sourceHandle: "train", target: "n5", targetHandle: "train", animated: true, style: DEFAULT_EDGE_STYLE },
-      { id: "e5", source: "n4", sourceHandle: "estimator", target: "n5", targetHandle: "estimator", animated: true, style: DEFAULT_EDGE_STYLE },
-      { id: "e6", source: "n5", sourceHandle: "model", target: "n6", targetHandle: "model", animated: true, style: DEFAULT_EDGE_STYLE },
-      { id: "e7", source: "n3", sourceHandle: "test", target: "n6", targetHandle: "test", animated: true, style: DEFAULT_EDGE_STYLE },
+      { id: "e1", source: "n1", sourceHandle: "table", target: "n2", targetHandle: "table", style: DEFAULT_EDGE_STYLE },
+      { id: "e2", source: "n2", sourceHandle: "train", target: "n3", targetHandle: "train", style: DEFAULT_EDGE_STYLE },
+      { id: "e3", source: "n2", sourceHandle: "test", target: "n3", targetHandle: "test", style: DEFAULT_EDGE_STYLE },
+      { id: "e4", source: "n3", sourceHandle: "train", target: "n5", targetHandle: "train", style: DEFAULT_EDGE_STYLE },
+      { id: "e5", source: "n4", sourceHandle: "estimator", target: "n5", targetHandle: "estimator", style: DEFAULT_EDGE_STYLE },
+      { id: "e6", source: "n5", sourceHandle: "model", target: "n6", targetHandle: "model", style: DEFAULT_EDGE_STYLE },
+      { id: "e7", source: "n3", sourceHandle: "test", target: "n6", targetHandle: "test", style: DEFAULT_EDGE_STYLE },
     ];
     setNodes(templateNodes);
     setEdges(templateEdges);
@@ -361,10 +334,12 @@ export default function NodeEditor() {
       const res = await validateGraph(toPayload());
       setValidationRes({
         valid: res.valid,
-        errors: res.errors,
-        warnings: res.warnings,
+        errors: res.errors ?? [],
+        warnings: res.warnings ?? [],
       });
-      const errMap = new Map(res.node_errors.map((e) => [e.node_id, e.message]));
+      const errMap = new Map(
+        (res.node_errors ?? []).map((e) => [e.node_id, e.message])
+      );
       setNodes((nds) =>
         nds.map((n) => ({
           ...n,
@@ -393,7 +368,7 @@ export default function NodeEditor() {
     return {
       target: String(
         targetNode?.data.parameters.target ||
-          analysis?.ml_intelligence.task_detection.primary_task?.target ||
+          analysis?.ml_intelligence?.task_detection?.primary_task?.target ||
           "target"
       ),
       task: String(trainNode?.data.parameters.task || "classification"),
@@ -462,7 +437,7 @@ export default function NodeEditor() {
     try {
       const csvText = await sourceFile.text();
       const res = await runGraphPipeline(toPayload(), csvText);
-      setRunResult({ warnings: res.warnings, nodes: res.nodes });
+      setRunResult({ warnings: res.warnings ?? [], nodes: res.nodes ?? [] });
       addToast("Pipeline berhasil dijalankan pada dataset aktif.", "success");
     } catch (err) {
       addToast(
@@ -506,7 +481,6 @@ export default function NodeEditor() {
         sourceHandle: c[1],
         target: c[2],
         targetHandle: c[3],
-        animated: true,
         style: DEFAULT_EDGE_STYLE,
       }));
       setNodes(loadedNodes);
@@ -540,15 +514,15 @@ export default function NodeEditor() {
   return (
     <div className="space-y-5">
       <PageHeader
-        overline="Studio Visual Pipeline"
+        overline="Alat"
         title="Node Editor"
-        lead="Rangkai alur preprocessing & machine learning secara visual dengan warna kategori, minimap, dan panel properti slide-over."
+        lead="Rangkai alur preprocessing dan machine learning secara visual, validasi koneksi, lalu ekspor ke kode Python."
         actions={
           <>
             <Button
               variant="secondary"
               size="sm"
-              icon={<Sparkles size={13} className="text-accent" />}
+              icon={<LayoutTemplate size={13} />}
               onClick={loadStarterTemplate}
               disabled={!specMap.size}
             >
@@ -595,10 +569,15 @@ export default function NodeEditor() {
         }
       />
 
+      {/* Pesan ramah layar kecil (design.md §6.2) */}
+      <Card padding="sm" className="md:hidden bg-subtle text-xs text-fg-2">
+        Node Editor paling nyaman dipakai di layar laptop. Kamu tetap bisa melihat dan menjalankan alur yang sudah ada di sini.
+      </Card>
+
       {nodesQuery.isError && (
         <ErrorState
           title="Gagal memuat daftar node dari server"
-          reason="Pastikan backend FastAPI berjalan di port 8000."
+          reason="Server analisis sedang tidak merespons atau masih menyala."
           onRetry={() => nodesQuery.refetch()}
         />
       )}
@@ -607,7 +586,7 @@ export default function NodeEditor() {
         <Card
           padding="md"
           tone={validationRes.valid ? "good" : "critical"}
-          className="space-y-2 text-xs animate-fade-in"
+          className="space-y-2 text-xs dora-panel-enter"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <StatusBadge
@@ -660,13 +639,12 @@ export default function NodeEditor() {
         }}
       />
 
-      {/* Studio Canvas Layout: Palet Kiri + Kanvas Luas + Slide-over Properti */}
+      {/* Layout: Palet Kiri + Kanvas + Slide-over Properti */}
       <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4 items-start">
-        {/* Palet Node */}
         <Card padding="sm" className="space-y-3 max-h-[580px] overflow-y-auto">
           <div className="flex items-center justify-between px-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-              Palet Node
+              Palet node
             </span>
             <div className="flex items-center gap-1">
               <button
@@ -698,50 +676,40 @@ export default function NodeEditor() {
           />
 
           <div className="space-y-3">
-            {Object.entries(groupedSpecs).map(([cat, list]) => {
-              const color = categoryAccent(cat);
-              return (
-                <div key={cat} className="space-y-1">
-                  <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted px-1">
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ background: color }}
-                    />
-                    {cat}
-                  </p>
-                  <div className="space-y-1">
-                    {list.map((spec) => (
-                      <button
-                        key={spec.id}
-                        type="button"
-                        onClick={() => addNodeToCanvas(spec)}
-                        className="w-full text-left px-2.5 py-1.5 text-xs border border-line bg-surface hover:bg-accent-soft/45 hover:border-accent-border transition-colors flex items-center justify-between gap-1 cursor-pointer"
-                        style={{ borderRadius: "var(--radius-sm)" }}
-                      >
-                        <span className="truncate font-medium text-fg">
-                          {spec.name}
-                        </span>
-                        <Plus size={12} className="text-muted shrink-0" />
-                      </button>
-                    ))}
-                  </div>
+            {Object.entries(groupedSpecs).map(([cat, list]) => (
+              <div key={cat} className="space-y-1">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted px-1">
+                  {cat}
+                </p>
+                <div className="space-y-1">
+                  {list.map((spec) => (
+                    <button
+                      key={spec.id}
+                      type="button"
+                      onClick={() => addNodeToCanvas(spec)}
+                      className="w-full text-left px-2.5 py-1.5 text-xs border border-line bg-surface hover:bg-subtle hover:border-line-strong transition-colors flex items-center justify-between gap-1 cursor-pointer"
+                      style={{ borderRadius: "var(--radius-sm)" }}
+                    >
+                      <span className="truncate font-medium text-fg">
+                        {spec.name}
+                      </span>
+                      <Plus size={12} className="text-muted shrink-0" />
+                    </button>
+                  ))}
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
         </Card>
 
-        {/* Kanvas React Flow + Slide-over Properties Drawer */}
+        {/* Kanvas React Flow */}
         <div
           className="relative border border-line bg-bg h-[580px] w-full overflow-hidden"
-          style={{
-            borderRadius: "var(--radius-md)",
-            boxShadow: "var(--shadow-sm)",
-          }}
+          style={{ borderRadius: "var(--radius-md)" }}
         >
           <ReactFlow
             nodes={nodes}
-            edges={edges}
+            edges={styledEdges}
             nodeTypes={NODE_TYPES}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
@@ -752,73 +720,68 @@ export default function NodeEditor() {
           >
             <Background
               variant={BackgroundVariant.Dots}
-              color="var(--line-hover)"
+              color="var(--line)"
               gap={18}
-              size={1.2}
+              size={1}
             />
             <Controls position="bottom-left" />
             <MiniMap
               position="bottom-right"
               pannable
               zoomable
-              nodeColor={(n) =>
-                categoryAccent((n.data as FlowNodeData)?.spec?.category ?? "")
-              }
+              nodeColor={() => "var(--fg)"}
+              maskColor="var(--subtle)"
               style={{
                 background: "var(--surface)",
                 border: "1px solid var(--line)",
-                borderRadius: "8px",
+                borderRadius: "6px",
               }}
             />
           </ReactFlow>
 
-          {/* Hint bila kanvas masih kosong */}
           {nodes.length === 0 && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
               <div
-                className="pointer-events-auto bg-surface-elevated/95 backdrop-blur-xs border border-line p-5 text-center max-w-sm space-y-3"
+                className="pointer-events-auto bg-surface border border-line p-5 text-center max-w-sm space-y-3"
                 style={{
                   borderRadius: "var(--radius-md)",
-                  boxShadow: "var(--shadow-md)",
+                  boxShadow: "var(--popover-shadow)",
                 }}
               >
-                <Network size={24} className="text-accent mx-auto" />
-                <p className="text-sm font-semibold text-fg">Kanvas Pipeline Kosong</p>
+                <Network size={22} className="text-fg mx-auto" />
+                <p className="text-sm font-semibold text-fg">
+                  Kanvas pipeline kosong
+                </p>
                 <p className="text-xs text-muted leading-relaxed">
-                  Klik node di palet kiri untuk menambahkan, atau muat template klasifikasi instan.
+                  Klik node di palet kiri untuk menambahkan, atau muat template klasifikasi siap pakai.
                 </p>
                 <Button
                   variant="primary"
                   size="sm"
-                  icon={<Sparkles size={13} />}
+                  icon={<LayoutTemplate size={13} />}
                   onClick={loadStarterTemplate}
                   disabled={!specMap.size}
                 >
-                  Muat Template Pipeline
+                  Muat template pipeline
                 </Button>
               </div>
             </div>
           )}
 
-          {/* Slide-over Properties Panel saat node diklik */}
+          {/* Slide-over Properties Panel */}
           {selectedNode && (
             <aside
-              className="absolute top-3 right-3 bottom-3 w-72 max-w-[calc(100%-1.5rem)] bg-surface-elevated/98 backdrop-blur-md border border-line flex flex-col overflow-hidden z-20 animate-popover-in"
+              className="absolute top-3 right-3 bottom-3 w-72 max-w-[calc(100%-1.5rem)] bg-surface border border-line flex flex-col overflow-hidden z-20 dora-panel-enter"
               style={{
                 borderRadius: "var(--radius-md)",
-                boxShadow: "var(--shadow-lg)",
+                boxShadow: "var(--popover-shadow)",
               }}
-              aria-label="Panel Properti Node"
+              aria-label="Panel properti node"
             >
-              <div
-                className="px-4 py-3 border-b border-line flex items-center justify-between gap-2 shrink-0"
-                style={{
-                  background: `color-mix(in srgb, ${categoryAccent(selectedNode.data.spec.category)} 12%, var(--surface))`,
-                }}
-              >
+              <div className="px-4 py-3 bg-subtle border-b border-line flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
-                  <SlidersHorizontal size={14} className="text-accent shrink-0" />
-                  <h2 className="text-xs font-bold text-fg truncate">
+                  <SlidersHorizontal size={14} className="text-fg shrink-0" />
+                  <h2 className="text-xs font-semibold text-fg truncate">
                     {selectedNode.data.spec.name}
                   </h2>
                 </div>
@@ -861,7 +824,10 @@ export default function NodeEditor() {
                 </p>
 
                 {Object.keys(selectedNode.data.parameters).length === 0 ? (
-                  <p className="text-xs text-muted bg-subtle p-3 rounded">
+                  <p
+                    className="text-xs text-muted bg-subtle p-3"
+                    style={{ borderRadius: "var(--radius-sm)" }}
+                  >
                     Node ini tidak memiliki parameter kustom.
                   </p>
                 ) : (
@@ -869,7 +835,7 @@ export default function NodeEditor() {
                     {Object.entries(selectedNode.data.parameters).map(
                       ([key, val]) => {
                         const def = selectedNode.data.spec.params?.[key];
-                        if (key === "target" && analysis?.column_names.length) {
+                        if (key === "target" && analysis?.column_names?.length) {
                           return (
                             <Select
                               key={key}
@@ -960,12 +926,16 @@ export default function NodeEditor() {
       </div>
 
       {runResult && (
-        <Card padding="md" tone="good" className="space-y-3 animate-fade-in">
+        <Card padding="md" tone="good" className="space-y-3 dora-panel-enter">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-fg">
-              Hasil Eksekusi Pipeline
+              Hasil eksekusi pipeline
             </h2>
-            <Button variant="ghost" size="sm" onClick={() => setRunResult(null)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setRunResult(null)}
+            >
               Tutup
             </Button>
           </div>
@@ -1012,10 +982,10 @@ export default function NodeEditor() {
       )}
 
       {exportedCode !== null && (
-        <Card padding="md" className="space-y-3 animate-fade-in">
+        <Card padding="md" className="space-y-3 dora-panel-enter">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-fg">
-              Kode Python Hasil Ekspor
+              Kode Python hasil ekspor
             </h2>
             <Button
               variant="ghost"
@@ -1033,6 +1003,10 @@ export default function NodeEditor() {
           </pre>
         </Card>
       )}
+
+      <p className="text-xs text-muted">
+        Tersimpan di browser ini. Menghapus data browser akan menghapus susunan pipeline. Ekspor JSON secara berkala untuk cadangan.
+      </p>
     </div>
   );
 }

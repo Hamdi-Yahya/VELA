@@ -8,7 +8,6 @@ import {
   GitCompare,
   History,
   RotateCcw,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
@@ -18,11 +17,10 @@ import Button from "../../components/ui/Button";
 import DataTable, { type DataColumn } from "../../components/ui/DataTable";
 import Disclosure from "../../components/ui/Disclosure";
 import { Checkbox } from "../../components/ui/Input";
-import { Dialog } from "../../components/ui/Dialog";
+import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
 import StatusBadge from "../../components/ui/StatusBadge";
 import ErrorState from "../../components/ui/ErrorState";
 import Term from "../../components/ui/Term";
-import ScoreBar from "../../components/ui/ScoreBar";
 import { analyzeDataset } from "../../lib/api/upload";
 import { useQuickClean } from "../../lib/hooks/useQuickClean";
 import { useDatasetStore } from "../../lib/store/useDatasetStore";
@@ -36,25 +34,22 @@ function csvCell(value: string | number | null | undefined): string {
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-function estimateQualityScore(
-  rows: number,
-  cols: number,
-  missing: number,
-  duplicates: number
-): number {
-  const totalCells = Math.max(1, rows * Math.max(1, cols));
-  const missingPct = (missing / totalCells) * 100;
-  const dupPct = (duplicates / Math.max(1, rows)) * 100;
-  return Math.max(0, Math.min(100, (100 - missingPct) * 0.65 + (100 - dupPct) * 0.35));
+function friendlyDtype(stat: ColumnStat): string {
+  const d = (stat.dtype || "").toLowerCase();
+  if (d.includes("date") || d.includes("time")) return "Tanggal";
+  if (d.includes("int") || d.includes("float") || stat.mean !== null && stat.mean !== undefined)
+    return "Angka";
+  if (stat.unique_count > 0 && stat.unique_count <= 30) return "Kategori";
+  return "Teks";
 }
 
 function strategyLabel(strategy: string): string {
-  if (strategy === "impute") return "Imputasi (Isi Kosong)";
-  if (strategy === "drop_duplicates") return "Hapus Duplikat";
-  return "Hapus Baris Kosong";
+  if (strategy === "impute") return "Isi nilai kosong otomatis";
+  if (strategy === "drop_duplicates") return "Hapus baris duplikat";
+  return "Hapus baris yang ada nilai kosongnya";
 }
 
-/** Halaman Dataset — kamus kolom, pratinjau interaktif, perbandingan Before vs After, dan timeline versi */
+/** Halaman Dataset sesuai design.md §8.3 — Kamus data, Pratinjau, Pembersihan + dialog pratinjau, & Riwayat versi */
 export default function Dataset() {
   const navigate = useNavigate();
   const analysis = useDatasetStore((s) => s.analysis);
@@ -67,6 +62,8 @@ export default function Dataset() {
   const [selectedCleanCols, setSelectedCleanCols] = useState<string[]>([]);
   const [reanalyzing, setReanalyzing] = useState(false);
   const [comparingVersionId, setComparingVersionId] = useState<string | null>(null);
+  const [confirmDropRows, setConfirmDropRows] = useState(false);
+  const [pendingDeleteVer, setPendingDeleteVer] = useState<DatasetVersionEntry | null>(null);
 
   const {
     runQuickClean,
@@ -88,55 +85,60 @@ export default function Dataset() {
       {
         id: "column",
         accessorKey: "column",
-        header: "Nama Kolom",
+        header: "Nama kolom",
         cell: (row) => (
-          <span className="font-mono text-xs font-semibold text-fg">{row.column}</span>
+          <span className="font-mono text-[13px] font-medium text-fg">
+            {row.column}
+          </span>
         ),
       },
       {
         id: "dtype",
         accessorKey: "dtype",
-        header: "Tipe",
+        header: "Jenis",
         cell: (row) => (
-          <span className="text-[11px] font-mono px-1.5 py-0.5 bg-subtle border border-line text-fg-2 rounded">
-            {row.dtype}
+          <span className="text-[13px] text-fg-2">
+            {friendlyDtype(row)}{" "}
+            <span className="text-muted font-mono text-xs">({row.dtype})</span>
           </span>
         ),
       },
       {
         id: "missing_percentage",
         accessorKey: "missing_percentage",
-        header: "Kosong",
+        header: "% Kosong",
         numeric: true,
-        cell: (row) => (
-          <span
-            className={
-              row.missing_percentage > 5
-                ? "text-warning font-semibold"
-                : row.missing_percentage > 0
-                  ? "text-fg"
-                  : "text-good"
-            }
-          >
-            {formatPercent(row.missing_percentage)}
-          </span>
-        ),
+        cell: (row) => {
+          const pct = Number.isFinite(row.missing_percentage)
+            ? Math.min(100, Math.max(0, row.missing_percentage))
+            : 0;
+          return (
+            <div className="inline-flex items-center justify-end gap-2 min-w-[100px]">
+              <div className="w-12 h-1.5 bg-subtle border border-line overflow-hidden" style={{ borderRadius: 2 }}>
+                <div className="h-full bg-fg" style={{ width: `${pct}%` }} />
+              </div>
+              <span className="tabular-nums text-[13px] text-fg">
+                {formatPercent(pct)}
+              </span>
+            </div>
+          );
+        },
       },
       {
         id: "unique_count",
         accessorKey: "unique_count",
-        header: "Nilai Unik",
+        header: "Nilai unik",
         numeric: true,
         cell: (row) => formatInt(row.unique_count),
       },
       {
         id: "summary",
-        header: "Ringkasan",
+        header: "Contoh / ringkasan",
         sortable: false,
         cell: (s) => {
           if (s.mean !== undefined && s.mean !== null) {
             return (
-              <span className="text-xs text-fg-2 tabular-nums">
+              <span className="text-[13px] text-fg-2 tabular-nums">
                 rata-rata {formatNumber(s.mean)} · rentang {formatNumber(s.min)}–
                 {formatNumber(s.max)}
               </span>
@@ -144,8 +146,8 @@ export default function Dataset() {
           }
           const top = s.top_values?.[0];
           return (
-            <span className="text-xs text-fg-2">
-              {top ? `terbanyak: "${top.value}" (${formatInt(top.frequency)})` : "—"}
+            <span className="text-[13px] text-fg-2">
+              {top ? `terbanyak: “${top.value}” (${formatInt(top.frequency)})` : "—"}
             </span>
           );
         },
@@ -164,32 +166,30 @@ export default function Dataset() {
         const val = row[col];
         if (val === null || val === undefined || val === "") {
           return (
-            <span className="text-muted bg-subtle border border-line/70 px-1.5 py-0.5 text-[11px] rounded">
-              kosong
+            <span
+              className="text-muted bg-subtle px-1.5 py-0.5 text-xs"
+              style={{ borderRadius: "var(--radius-sm)" }}
+            >
+              —
             </span>
           );
         }
-        return <span className="text-xs">{String(val)}</span>;
+        return <span className="text-[13px]">{String(val)}</span>;
       },
     }));
   }, [analysis]);
 
   const downloadDictionaryCsv = () => {
     if (!analysis) return;
-    const header = [
-      "column",
-      "dtype",
-      "unique_count",
-      "missing_percentage",
-      "sample_or_mean",
-    ];
+    const header = ["column", "dtype", "unique_count", "missing_percentage", "sample_or_mean"];
     const lines = [header.join(",")];
     for (const s of analysis.statistics) {
       const sample =
         s.top_values?.[0]?.value ??
         (s.mean !== undefined && s.mean !== null ? formatNumber(s.mean) : "");
+      const missPct = Number.isFinite(s.missing_percentage) ? s.missing_percentage : 0;
       lines.push(
-        [s.column, s.dtype, s.unique_count, s.missing_percentage.toFixed(2), sample]
+        [s.column, s.dtype, s.unique_count, missPct.toFixed(2), sample]
           .map(csvCell)
           .join(",")
       );
@@ -203,21 +203,23 @@ export default function Dataset() {
     a.download = `${analysis.filename.replace(/\.[^.]+$/, "")}_kamus_data.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    addToast("Kamus kolom berhasil diunduh sebagai CSV.", "success");
+    addToast("Kamus data berhasil diunduh.", "success");
   };
 
-  const handleReanalyze = async (fileToAnalyze: File) => {
+  const handleRestoreVersion = async (entry: DatasetVersionEntry) => {
     setReanalyzing(true);
     try {
-      const updated = await analyzeDataset<DatasetAnalysis>(
-        fileToAnalyze.name,
-        fileToAnalyze
+      const file = new File(
+        [entry.csvText],
+        `${entry.sourceName.replace(/\.csv$/i, "")}_bersih.csv`,
+        { type: "text/csv" }
       );
-      setDataset(updated, fileToAnalyze);
-      addToast("Versi dataset selesai dipulihkan dan dianalisis ulang.", "success");
+      const updated = await analyzeDataset<DatasetAnalysis>(file.name, file);
+      setDataset(updated, file);
+      addToast("Versi dataset selesai dimuat dan dianalisis ulang.", "success");
     } catch (err) {
       addToast(
-        err instanceof Error ? err.message : "Gagal menganalisis ulang.",
+        err instanceof Error ? err.message : "Gagal memuat ulang versi dataset.",
         "error"
       );
     } finally {
@@ -225,13 +227,20 @@ export default function Dataset() {
     }
   };
 
-  const handleRestoreVersion = async (entry: DatasetVersionEntry) => {
-    const file = new File(
-      [entry.csvText],
-      `${entry.sourceName.replace(/\.csv$/i, "")}_bersih.csv`,
-      { type: "text/csv" }
-    );
-    await handleReanalyze(file);
+  const handleConfirmDeleteVersion = async () => {
+    if (!pendingDeleteVer) return;
+    const deleted = pendingDeleteVer;
+    setPendingDeleteVer(null);
+    await localDb.datasetVersions.delete(deleted.id);
+    addToast(`Versi “${deleted.sourceName}” dihapus.`, "info", {
+      durationMs: 6000,
+      action: {
+        label: "Batalkan",
+        onClick: () => {
+          void localDb.datasetVersions.put(deleted);
+        },
+      },
+    });
   };
 
   if (!analysis) {
@@ -239,42 +248,25 @@ export default function Dataset() {
       <div className="space-y-6">
         <PageHeader
           overline="Data"
-          title="Dataset & Pembersihan"
-          lead="Lihat kamus kolom, pratinjau baris interaktif, perbandingan sebelum vs sesudah cleaning, dan timeline versi."
+          title="Apa isi data saya, dan bagaimana membersihkannya?"
+          lead="Periksa kamus kolom, pratinjau 50 baris pertama, bersihkan nilai kosong atau duplikat, dan kelola riwayat versi."
         />
         <EmptyState
-          icon={<Database size={26} />}
-          title="Belum ada dataset aktif"
-          description="Unggah file CSV di halaman Overview terlebih dahulu untuk membuka kamus kolom dan pembersihan."
+          icon={<Database size={24} strokeWidth={1.5} />}
+          title="Belum ada dataset"
+          description="Unggah file CSV di halaman Overview untuk mulai memeriksa isi data dan membersihkannya."
           action={{ label: "Ke Overview", onClick: () => navigate("/") }}
         />
       </div>
     );
   }
 
-  const scoreBefore = cleanReport
-    ? estimateQualityScore(
-        cleanReport.rows_before,
-        Math.max(1, cleanReport.columns_after),
-        cleanReport.missing_before,
-        cleanReport.duplicates_before ?? analysis.profile.duplicate_rows
-      )
-    : null;
-  const scoreAfter = cleanReport
-    ? estimateQualityScore(
-        cleanReport.rows_after,
-        Math.max(1, cleanReport.columns_after),
-        cleanReport.missing_after,
-        cleanReport.duplicates_after ?? analysis.profile.duplicate_rows
-      )
-    : null;
-
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <PageHeader
-        overline="Data & Pembersihan"
+        overline="Data"
         title={analysis.filename}
-        lead="Eksplorasi kamus kolom, cari/salin isi tabel, bersihkan anomali 1-klik, dan bandingkan versi lokal."
+        lead="Periksa kamus kolom, pratinjau 50 baris pertama, dan bersihkan nilai kosong atau duplikat tanpa mengubah file asli."
         meta={`${formatInt(analysis.profile.rows)} baris · ${formatInt(analysis.profile.columns)} kolom · ${formatInt(analysis.profile.missing_values)} sel kosong · ${formatInt(analysis.profile.duplicate_rows)} duplikat`}
         actions={
           <>
@@ -282,176 +274,99 @@ export default function Dataset() {
               <Button
                 variant="secondary"
                 size="sm"
-                icon={<Download size={13} />}
+                icon={<Download size={13} strokeWidth={1.5} />}
                 onClick={downloadActiveCsv}
               >
-                Unduh CSV Aktif
+                Unduh CSV aktif
               </Button>
             )}
             <Button
               variant="primary"
               size="sm"
-              icon={<ArrowRight size={13} />}
+              icon={<ArrowRight size={13} strokeWidth={1.5} />}
               onClick={() => navigate("/analisis")}
             >
-              Analisis Rinci
+              Lanjut ke Analisis
             </Button>
           </>
         }
       />
 
-      {/* Before vs After Cleaning Interactive Comparison */}
-      {cleanReport && scoreBefore !== null && scoreAfter !== null && (
-        <Card padding="lg" tone="good" className="space-y-5 animate-fade-in">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3.5">
-            <div className="flex items-center gap-2.5">
-              <div
-                className="w-8 h-8 flex items-center justify-center bg-good-bg border border-good-border text-good shrink-0"
-                style={{ borderRadius: "var(--radius-sm)" }}
-              >
-                <GitCompare size={16} />
-              </div>
-              <div>
-                <h2 className="text-sm font-semibold text-fg">
-                  Perbandingan Sebelum vs Sesudah Pembersihan
-                </h2>
-                <p className="text-xs text-muted">
-                  Strategi: {strategyLabel(cleanReport.strategy)} · Dataset sudah otomatis dianalisis ulang
-                </p>
-              </div>
-            </div>
-            <StatusBadge
-              kind="good"
-              label={`Skor ${Math.round(scoreBefore)} → ${Math.round(scoreAfter)}/100`}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {[
-              {
-                label: "Jumlah Baris",
-                before: formatInt(cleanReport.rows_before),
-                after: formatInt(cleanReport.rows_after),
-                delta:
-                  cleanReport.rows_dropped > 0
-                    ? `−${formatInt(cleanReport.rows_dropped)} (${formatPercent(cleanReport.percent_dropped)})`
-                    : "Utuh 100%",
-                good: cleanReport.rows_dropped === 0,
-              },
-              {
-                label: "Sel Kosong (Missing)",
-                before: formatInt(cleanReport.missing_before),
-                after: formatInt(cleanReport.missing_after),
-                delta:
-                  cleanReport.missing_before > cleanReport.missing_after
-                    ? `−${formatInt(cleanReport.missing_before - cleanReport.missing_after)} terselesaikan`
-                    : "Tetap",
-                good: cleanReport.missing_after < cleanReport.missing_before,
-              },
-              {
-                label: "Baris Duplikat",
-                before: formatInt(cleanReport.duplicates_before ?? analysis.profile.duplicate_rows),
-                after: formatInt(cleanReport.duplicates_after ?? analysis.profile.duplicate_rows),
-                delta:
-                  (cleanReport.duplicates_before ?? 0) > (cleanReport.duplicates_after ?? 0)
-                    ? `−${formatInt((cleanReport.duplicates_before ?? 0) - (cleanReport.duplicates_after ?? 0))} dihapus`
-                    : "Tetap",
-                good: (cleanReport.duplicates_after ?? 0) < (cleanReport.duplicates_before ?? 0),
-              },
-              {
-                label: "Skor Kualitas",
-                before: `${Math.round(scoreBefore)}/100`,
-                after: `${Math.round(scoreAfter)}/100`,
-                delta:
-                  scoreAfter >= scoreBefore
-                    ? `+${(scoreAfter - scoreBefore).toFixed(1)} poin`
-                    : `${(scoreAfter - scoreBefore).toFixed(1)} poin`,
-                good: scoreAfter >= scoreBefore,
-              },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="p-3.5 bg-surface border border-line space-y-2"
-                style={{ borderRadius: "var(--radius-sm)" }}
-              >
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  {item.label}
-                </p>
-                <div className="flex items-baseline gap-2 tabular-nums">
-                  <span className="text-xs text-muted line-through">{item.before}</span>
-                  <ArrowRight size={11} className="text-muted shrink-0" />
-                  <span className="text-base font-bold text-fg">{item.after}</span>
-                </div>
-                <span
-                  className={[
-                    "inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full",
-                    item.good
-                      ? "bg-good-bg text-good"
-                      : "bg-subtle text-fg-2",
-                  ].join(" ")}
-                >
-                  {item.delta}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-            <ScoreBar label="Skor Sebelum" value={scoreBefore} tone="warning" />
-            <ScoreBar label="Skor Sesudah" value={scoreAfter} tone="good" />
-          </div>
-
-          {cleanReport.imputed_columns?.length > 0 && (
-            <div className="text-xs space-y-1.5 pt-2 border-t border-line">
-              <p className="text-muted">
-                Kolom yang diisi ({cleanReport.imputed_columns.length}):
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {cleanReport.imputed_columns.slice(0, 12).map((col) => (
-                  <span
-                    key={col}
-                    className="px-2 py-0.5 bg-surface border border-line font-mono text-[11px]"
-                    style={{ borderRadius: "var(--radius-sm)" }}
-                  >
-                    {col}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {cleanReport.dropped_empty_columns?.length > 0 && (
-            <p className="text-xs text-warning">
-              Kolom tanpa isi sama sekali dibuang:{" "}
-              {cleanReport.dropped_empty_columns.join(", ")}.
-            </p>
-          )}
-        </Card>
-      )}
-
-      {/* Seksi 1: Pembersihan 1-Klik */}
-      <section className="space-y-4">
+      {/* Seksi 1: Kamus data */}
+      <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-fg">
-              Studio Pembersihan 1-Klik
+            <h2 className="text-[20px] leading-7 font-semibold font-display text-fg">
+              Kamus data
             </h2>
-            <p className="text-xs text-muted mt-0.5">
-              Setiap pembersihan otomatis menyimpan versi baru ke timeline lokal dan memperbarui seluruh analisis.
+            <p className="text-[13px] text-muted mt-0.5">
+              Klik baris <Term id="kolom">kolom</Term> mana saja untuk membuka detail statistik lengkapnya.
             </p>
           </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Download size={13} strokeWidth={1.5} />}
+            onClick={downloadDictionaryCsv}
+          >
+            Unduh kamus CSV
+          </Button>
+        </div>
+
+        <DataTable
+          data={analysis.statistics}
+          columns={columnTableCols}
+          maxHeight={360}
+          searchable
+          searchPlaceholder="Cari nama kolom…"
+          onRowClick={(row) => setSelectedColumn(row)}
+        />
+      </section>
+
+      {/* Seksi 2: Pratinjau 50 baris */}
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-[20px] leading-7 font-semibold font-display text-fg">
+            Pratinjau data
+          </h2>
+          <p className="text-[13px] text-muted mt-0.5">
+            Menampilkan {formatInt(analysis.preview.length)} <Term id="baris">baris</Term> pertama. Klik nilai sel untuk menyalin.
+          </p>
+        </div>
+
+        <DataTable
+          data={analysis.preview as Record<string, unknown>[]}
+          columns={previewColumns}
+          maxHeight={380}
+          searchable
+          searchPlaceholder="Cari isi baris…"
+          columnToggle
+          inspectable
+          copyable
+        />
+      </section>
+
+      {/* Seksi 3: Bersihkan data */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-[20px] leading-7 font-semibold font-display text-fg">
+            Bersihkan data
+          </h2>
+          <p className="text-[13px] text-fg-2 mt-1">
+            Data asli kamu tidak berubah. Setelah pembersihan selesai, DORA otomatis menyimpan versi baru dan menganalisis ulang seluruh halaman.
+          </p>
         </div>
 
         {!sourceFile ? (
-          <Card padding="md" tone="accent">
-            <p className="text-sm text-fg-2">
-              Mode pratinjau instan tidak menyertakan file CSV mentah. Unggah file CSV asli di Overview untuk menjalankan pembersihan di server.
+          <Card padding="md" className="bg-subtle">
+            <p className="text-[13px] text-fg-2">
+              Mode pratinjau tidak menyertakan file CSV mentah. Unggah file CSV asli di Overview untuk menjalankan pembersihan data.
             </p>
           </Card>
         ) : (
           <>
             <Disclosure
-              expandLabel={`Pilih kolom target tertentu (${selectedCleanCols.length > 0 ? `${selectedCleanCols.length} dipilih` : "opsional"})`}
+              expandLabel={`Pilih kolom tertentu (${selectedCleanCols.length > 0 ? `${selectedCleanCols.length} dipilih` : "opsional"})`}
               collapseLabel="Tutup pilihan kolom"
             >
               <Card padding="md" className="space-y-3">
@@ -477,26 +392,29 @@ export default function Dataset() {
               </Card>
             </Disclosure>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 stagger-children">
-              <Card padding="lg" interactive className="flex flex-col justify-between gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card padding="md" className="flex flex-col justify-between gap-4">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-fg">
-                      Isi nilai kosong (<Term id="imputasi">imputasi</Term>)
+                    <h3 className="text-base font-semibold text-fg">
+                      Isi nilai kosong otomatis
                     </h3>
                     <StatusBadge
                       kind={analysis.profile.missing_values === 0 ? "good" : "warning"}
-                      label={`${formatInt(analysis.profile.missing_values)} sel`}
+                      label={
+                        analysis.profile.missing_values === 0
+                          ? "Bersih"
+                          : `${formatInt(analysis.profile.missing_values)} sel`
+                      }
                     />
                   </div>
-                  <p className="text-xs text-fg-2 leading-relaxed">
-                    Mengisi angka kosong dengan median dan kategori dengan modus tanpa mengurangi jumlah baris.
+                  <p className="text-[13px] text-fg-2 leading-relaxed">
+                    Menggunakan <Term id="imputasi">imputasi</Term> median untuk kolom angka dan nilai terbanyak untuk kategori agar jumlah baris tetap utuh.
                   </p>
                 </div>
                 <Button
                   variant="primary"
                   size="sm"
-                  icon={<Sparkles size={13} />}
                   loading={isCleaning && cleaningStrategy === "impute"}
                   disabled={isCleaning}
                   onClick={() =>
@@ -505,56 +423,66 @@ export default function Dataset() {
                 >
                   {cleanPhase === "analyzing" && cleaningStrategy === "impute"
                     ? "Menganalisis ulang…"
-                    : "Isi & Analisis Ulang"}
+                    : "Isi nilai kosong otomatis"}
                 </Button>
               </Card>
 
-              <Card padding="lg" interactive className="flex flex-col justify-between gap-4">
+              <Card padding="md" className="flex flex-col justify-between gap-4">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-fg">Hapus baris kosong</h3>
+                    <h3 className="text-base font-semibold text-fg">
+                      Hapus baris yang ada nilai kosongnya
+                    </h3>
                     <StatusBadge
                       kind={analysis.profile.missing_values === 0 ? "good" : "warning"}
-                      label={`${formatInt(analysis.profile.missing_values)} sel`}
+                      label={
+                        analysis.profile.missing_values === 0
+                          ? "Bersih"
+                          : `${formatInt(analysis.profile.missing_values)} sel`
+                      }
                     />
                   </div>
-                  <p className="text-xs text-fg-2 leading-relaxed">
-                    Menghapus baris yang masih mengandung sel kosong pada kolom target lalu menganalisis ulang.
+                  <p className="text-[13px] text-fg-2 leading-relaxed">
+                    Menghapus baris yang memiliki <Term id="missing">nilai kosong</Term> pada kolom terpilih. Cocok jika jumlah sel kosong sedikit.
                   </p>
                 </div>
                 <Button
                   variant="danger-outline"
                   size="sm"
-                  icon={<Trash2 size={13} />}
+                  icon={<Trash2 size={13} strokeWidth={1.5} />}
                   loading={isCleaning && cleaningStrategy === "drop_rows"}
                   disabled={isCleaning}
-                  onClick={() =>
-                    void runQuickClean("drop_rows", { columns: selectedCleanCols })
-                  }
+                  onClick={() => setConfirmDropRows(true)}
                 >
                   {cleanPhase === "analyzing" && cleaningStrategy === "drop_rows"
                     ? "Menganalisis ulang…"
-                    : "Hapus Baris & Analisis"}
+                    : "Pratinjau & hapus baris"}
                 </Button>
               </Card>
 
-              <Card padding="lg" interactive className="flex flex-col justify-between gap-4">
+              <Card padding="md" className="flex flex-col justify-between gap-4">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-fg">Hapus baris duplikat</h3>
+                    <h3 className="text-base font-semibold text-fg">
+                      Hapus baris duplikat
+                    </h3>
                     <StatusBadge
                       kind={analysis.profile.duplicate_rows === 0 ? "good" : "warning"}
-                      label={`${formatInt(analysis.profile.duplicate_rows)} baris`}
+                      label={
+                        analysis.profile.duplicate_rows === 0
+                          ? "Bersih"
+                          : `${formatInt(analysis.profile.duplicate_rows)} baris`
+                      }
                     />
                   </div>
-                  <p className="text-xs text-fg-2 leading-relaxed">
-                    Menghapus baris identik berulang (mempertahankan kemunculan pertama) untuk mencegah leakage.
+                  <p className="text-[13px] text-fg-2 leading-relaxed">
+                    Menghapus baris <Term id="duplikat">duplikat</Term> yang isinya identik dengan mempertahankan kemunculan pertama.
                   </p>
                 </div>
                 <Button
-                  variant="primary"
+                  variant="secondary"
                   size="sm"
-                  icon={<CopyX size={13} />}
+                  icon={<CopyX size={13} strokeWidth={1.5} />}
                   loading={isCleaning && cleaningStrategy === "drop_duplicates"}
                   disabled={isCleaning}
                   onClick={() =>
@@ -565,7 +493,7 @@ export default function Dataset() {
                 >
                   {cleanPhase === "analyzing" && cleaningStrategy === "drop_duplicates"
                     ? "Menganalisis ulang…"
-                    : "Hapus Duplikat & Analisis"}
+                    : "Hapus baris duplikat"}
                 </Button>
               </Card>
             </div>
@@ -573,205 +501,247 @@ export default function Dataset() {
         )}
 
         {cleanError && <ErrorState title="Pembersihan dataset gagal" reason={cleanError} />}
+
+        {/* Hasil pembersihan (Sebelum vs Sesudah) */}
+        {cleanReport && (
+          <Card padding="md" tone="good" className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+              <div>
+                <h3 className="text-base font-semibold text-fg">
+                  Hasil pembersihan (sudah dianalisis ulang)
+                </h3>
+                <p className="text-xs text-muted mt-0.5">
+                  Strategi: {strategyLabel(cleanReport.strategy)}
+                </p>
+              </div>
+              <StatusBadge kind="good" label="Selesai" />
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[13px]">
+              <div>
+                <p className="text-xs text-muted">Baris sebelum → sesudah</p>
+                <p className="font-semibold text-fg tabular-nums mt-0.5">
+                  {formatInt(cleanReport.rows_before)} → {formatInt(cleanReport.rows_after)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted">Sel kosong sebelum → sesudah</p>
+                <p className="font-semibold text-fg tabular-nums mt-0.5">
+                  {formatInt(cleanReport.missing_before)} → {formatInt(cleanReport.missing_after)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted">Sel terisi</p>
+                <p className="font-semibold text-fg tabular-nums mt-0.5">
+                  {formatInt(cleanReport.cells_imputed)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted">Baris terhapus</p>
+                <p className="font-semibold text-fg tabular-nums mt-0.5">
+                  {formatInt(cleanReport.rows_dropped)} (
+                  {formatPercent(cleanReport.percent_dropped)})
+                </p>
+              </div>
+            </div>
+
+            {cleanReport.imputed_columns.length > 0 && (
+              <div className="text-xs space-y-1.5 border-t border-line pt-3">
+                <p className="text-muted">
+                  Kolom yang diisi ({cleanReport.imputed_columns.length}):
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {cleanReport.imputed_columns.slice(0, 12).map((col) => (
+                    <span
+                      key={col}
+                      className="px-2 py-0.5 bg-subtle border border-line font-mono"
+                      style={{ borderRadius: "var(--radius-sm)" }}
+                    >
+                      {col}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {cleanReport.dropped_empty_columns.length > 0 && (
+              <p className="text-xs text-fg-2">
+                Kolom tanpa isi sama sekali dibuang:{" "}
+                {cleanReport.dropped_empty_columns.join(", ")}.
+              </p>
+            )}
+
+            {cleanReport.warnings.map((w, idx) => (
+              <p key={idx} className="text-xs text-fg-2">
+                • {w}
+              </p>
+            ))}
+
+            {sourceFile && (
+              <div className="pt-2 border-t border-line">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<Download size={13} strokeWidth={1.5} />}
+                  onClick={downloadActiveCsv}
+                >
+                  Unduh CSV bersih ({analysis.filename})
+                </Button>
+              </div>
+            )}
+          </Card>
+        )}
       </section>
 
-      {/* Seksi 2: Kamus kolom */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-fg">Kamus kolom</h2>
-            <p className="text-xs text-muted">
-              Klik baris kolom mana saja untuk melihat kuartil, skewness, dan frekuensi terbanyak.
-            </p>
-          </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Download size={13} />}
-            onClick={downloadDictionaryCsv}
-          >
-            Unduh Kamus CSV
-          </Button>
-        </div>
-        <DataTable
-          data={analysis.statistics}
-          columns={columnTableCols}
-          maxHeight={360}
-          searchable
-          searchPlaceholder="Cari nama kolom atau tipe…"
-          onRowClick={(row) => setSelectedColumn(row)}
-        />
-      </section>
-
-      {/* Seksi 3: Pratinjau data interaktif */}
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-base font-semibold text-fg">Pratinjau data interaktif</h2>
-          <p className="text-xs text-muted">
-            Menampilkan {formatInt(analysis.preview.length)} baris pertama · Klik nilai sel untuk menyalin, atau ikon mata untuk detail baris.
-          </p>
-        </div>
-        <DataTable
-          data={analysis.preview as Record<string, unknown>[]}
-          columns={previewColumns}
-          maxHeight={400}
-          searchable
-          searchPlaceholder="Cari nilai pada baris…"
-          columnToggle
-          inspectable
-          copyable
-        />
-      </section>
-
-      {/* Seksi 4: Interactive Timeline Riwayat Versi Lokal (IndexedDB) */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
+      {/* Seksi 4: Riwayat versi lokal (IndexedDB) */}
+      <section id="riwayat-versi" className="space-y-3 scroll-mt-20">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <History size={16} className="text-accent" />
-            <h2 className="text-base font-semibold text-fg">
-              Timeline Riwayat Versi Lokal
+            <History size={16} strokeWidth={1.5} className="text-muted" />
+            <h2 className="text-[20px] leading-7 font-semibold font-display text-fg">
+              Riwayat versi
             </h2>
           </div>
           <span className="text-xs text-muted">
-            {versions.length} versi tersimpan di IndexedDB browser
+            Riwayat ini hanya tersimpan di browser ini.
           </span>
         </div>
 
         {versions.length === 0 ? (
           <Card padding="md">
-            <p className="text-xs text-muted">
-              Belum ada versi tersimpan. Setiap kali kamu menjalankan pembersihan 1-klik, snapshot versi otomatis muncul di timeline ini agar mudah dipulihkan atau dibandingkan.
+            <p className="text-[13px] text-muted">
+              Belum ada versi tersimpan. Setiap pembersihan dataset otomatis dicatat di sini agar mudah dipulihkan.
             </p>
           </Card>
         ) : (
-          <Card padding="lg">
-            <ol className="relative border-l-2 border-line ml-2.5 space-y-5">
-              {versions.map((ver, idx) => {
+          <Card padding="sm">
+            <div className="divide-y divide-line">
+              {versions.map((ver) => {
                 const isComparing = comparingVersionId === ver.id;
-                const verScore = estimateQualityScore(
-                  ver.report.rows_after,
-                  Math.max(1, ver.report.columns_after),
-                  ver.report.missing_after,
-                  ver.report.duplicates_after ?? 0
-                );
-                const currentScore = estimateQualityScore(
-                  analysis.profile.rows,
-                  analysis.profile.columns,
-                  analysis.profile.missing_values,
-                  analysis.profile.duplicate_rows
-                );
-
                 return (
-                  <li key={ver.id} className="pl-6 relative">
-                    <span
-                      aria-hidden
-                      className={[
-                        "absolute -left-[9px] top-1 w-4 h-4 rounded-full border-2 border-surface",
-                        idx === 0 ? "bg-accent" : "bg-muted/60",
-                      ].join(" ")}
-                    />
+                  <div key={ver.id} className="p-3 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-medium text-fg truncate">
+                            {ver.sourceName}
+                          </p>
+                          <StatusBadge kind="info" label={strategyLabel(ver.strategy)} />
+                        </div>
+                        <p className="text-xs text-muted tabular-nums mt-0.5">
+                          {formatInt(ver.report?.rows_after)} baris ·{" "}
+                          {formatInt(ver.report?.missing_after)} sel kosong ·{" "}
+                          {new Date(ver.createdAt).toLocaleString("id-ID")}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={<GitCompare size={13} strokeWidth={1.5} />}
+                          onClick={() =>
+                            setComparingVersionId(isComparing ? null : ver.id)
+                          }
+                        >
+                          {isComparing ? "Tutup banding" : "Bandingkan"}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          icon={<RotateCcw size={13} strokeWidth={1.5} />}
+                          loading={reanalyzing}
+                          onClick={() => handleRestoreVersion(ver)}
+                        >
+                          Muat versi ini
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={<Trash2 size={13} strokeWidth={1.5} />}
+                          aria-label={`Hapus versi ${ver.sourceName}`}
+                          onClick={() => setPendingDeleteVer(ver)}
+                        />
+                      </div>
+                    </div>
 
-                    <div
-                      className="p-3.5 border border-line bg-subtle/35 space-y-3"
-                      style={{ borderRadius: "var(--radius-sm)" }}
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-semibold text-fg truncate">
-                              {ver.sourceName}
-                            </p>
-                            <StatusBadge kind="info" label={strategyLabel(ver.strategy)} />
-                          </div>
-                          <p className="text-xs text-muted tabular-nums">
-                            {new Date(ver.createdAt).toLocaleString("id-ID")} ·{" "}
-                            {formatInt(ver.report.rows_after)} baris ·{" "}
-                            {formatInt(ver.report.missing_after)} sel kosong · Skor{" "}
-                            <strong className="text-fg">{Math.round(verScore)}/100</strong>
+                    {isComparing && (
+                      <div
+                        className="p-3 bg-subtle border border-line grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs tabular-nums"
+                        style={{ borderRadius: "var(--radius-sm)" }}
+                      >
+                        <div>
+                          <p className="text-muted">Baris (versi ini vs aktif)</p>
+                          <p className="font-semibold text-fg mt-0.5">
+                            {formatInt(ver.report?.rows_after)} vs{" "}
+                            {formatInt(analysis.profile.rows)}
                           </p>
                         </div>
-
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            icon={<GitCompare size={13} />}
-                            onClick={() =>
-                              setComparingVersionId(isComparing ? null : ver.id)
-                            }
-                          >
-                            {isComparing ? "Tutup Banding" : "Bandingkan"}
-                          </Button>
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            icon={<RotateCcw size={13} />}
-                            loading={reanalyzing}
-                            onClick={() => handleRestoreVersion(ver)}
-                          >
-                            Pulihkan
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            icon={<Trash2 size={13} />}
-                            aria-label="Hapus versi"
-                            onClick={() => void localDb.datasetVersions.delete(ver.id)}
-                          />
+                        <div>
+                          <p className="text-muted">Sel kosong (versi ini vs aktif)</p>
+                          <p className="font-semibold text-fg mt-0.5">
+                            {formatInt(ver.report?.missing_after)} vs{" "}
+                            {formatInt(analysis.profile.missing_values)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-muted">Baris terhapus saat dibuat</p>
+                          <p className="font-semibold text-fg mt-0.5">
+                            {formatInt(ver.report?.rows_dropped)} (
+                            {formatPercent(ver.report?.percent_dropped)})
+                          </p>
                         </div>
                       </div>
-
-                      {isComparing && (
-                        <div
-                          className="p-3 bg-surface border border-accent-border grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs animate-fade-in"
-                          style={{ borderRadius: "var(--radius-sm)" }}
-                        >
-                          <div>
-                            <p className="text-muted">Baris (Versi ini vs Aktif)</p>
-                            <p className="font-semibold text-fg tabular-nums mt-0.5">
-                              {formatInt(ver.report.rows_after)} vs{" "}
-                              {formatInt(analysis.profile.rows)}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-muted">Sel Kosong (Versi ini vs Aktif)</p>
-                            <p className="font-semibold text-fg tabular-nums mt-0.5">
-                              {formatInt(ver.report.missing_after)} vs{" "}
-                              {formatInt(analysis.profile.missing_values)}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-muted">Skor Kualitas</p>
-                            <p className="font-semibold text-accent tabular-nums mt-0.5">
-                              {Math.round(verScore)}/100 vs {Math.round(currentScore)}/100
-                            </p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </li>
+                    )}
+                  </div>
                 );
               })}
-            </ol>
+            </div>
           </Card>
         )}
       </section>
+
+      {/* Langkah berikutnya */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">
+        <p className="text-[13px] text-muted">
+          Sudah selesai memeriksa atau membersihkan data?
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate("/analisis")}
+          >
+            Lanjut ke Analisis →
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/ml")}
+          >
+            Pilih metode ML →
+          </Button>
+        </div>
+      </div>
 
       {/* Detail statistik kolom */}
       <Dialog
         open={!!selectedColumn}
         onClose={() => setSelectedColumn(null)}
         title={selectedColumn ? `Detail kolom: ${selectedColumn.column}` : ""}
-        description={selectedColumn ? `Tipe data: ${selectedColumn.dtype}` : undefined}
+        description={
+          selectedColumn
+            ? `${friendlyDtype(selectedColumn)} (${selectedColumn.dtype})`
+            : undefined
+        }
       >
         {selectedColumn && (
-          <div className="space-y-4 text-xs">
+          <div className="space-y-4 text-[13px]">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div
                 className="p-3 bg-subtle border border-line"
                 style={{ borderRadius: "var(--radius-sm)" }}
               >
-                <p className="text-muted">Kosong</p>
+                <p className="text-xs text-muted">Nilai kosong</p>
                 <p className="font-semibold text-fg tabular-nums mt-0.5">
                   {formatInt(selectedColumn.missing_count)} (
                   {formatPercent(selectedColumn.missing_percentage)})
@@ -781,7 +751,7 @@ export default function Dataset() {
                 className="p-3 bg-subtle border border-line"
                 style={{ borderRadius: "var(--radius-sm)" }}
               >
-                <p className="text-muted">Nilai Unik</p>
+                <p className="text-xs text-muted">Nilai unik</p>
                 <p className="font-semibold text-fg tabular-nums mt-0.5">
                   {formatInt(selectedColumn.unique_count)} (
                   {formatPercent(selectedColumn.unique_percentage)})
@@ -793,7 +763,9 @@ export default function Dataset() {
                     className="p-3 bg-subtle border border-line"
                     style={{ borderRadius: "var(--radius-sm)" }}
                   >
-                    <p className="text-muted">Skewness</p>
+                    <p className="text-xs text-muted">
+                      <Term id="skewness">Skewness</Term>
+                    </p>
                     <p className="font-semibold text-fg tabular-nums mt-0.5">
                       {formatNumber(selectedColumn.skewness, 3)}
                     </p>
@@ -802,7 +774,7 @@ export default function Dataset() {
             </div>
 
             {selectedColumn.mean !== undefined && selectedColumn.mean !== null && (
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 border-t border-line pt-3 tabular-nums">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 border-t border-line pt-3 tabular-nums text-xs">
                 <div>
                   <p className="text-muted">Min</p>
                   <p className="font-semibold">{formatNumber(selectedColumn.min)}</p>
@@ -813,9 +785,7 @@ export default function Dataset() {
                 </div>
                 <div>
                   <p className="text-muted">Median</p>
-                  <p className="font-semibold text-accent">
-                    {formatNumber(selectedColumn.median)}
-                  </p>
+                  <p className="font-semibold">{formatNumber(selectedColumn.median)}</p>
                 </div>
                 <div>
                   <p className="text-muted">Mean</p>
@@ -834,7 +804,7 @@ export default function Dataset() {
 
             {selectedColumn.top_values && selectedColumn.top_values.length > 0 && (
               <div className="border-t border-line pt-3 space-y-2">
-                <p className="font-semibold text-fg">Nilai paling sering muncul</p>
+                <p className="font-medium text-fg">Nilai paling sering muncul</p>
                 <ul
                   className="divide-y divide-line border border-line"
                   style={{ borderRadius: "var(--radius-sm)" }}
@@ -842,9 +812,9 @@ export default function Dataset() {
                   {selectedColumn.top_values.slice(0, 6).map((tv) => (
                     <li
                       key={tv.value}
-                      className="px-3 py-2 flex justify-between gap-2 hover:bg-subtle/50"
+                      className="px-3 py-1.5 flex justify-between gap-2 text-xs"
                     >
-                      <span className="truncate font-medium">{tv.value}</span>
+                      <span className="truncate">{tv.value}</span>
                       <span className="tabular-nums text-muted">
                         {formatInt(tv.frequency)}
                       </span>
@@ -856,6 +826,39 @@ export default function Dataset() {
           </div>
         )}
       </Dialog>
+
+      {/* Dialog pratinjau hapus baris kosong (design.md §7.6) */}
+      <ConfirmDialog
+        open={confirmDropRows}
+        onClose={() => setConfirmDropRows(false)}
+        onConfirm={() => {
+          setConfirmDropRows(false);
+          void runQuickClean("drop_rows", { columns: selectedCleanCols });
+        }}
+        dangerous
+        title="Hapus baris yang ada nilai kosongnya?"
+        description={`Akan menghapus baris yang mengandung nilai kosong${
+          selectedCleanCols.length > 0
+            ? ` pada ${selectedCleanCols.length} kolom terpilih`
+            : " di seluruh kolom"
+        } (saat ini terdeteksi ${formatInt(analysis.profile.missing_values)} sel kosong). Data asli kamu tidak berubah, dan hasil bersih langsung dianalisis ulang.`}
+        confirmLabel="Ya, hapus baris kosong"
+      />
+
+      {/* Dialog konfirmasi hapus versi lokal (design.md §7.6) */}
+      <ConfirmDialog
+        open={!!pendingDeleteVer}
+        onClose={() => setPendingDeleteVer(null)}
+        onConfirm={() => void handleConfirmDeleteVersion()}
+        dangerous
+        title="Hapus versi dataset ini?"
+        description={
+          pendingDeleteVer
+            ? `Versi “${pendingDeleteVer.sourceName}” (${strategyLabel(pendingDeleteVer.strategy)}) akan dihapus dari riwayat browser ini.`
+            : ""
+        }
+        confirmLabel="Hapus versi"
+      />
     </div>
   );
 }
