@@ -5,6 +5,7 @@ import {
   Download,
   FileText,
   Printer,
+  Server,
   SlidersHorizontal,
 } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
@@ -24,6 +25,7 @@ import {
 import { summarizeQuality } from "../../lib/summary";
 import { generateAcademicDatasetNarrative } from "../../lib/academicExplainer";
 import { formatCitationApa } from "../../lib/citations";
+import { generateServerReport } from "../../lib/api/reports";
 
 type SectionKey =
   | "identity"
@@ -85,6 +87,7 @@ export default function Report() {
 
   const [reportTitle, setReportTitle] = useState("");
   const [authorNote, setAuthorNote] = useState("");
+  const [generatingServer, setGeneratingServer] = useState(false);
   const [sections, setSections] = useState<Record<SectionKey, boolean>>({
     identity: true,
     narrative: true,
@@ -187,6 +190,50 @@ export default function Report() {
     addToast("Laporan HTML berhasil diunduh.", "success");
   };
 
+  const handleDownloadServerReport = async () => {
+    setGeneratingServer(true);
+    try {
+      const res = await generateServerReport({
+        dataset_name: reportTitle.trim() || analysis.filename,
+        analysis_data: analysis as unknown as Record<string, unknown>,
+        ml_data: (mlEvaluation ?? undefined) as unknown as
+          | Record<string, unknown>
+          | undefined,
+        research_data: (research ?? undefined) as unknown as
+          | Record<string, unknown>
+          | undefined,
+        ai_synthesis: academicParagraphs.join("\n\n"),
+        metadata: {
+          title: reportTitle.trim() || analysis.filename,
+          author_note: authorNote.trim(),
+          active_sections: Object.entries(sections)
+            .filter(([, on]) => on)
+            .map(([k]) => k),
+        },
+      });
+      const blob = new Blob([res.html], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = res.filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      addToast(
+        `Laporan server Desktop (${formatBytes(res.size_bytes)}) berhasil diunduh.`,
+        "success"
+      );
+    } catch (err) {
+      addToast(
+        err instanceof Error
+          ? err.message
+          : "Gagal menghasilkan laporan via engine server Desktop.",
+        "error"
+      );
+    } finally {
+      setGeneratingServer(false);
+    }
+  };
+
   let sectionNum = 0;
   const nextNum = () => {
     sectionNum += 1;
@@ -203,6 +250,16 @@ export default function Report() {
           lead="Pilih bagian yang ingin disertakan, sesuaikan judul atau catatan peneliti, lalu cetak ke PDF atau unduh HTML."
           actions={
             <>
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={generatingServer}
+                icon={<Server size={14} />}
+                onClick={() => void handleDownloadServerReport()}
+                disabled={activeSectionCount === 0}
+              >
+                Laporan Server (Desktop Engine)
+              </Button>
               <Button
                 variant="secondary"
                 size="sm"

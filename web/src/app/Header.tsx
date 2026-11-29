@@ -69,6 +69,11 @@ const ROUTE_META: Record<
     title: "Node Editor",
     compass: "empiris",
   },
+  "/pengaturan": {
+    group: "Preferensi",
+    title: "Pengaturan & Aksesibilitas",
+    compass: "neutral",
+  },
   "/tentang": {
     group: "Informasi",
     title: "Tentang VELA",

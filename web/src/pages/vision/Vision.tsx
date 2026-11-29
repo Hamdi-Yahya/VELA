@@ -23,6 +23,7 @@ import { Dialog } from "../../components/ui/Dialog";
 import { Select } from "../../components/ui/Input";
 import { MonochromeBarChart } from "../../components/charts/MonochromeCharts";
 import VideoAuditTab from "./VideoAuditTab";
+import VisionClassifierTab from "./VisionClassifierTab";
 import { analyzeVisionDataset } from "../../lib/api/vision";
 import { formatBytes, formatInt, formatNumber } from "../../lib/format";
 import type { VisionAnalysisResponse } from "../../lib/types.extra";
@@ -40,7 +41,7 @@ export default function Vision() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
 
-  const [activeTab, setActiveTab] = useState<"image" | "video">("image");
+  const [activeTab, setActiveTab] = useState<"image" | "classifier" | "video">("image");
   const [files, setFiles] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
   const [task, setTask] = useState("classification");
@@ -131,7 +132,7 @@ export default function Vision() {
 
       <Tabs
         value={activeTab}
-        onValueChange={(id) => setActiveTab(id as "image" | "video")}
+        onValueChange={(id) => setActiveTab(id as "image" | "classifier" | "video")}
         compass="empiris"
         items={[
           {
@@ -603,6 +604,12 @@ export default function Vision() {
       </Dialog>
               </div>
             ),
+          },
+          {
+            value: "classifier",
+            label: "Klasifikasi & Training Gambar",
+            badge: "ONNX / ML",
+            content: <VisionClassifierTab />,
           },
           {
             value: "video",

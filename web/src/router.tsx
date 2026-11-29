@@ -18,6 +18,7 @@ const Vision = lazy(() => import("./pages/vision/Vision"));
 const Editor = lazy(() => import("./pages/editor/Editor"));
 const NodeEditor = lazy(() => import("./pages/node-editor/NodeEditor"));
 const TanyaVela = lazy(() => import("./pages/tanya-vela/TanyaVela"));
+const Settings = lazy(() => import("./pages/settings/Settings"));
 const About = lazy(() => import("./pages/about/About"));
 
 function PageLoader() {
@@ -121,6 +122,14 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={<PageLoader />}>
             <TanyaVela />
+          </Suspense>
+        ),
+      },
+      {
+        path: "pengaturan",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <Settings />
           </Suspense>
         ),
       },

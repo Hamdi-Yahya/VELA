@@ -14,6 +14,7 @@ import {
   Code2,
   Network,
   Sparkles,
+  Settings,
   Info,
   PanelLeftClose,
   PanelLeftOpen,
@@ -146,12 +147,20 @@ const GROUPS: NavGroup[] = [
   },
 ];
 
-const FOOTER_ITEM: NavItem = {
-  to: "/tentang",
-  label: "Tentang VELA",
-  hint: "Filosofi VELA, glosarium istilah riset, dan penyimpanan lokal",
-  icon: <Info size={15} strokeWidth={1.7} />,
-};
+const FOOTER_ITEMS: NavItem[] = [
+  {
+    to: "/pengaturan",
+    label: "Pengaturan",
+    hint: "Aksesibilitas Hover TTS, skala tampilan 70%–150%, dan tema",
+    icon: <Settings size={15} strokeWidth={1.7} />,
+  },
+  {
+    to: "/tentang",
+    label: "Tentang VELA",
+    hint: "Filosofi VELA, glosarium istilah riset, dan penyimpanan lokal",
+    icon: <Info size={15} strokeWidth={1.7} />,
+  },
+];
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -542,9 +551,13 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           })}
         </nav>
 
-        {/* Footer item: Tentang VELA */}
+        {/* Footer items: Pengaturan & Tentang VELA */}
         <div className="p-2.5 border-t border-line shrink-0">
-          <ul>{renderLink(FOOTER_ITEM, "neutral", expanded, isMobile)}</ul>
+          <ul className="flex flex-col gap-0.5">
+            {FOOTER_ITEMS.map((item) =>
+              renderLink(item, "neutral", expanded, isMobile)
+            )}
+          </ul>
         </div>
       </div>
     );
