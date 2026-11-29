@@ -10,11 +10,19 @@ export type CardTone =
 
 const TONE_BORDER: Record<CardTone, string> = {
   default: "border-line",
-  critical: "border-line border-l-[3px] border-l-critical",
-  warning: "border-line border-l-[3px] border-l-warning",
-  good: "border-line border-l-[3px] border-l-good",
-  empiris: "border-empiris-border border-l-[3px] border-l-empiris-vivid",
-  literatur: "border-literatur-border border-l-[3px] border-l-literatur-vivid",
+  critical: "border-critical/30",
+  warning: "border-warning/30",
+  good: "border-good/30",
+  empiris: "border-empiris-border",
+  literatur: "border-literatur-border",
+};
+
+const TONE_TOP_ACCENT: Partial<Record<CardTone, string>> = {
+  critical: "bg-critical",
+  warning: "bg-warning",
+  good: "bg-good",
+  empiris: "bg-empiris-vivid",
+  literatur: "bg-literatur-vivid",
 };
 
 interface CardProps extends HTMLAttributes<HTMLDivElement> {
@@ -30,7 +38,7 @@ const PADDING = {
   lg: "p-5 sm:p-6",
 };
 
-/** Card VELA — permukaan presisi dengan radius melengkung halus & dukungan aksen Dual-Compass */
+/** Card VELA — permukaan presisi berlapis dengan top-hairline Dual-Compass & elevasi optik */
 export default function Card({
   tone = "default",
   padding = "md",
@@ -40,13 +48,15 @@ export default function Card({
   style,
   ...props
 }: CardProps) {
+  const accentBar = TONE_TOP_ACCENT[tone];
+
   return (
     <div
       {...props}
       className={[
-        "bg-surface border",
+        "relative bg-surface border overflow-hidden",
         interactive
-          ? "hover:border-empiris/50 transition-all duration-[150ms] ease-out"
+          ? "vela-card-interactive [@media(hover:hover)]:hover:border-empiris/45"
           : "",
         TONE_BORDER[tone],
         PADDING[padding],
@@ -58,6 +68,12 @@ export default function Card({
         ...style,
       }}
     >
+      {accentBar && (
+        <span
+          aria-hidden
+          className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] ${accentBar} opacity-90`}
+        />
+      )}
       {children}
     </div>
   );

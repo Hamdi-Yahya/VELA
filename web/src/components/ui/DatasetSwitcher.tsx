@@ -39,15 +39,15 @@ export default function DatasetSwitcher() {
         type="button"
         onClick={() => openProjects(true)}
         data-tour="project-switcher"
-        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-empiris/50 transition-colors duration-[120ms] ease-out cursor-pointer"
+        className="vela-pressable inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-empiris-border cursor-pointer"
         style={{ borderRadius: "var(--radius-sm)" }}
         title="Buka atau impor proyek riset VELA (.vela.json)"
       >
-        <FolderKanban size={13} strokeWidth={1.6} className="text-empiris shrink-0" />
-        <span className="hidden sm:inline">Proyek</span>
+        <FolderKanban size={13} strokeWidth={1.7} className="text-empiris shrink-0" />
+        <span className="hidden sm:inline font-medium">Proyek</span>
         {projectCount > 0 && (
           <span
-            className="text-[10.5px] font-semibold tabular-nums px-1.5 py-0.5 bg-empiris-bg text-empiris leading-none"
+            className="text-[10.5px] font-semibold tabular-nums px-1.5 py-[2px] bg-empiris-bg text-empiris border border-empiris-border leading-none"
             style={{ borderRadius: 999 }}
           >
             {projectCount}
@@ -63,20 +63,20 @@ export default function DatasetSwitcher() {
         <button
           type="button"
           data-tour="project-switcher"
-          className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs text-fg bg-surface border border-line hover:border-empiris/60 transition-colors duration-[120ms] ease-out max-w-[118px] sm:max-w-[190px] lg:max-w-[240px] min-w-0 cursor-pointer"
+          className="vela-pressable inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs text-fg bg-surface border border-line hover:border-empiris-border max-w-[118px] sm:max-w-[196px] lg:max-w-[250px] min-w-0 cursor-pointer"
           style={{ borderRadius: "var(--radius-sm)" }}
           aria-label="Menu dataset & proyek aktif"
         >
           <FileSpreadsheet
             size={13}
-            strokeWidth={1.6}
+            strokeWidth={1.7}
             className="text-empiris shrink-0"
           />
-          <span className="truncate font-medium">{analysis.filename}</span>
+          <span className="truncate font-semibold">{analysis.filename}</span>
           <span className="hidden xl:inline text-muted tabular-nums shrink-0">
             · {formatInt(analysis.profile.rows)} baris
           </span>
-          <ChevronDown size={12} strokeWidth={1.5} className="text-muted shrink-0" />
+          <ChevronDown size={12} strokeWidth={1.6} className="text-muted shrink-0" />
         </button>
       </DropdownMenu.Trigger>
 
@@ -84,17 +84,17 @@ export default function DatasetSwitcher() {
         <DropdownMenu.Content
           align="end"
           sideOffset={6}
-          className="z-50 min-w-[230px] bg-surface border border-line py-1 vela-panel-enter"
+          className="z-50 min-w-[238px] bg-surface border border-line p-1.5 vela-popover-content"
           style={{
             borderRadius: "var(--radius-md)",
             boxShadow: "var(--popover-shadow)",
           }}
         >
-          <div className="px-3 py-2 border-b border-line">
+          <div className="px-2.5 py-2 mb-1 border-b border-line">
             <p className="text-xs font-semibold text-fg truncate">
               {analysis.filename}
             </p>
-            <p className="text-xs text-muted mt-0.5 tabular-nums">
+            <p className="text-[11px] text-muted mt-0.5 tabular-nums">
               {formatInt(analysis.profile.rows)} baris ·{" "}
               {formatInt(analysis.profile.columns)} kolom
             </p>
@@ -102,10 +102,11 @@ export default function DatasetSwitcher() {
 
           <DropdownMenu.Item
             onClick={() => openProjects(true)}
-            className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-fg hover:bg-subtle cursor-pointer outline-none font-medium"
+            className="flex items-center justify-between gap-2 px-2.5 py-2 text-xs text-fg hover:bg-subtle cursor-pointer outline-none font-medium"
+            style={{ borderRadius: "var(--radius-xs)" }}
           >
             <span className="inline-flex items-center gap-2">
-              <FolderKanban size={13} strokeWidth={1.6} className="text-empiris" />
+              <FolderKanban size={13} strokeWidth={1.7} className="text-empiris" />
               Simpan / Kelola Proyek…
             </span>
             {projectCount > 0 && (
@@ -120,17 +121,19 @@ export default function DatasetSwitcher() {
               clear();
               navigate("/");
             }}
-            className="flex items-center gap-2 px-3 py-2 text-xs text-fg-2 hover:text-fg hover:bg-subtle cursor-pointer outline-none"
+            className="flex items-center gap-2 px-2.5 py-2 text-xs text-fg-2 hover:text-fg hover:bg-subtle cursor-pointer outline-none"
+            style={{ borderRadius: "var(--radius-xs)" }}
           >
-            <Upload size={13} strokeWidth={1.5} />
+            <Upload size={13} strokeWidth={1.6} />
             Ganti dataset
           </DropdownMenu.Item>
 
           <DropdownMenu.Item
             onClick={() => navigate("/dataset#riwayat-versi")}
-            className="flex items-center gap-2 px-3 py-2 text-xs text-fg-2 hover:text-fg hover:bg-subtle cursor-pointer outline-none"
+            className="flex items-center gap-2 px-2.5 py-2 text-xs text-fg-2 hover:text-fg hover:bg-subtle cursor-pointer outline-none"
+            style={{ borderRadius: "var(--radius-xs)" }}
           >
-            <History size={13} strokeWidth={1.5} />
+            <History size={13} strokeWidth={1.6} />
             Lihat riwayat versi
           </DropdownMenu.Item>
 
@@ -141,9 +144,10 @@ export default function DatasetSwitcher() {
               clear();
               addToast("Dataset aktif ditutup.", "info");
             }}
-            className="flex items-center gap-2 px-3 py-2 text-xs text-critical cursor-pointer hover:bg-critical-bg outline-none"
+            className="flex items-center gap-2 px-2.5 py-2 text-xs text-critical cursor-pointer hover:bg-critical-bg outline-none"
+            style={{ borderRadius: "var(--radius-xs)" }}
           >
-            <X size={13} strokeWidth={1.5} />
+            <X size={13} strokeWidth={1.6} />
             Tutup dataset
           </DropdownMenu.Item>
         </DropdownMenu.Content>

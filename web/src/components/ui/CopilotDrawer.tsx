@@ -4,7 +4,7 @@ import { Maximize2, Sparkles, X } from "lucide-react";
 import TanyaVelaWorkspace from "../domain/TanyaVelaWorkspace";
 import { useUiStore } from "../../lib/store/useUiStore";
 
-/** Slide-over Copilot Drawer Tanya VELA — dapat dipanggil dengan Ctrl+J dari seluruh modul */
+/** Slide-over Copilot Drawer Tanya VELA — kurva Vaul/iOS halus (Ctrl+J dari seluruh modul) */
 export default function CopilotDrawer() {
   const open = useUiStore((s) => s.copilotOpen);
   const setOpen = useUiStore((s) => s.setCopilotOpen);
@@ -29,29 +29,29 @@ export default function CopilotDrawer() {
   return (
     <div className="fixed inset-0 z-50 print:hidden">
       <div
-        className="fixed inset-0 bg-slate-950/40 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-inverse/40 backdrop-blur-[2px] vela-dialog-overlay"
         onClick={() => setOpen(false)}
         aria-hidden
       />
 
       <aside
-        className="fixed inset-y-0 right-0 w-full max-w-[440px] bg-surface border-l border-line flex flex-col z-10 vela-panel-enter"
+        className="fixed inset-y-0 right-0 w-full max-w-[448px] bg-surface border-l border-line flex flex-col z-10 vela-drawer-right overscroll-contain"
         style={{ boxShadow: "var(--popover-shadow)" }}
         aria-label="Panel Asisten Tanya VELA"
       >
-        <div className="h-14 px-4 border-b border-line flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="h-14 px-4 border-b border-line flex items-center justify-between gap-2 shrink-0 bg-surface">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span
-              className="w-7 h-7 flex items-center justify-center bg-empiris-bg border border-empiris-border text-empiris shrink-0"
+              className="w-8 h-8 flex items-center justify-center bg-empiris-bg border border-empiris-border text-empiris shrink-0"
               style={{ borderRadius: "var(--radius-sm)" }}
             >
-              <Sparkles size={14} strokeWidth={1.75} />
+              <Sparkles size={14} strokeWidth={1.8} />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-fg font-display">
+              <p className="text-[13px] font-bold text-fg font-display leading-tight">
                 Tanya VELA
               </p>
-              <p className="text-[10.5px] text-muted truncate">
+              <p className="text-[11px] text-muted truncate">
                 Copilot Analisis &amp; Literatur (Ctrl+J)
               </p>
             </div>
@@ -64,22 +64,22 @@ export default function CopilotDrawer() {
                 setOpen(false);
                 navigate("/tanya-vela");
               }}
-              className="p-1.5 text-muted hover:text-fg hover:bg-subtle transition-colors cursor-pointer"
-              style={{ borderRadius: "var(--radius-sm)" }}
+              className="vela-pressable p-1.5 text-muted hover:text-fg hover:bg-subtle cursor-pointer"
+              style={{ borderRadius: "var(--radius-xs)" }}
               title="Buka halaman penuh Tanya VELA"
               aria-label="Buka halaman penuh Tanya VELA"
             >
-              <Maximize2 size={14} />
+              <Maximize2 size={14} strokeWidth={1.6} />
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="p-1.5 text-muted hover:text-fg hover:bg-subtle transition-colors cursor-pointer"
-              style={{ borderRadius: "var(--radius-sm)" }}
+              className="vela-pressable p-1.5 text-muted hover:text-fg hover:bg-subtle cursor-pointer"
+              style={{ borderRadius: "var(--radius-xs)" }}
               title="Tutup panel"
               aria-label="Tutup panel Tanya VELA"
             >
-              <X size={15} />
+              <X size={15} strokeWidth={1.6} />
             </button>
           </div>
         </div>

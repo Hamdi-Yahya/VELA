@@ -522,17 +522,20 @@ export default function TanyaVelaWorkspace({
         </div>
 
         {/* Daftar Pesan */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4 bg-bg/35">
           {messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-4 space-y-4">
               <div
-                className="w-11 h-11 flex items-center justify-center bg-empiris-bg border border-empiris-border text-empiris"
-                style={{ borderRadius: "var(--radius-md)" }}
+                className="w-12 h-12 flex items-center justify-center bg-surface border border-empiris-border text-empiris"
+                style={{
+                  borderRadius: "var(--radius-md)",
+                  boxShadow: "var(--card-shadow)",
+                }}
               >
-                <Sparkles size={20} strokeWidth={1.6} />
+                <Sparkles size={20} strokeWidth={1.7} />
               </div>
-              <div className="space-y-1 max-w-md">
-                <h3 className="text-sm font-semibold text-fg">
+              <div className="space-y-1.5 max-w-md">
+                <h3 className="vela-heading text-[15px] font-semibold text-fg">
                   Tanyakan apa saja seputar dataset &amp; literaturmu
                 </h3>
                 <p className="text-xs text-muted leading-relaxed">
@@ -542,14 +545,17 @@ export default function TanyaVelaWorkspace({
                 </p>
               </div>
 
-              <div className="flex flex-wrap justify-center gap-2 max-w-lg">
+              <div className="flex flex-wrap justify-center gap-2 max-w-lg pt-1">
                 {quickPrompts.map((p) => (
                   <button
                     key={p}
                     type="button"
                     onClick={() => void sendQuestion(p)}
-                    className="px-3 py-1.5 text-xs bg-subtle/80 hover:bg-empiris-bg border border-line hover:border-empiris-border text-fg-2 hover:text-empiris transition-colors cursor-pointer"
-                    style={{ borderRadius: 999 }}
+                    className="vela-pressable px-3 py-1.5 text-xs font-medium bg-surface hover:bg-empiris-bg border border-line hover:border-empiris-border text-fg-2 hover:text-empiris cursor-pointer"
+                    style={{
+                      borderRadius: 999,
+                      boxShadow: "var(--card-shadow)",
+                    }}
                   >
                     {p}
                   </button>
@@ -562,7 +568,7 @@ export default function TanyaVelaWorkspace({
               return (
                 <div
                   key={msg.id}
-                  className={`flex flex-col ${isUser ? "items-end" : "items-start"} gap-1.5`}
+                  className={`flex flex-col ${isUser ? "items-end" : "items-start"} gap-1.5 vela-panel-enter`}
                 >
                   <div
                     className={[
@@ -571,7 +577,12 @@ export default function TanyaVelaWorkspace({
                         ? "bg-inverse text-on-inverse border-inverse text-[13px]"
                         : "bg-surface border-line",
                     ].join(" ")}
-                    style={{ borderRadius: "var(--radius-md)" }}
+                    style={{
+                      borderRadius: "var(--radius-md)",
+                      boxShadow: isUser
+                        ? "var(--btn-primary-highlight), 0 2px 6px rgba(15, 23, 42, 0.14)"
+                        : "var(--card-shadow)",
+                    }}
                   >
                     {isUser ? (
                       <p className="whitespace-pre-line leading-relaxed">
@@ -579,9 +590,9 @@ export default function TanyaVelaWorkspace({
                       </p>
                     ) : (
                       <div className="space-y-2.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-line text-[11px]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-line-subtle text-[11px]">
                           <span className="inline-flex items-center gap-1.5 font-semibold text-empiris">
-                            <Bot size={13} />
+                            <Bot size={13} strokeWidth={1.8} />
                             VELA{" "}
                             <span className="text-muted font-normal">
                               ·{" "}
@@ -599,7 +610,7 @@ export default function TanyaVelaWorkspace({
                               setCopiedId(msg.id);
                               setTimeout(() => setCopiedId(null), 1400);
                             }}
-                            className="inline-flex items-center gap-1 text-muted hover:text-fg cursor-pointer"
+                            className="inline-flex items-center gap-1 text-muted hover:text-fg transition-colors cursor-pointer"
                           >
                             {copiedId === msg.id ? (
                               <>
@@ -617,12 +628,12 @@ export default function TanyaVelaWorkspace({
                         <FormattedAnswer text={msg.content} />
 
                         {msg.sources && msg.sources.length > 0 && (
-                          <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-line text-[10.5px] text-muted">
+                          <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-line-subtle text-[10.5px] text-muted">
                             <span>Sumber bukti:</span>
                             {msg.sources.map((src) => (
                               <span
                                 key={src}
-                                className="px-2 py-0.5 bg-subtle border border-line text-fg-2"
+                                className="px-2 py-0.5 bg-subtle border border-line text-fg-2 font-medium"
                                 style={{ borderRadius: 999 }}
                               >
                                 {src}

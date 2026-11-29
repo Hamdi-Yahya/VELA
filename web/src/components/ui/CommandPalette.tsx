@@ -48,7 +48,7 @@ interface CommandPaletteProps {
   onCheckApi?: () => void;
 }
 
-/** Command Palette global (Ctrl+K / Cmd+K) monokrom sesuai design.md §4 */
+/** Command Palette global VELA (Ctrl+K / Cmd+K) — instan tanpa lag animasi (prinsip Raycast) */
 export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
   const open = useUiStore((s) => s.commandPaletteOpen);
   const setOpen = useUiStore((s) => s.setCommandPaletteOpen);
@@ -87,7 +87,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
     if (open) {
       setQuery("");
       setActiveIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 10);
+      setTimeout(() => inputRef.current?.focus(), 0);
     }
   }, [open]);
 
@@ -104,7 +104,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         label: "Overview",
         description: "Ringkasan kondisi dataset, unggah file CSV, dan langkah berikutnya",
         keywords: ["beranda", "home", "ringkasan", "upload", "mulai"],
-        icon: <LayoutDashboard size={15} strokeWidth={1.5} />,
+        icon: <LayoutDashboard size={15} strokeWidth={1.6} />,
         onSelect: () => closeAnd(() => navigate("/")),
       },
       {
@@ -113,7 +113,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         label: "Tanya VELA (Asisten Riset AI)",
         description: "Diskusi interaktif & sintesis narasi akademik dari dataset/literatur aktif",
         keywords: ["ai", "chat", "tanya", "copilot", "gemini", "ollama", "akademik"],
-        icon: <Compass size={15} strokeWidth={1.5} />,
+        icon: <Compass size={15} strokeWidth={1.6} />,
         onSelect: () => closeAnd(() => navigate("/tanya-vela")),
       },
       {
@@ -122,7 +122,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         label: "Buka Panel Samping Tanya VELA (Ctrl+J)",
         description: "Tampilkan asisten AI di sebelah kanan halaman aktif",
         keywords: ["copilot", "drawer", "chat", "tanya"],
-        icon: <Compass size={15} strokeWidth={1.5} />,
+        icon: <Compass size={15} strokeWidth={1.6} />,
         onSelect: () => closeAnd(() => setCopilotOpen(true)),
       },
       {
@@ -131,16 +131,16 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         label: "Cari Dataset",
         description: "Temukan dataset publik dari Hugging Face, Kaggle, Zenodo, dan OpenML",
         keywords: ["cari", "search", "kaggle", "huggingface", "publik"],
-        icon: <Search size={15} strokeWidth={1.5} />,
+        icon: <Search size={15} strokeWidth={1.6} />,
         onSelect: () => closeAnd(() => navigate("/cari-dataset")),
       },
       {
         id: "nav-dataset",
         group: "Navigasi",
         label: "Dataset",
-        description: "Kamus data, pratinjau 50 baris, pembersihan, dan riwayat versi lokal",
+        description: "Kamus data, pratinjau tabel, pembersihan, dan riwayat versi lokal",
         keywords: ["tabel", "cleaning", "bersih", "missing", "duplikat", "versi"],
-        icon: <Database size={15} strokeWidth={1.5} />,
+        icon: <Database size={15} strokeWidth={1.6} />,
         badge: analysis ? `${formatInt(analysis.profile.rows)} baris` : "butuh data",
         onSelect: () => closeAnd(() => navigate("/dataset")),
       },
@@ -150,7 +150,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         label: "Analisis",
         description: "Ringkasan masalah, statistik, sebaran nilai, nilai kosong, outlier, korelasi",
         keywords: ["grafik", "statistik", "korelasi", "distribusi", "outlier"],
-        icon: <BarChart2 size={15} strokeWidth={1.5} />,
+        icon: <BarChart2 size={15} strokeWidth={1.6} />,
         badge: analysis ? `${formatInt(analysis.profile.columns)} kolom` : "butuh data",
         onSelect: () => closeAnd(() => navigate("/analisis")),
       },
@@ -160,16 +160,16 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         label: "ML Intelligence",
         description: "Deteksi tugas ML, rekomendasi metode, uji model, dan katalog",
         keywords: ["machine learning", "model", "klasifikasi", "regresi", "evaluasi"],
-        icon: <Cpu size={15} strokeWidth={1.5} />,
+        icon: <Cpu size={15} strokeWidth={1.6} />,
         onSelect: () => closeAnd(() => navigate("/ml")),
       },
       {
         id: "nav-research",
         group: "Navigasi",
-        label: "Pustaka",
+        label: "Pustaka & SINTA",
         description: "Cari paper akademik dan verifikasi akreditasi SINTA / indeks jurnal",
         keywords: ["paper", "jurnal", "sinta", "scopus", "sitasi", "riset"],
-        icon: <BookOpen size={15} strokeWidth={1.5} />,
+        icon: <BookOpen size={15} strokeWidth={1.6} />,
         onSelect: () => closeAnd(() => navigate("/riset")),
       },
       {
@@ -178,7 +178,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         label: "Research Gap",
         description: "Identifikasi celah penelitian dari literatur yang ditemukan",
         keywords: ["celah", "gap", "kebaruan"],
-        icon: <Compass size={15} strokeWidth={1.5} />,
+        icon: <Compass size={15} strokeWidth={1.6} />,
         onSelect: () => closeAnd(() => navigate("/riset?tab=gap")),
       },
       {
@@ -187,7 +187,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         label: "Laporan",
         description: "Pratinjau laporan A4 siap cetak PDF atau unduh HTML",
         keywords: ["pdf", "print", "cetak", "ringkasan", "ekspor"],
-        icon: <FileText size={15} strokeWidth={1.5} />,
+        icon: <FileText size={15} strokeWidth={1.6} />,
         onSelect: () => closeAnd(() => navigate("/laporan")),
       },
       {
@@ -196,7 +196,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         label: "Editor Analisis",
         description: "Notebook Python lokal (Pyodide) di browser",
         keywords: ["python", "notebook", "pandas", "kode", "pyodide"],
-        icon: <Code2 size={15} strokeWidth={1.5} />,
+        icon: <Code2 size={15} strokeWidth={1.6} />,
         onSelect: () => closeAnd(() => navigate("/editor")),
       },
       {
@@ -205,16 +205,16 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         label: "Node Editor",
         description: "Rangkai pipeline ML berbasis node lalu ekspor ke kode Python",
         keywords: ["node", "pipeline", "graf"],
-        icon: <Network size={15} strokeWidth={1.5} />,
+        icon: <Network size={15} strokeWidth={1.6} />,
         onSelect: () => closeAnd(() => navigate("/node-editor")),
       },
       {
         id: "nav-vision",
         group: "Navigasi",
         label: "Vision",
-        description: "Periksa kesiapan koleksi gambar atau arsip ZIP",
-        keywords: ["gambar", "image", "zip"],
-        icon: <Eye size={15} strokeWidth={1.5} />,
+        description: "Periksa kesiapan koleksi gambar, video, atau arsip ZIP",
+        keywords: ["gambar", "image", "zip", "video"],
+        icon: <Eye size={15} strokeWidth={1.6} />,
         onSelect: () => closeAnd(() => navigate("/vision")),
       },
       {
@@ -223,7 +223,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         label: "Tentang VELA & Glosarium",
         description: "Filosofi VELA, kamus istilah data, dan penyimpanan lokal",
         keywords: ["glosarium", "bantuan", "info", "istilah", "vela"],
-        icon: <Info size={15} strokeWidth={1.5} />,
+        icon: <Info size={15} strokeWidth={1.6} />,
         onSelect: () => closeAnd(() => navigate("/tentang")),
       },
     ];
@@ -235,7 +235,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         label: "Buka / Simpan Proyek Riset (.vela.json)",
         description: "Kelola snapshot sesi riset lengkap di browser atau file portabel",
         keywords: ["proyek", "project", "simpan", "save", "load", "vela"],
-        icon: <Compass size={15} strokeWidth={1.5} />,
+        icon: <Compass size={15} strokeWidth={1.6} />,
         onSelect: () => closeAnd(() => openProjects(true)),
       },
       {
@@ -244,7 +244,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         label: "Mulai Tur Panduan VELA",
         description: "Lihat tur interaktif 4 langkah mengenal fitur utama VELA",
         keywords: ["tur", "tour", "panduan", "onboarding", "bantuan"],
-        icon: <Compass size={15} strokeWidth={1.5} />,
+        icon: <Compass size={15} strokeWidth={1.6} />,
         onSelect: () =>
           closeAnd(() => {
             navigate("/");
@@ -257,7 +257,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         label: "Muat data contoh pratinjau",
         description: "Lihat workspace VELA memakai data performa mahasiswa (18.420 baris)",
         keywords: ["contoh", "sample", "demo", "preview"],
-        icon: <FileSpreadsheet size={15} strokeWidth={1.5} />,
+        icon: <FileSpreadsheet size={15} strokeWidth={1.6} />,
         onSelect: () =>
           closeAnd(() => {
             setDataset(previewAnalysis);
@@ -275,7 +275,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
               label: "Isi nilai kosong otomatis (imputasi)",
               description: "Isi sel kosong memakai median/modus lalu analisis ulang",
               keywords: ["clean", "imputasi", "missing", "perbaiki"],
-              icon: <SlidersHorizontal size={15} strokeWidth={1.5} />,
+              icon: <SlidersHorizontal size={15} strokeWidth={1.6} />,
               disabled: isCleaning,
               onSelect: () =>
                 closeAnd(() => {
@@ -288,7 +288,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
               label: "Hapus baris duplikat",
               description: "Hapus baris yang isinya sama persis lalu analisis ulang",
               keywords: ["clean", "duplikat", "hapus"],
-              icon: <SlidersHorizontal size={15} strokeWidth={1.5} />,
+              icon: <SlidersHorizontal size={15} strokeWidth={1.6} />,
               disabled: isCleaning,
               onSelect: () =>
                 closeAnd(() => {
@@ -301,7 +301,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
               label: "Unduh CSV aktif",
               description: `Simpan ${analysis.filename} ke komputer kamu`,
               keywords: ["unduh", "download", "csv"],
-              icon: <Download size={15} strokeWidth={1.5} />,
+              icon: <Download size={15} strokeWidth={1.6} />,
               onSelect: () =>
                 closeAnd(() => {
                   downloadActiveCsv();
@@ -318,7 +318,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
               label: "Tutup dataset aktif",
               description: `Lepaskan ${analysis.filename} dari sesi saat ini`,
               keywords: ["hapus", "tutup", "clear", "reset"],
-              icon: <Trash2 size={15} strokeWidth={1.5} />,
+              icon: <Trash2 size={15} strokeWidth={1.6} />,
               onSelect: () =>
                 closeAnd(() => {
                   clearDataset();
@@ -335,7 +335,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
               label: "Periksa koneksi server API",
               description: "Cek ulang status backend /api/health",
               keywords: ["api", "koneksi", "health", "server"],
-              icon: <RefreshCw size={15} strokeWidth={1.5} />,
+              icon: <RefreshCw size={15} strokeWidth={1.6} />,
               onSelect: () =>
                 closeAnd(() => {
                   onCheckApi();
@@ -351,9 +351,9 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         id: "theme-light",
         group: "Tampilan",
         label: "Ganti ke mode Terang",
-        description: "Tampilan latar putih dengan kontras tinggi",
+        description: "Tampilan alabaster terang dengan kontras tinggi",
         keywords: ["tema", "light", "terang"],
-        icon: <Sun size={15} strokeWidth={1.5} />,
+        icon: <Sun size={15} strokeWidth={1.6} />,
         onSelect: () =>
           closeAnd(() => {
             setTheme("light");
@@ -364,9 +364,9 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         id: "theme-dark",
         group: "Tampilan",
         label: "Ganti ke mode Gelap",
-        description: "Tampilan latar hitam yang nyaman di ruang redup",
+        description: "Tampilan obsidian gelap yang nyaman di ruang redup",
         keywords: ["tema", "dark", "gelap"],
-        icon: <Moon size={15} strokeWidth={1.5} />,
+        icon: <Moon size={15} strokeWidth={1.6} />,
         onSelect: () =>
           closeAnd(() => {
             setTheme("dark");
@@ -379,7 +379,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         label: "Ikuti tema Sistem",
         description: "Sesuaikan otomatis dengan pengaturan perangkat kamu",
         keywords: ["tema", "system", "sistem"],
-        icon: <Monitor size={15} strokeWidth={1.5} />,
+        icon: <Monitor size={15} strokeWidth={1.6} />,
         onSelect: () =>
           closeAnd(() => {
             setTheme("system");
@@ -390,9 +390,9 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         id: "ui-toggle-sidebar",
         group: "Tampilan",
         label: "Ciutkan / perluas sidebar",
-        description: "Ubah lebar navigasi kiri antara 240px dan 64px",
+        description: "Ubah lebar navigasi kiri antara 256px dan 68px",
         keywords: ["sidebar", "menu", "ciutkan"],
-        icon: <PanelLeft size={15} strokeWidth={1.5} />,
+        icon: <PanelLeft size={15} strokeWidth={1.6} />,
         onSelect: () => closeAnd(() => toggleSidebar()),
       },
     ];
@@ -411,6 +411,9 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
     onCheckApi,
     setTheme,
     toggleSidebar,
+    openProjects,
+    setCopilotOpen,
+    startTour,
   ]);
 
   const filtered = useMemo(() => {
@@ -460,11 +463,11 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
   return (
     <RadixDialog.Root open={open} onOpenChange={setOpen}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-inverse/40" />
+        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-inverse/45 backdrop-blur-[2px]" />
         <RadixDialog.Content
           onKeyDown={handleKeyDown}
           aria-describedby={undefined}
-          className="fixed z-50 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-xl bg-surface border border-line overflow-hidden focus:outline-none"
+          className="fixed z-50 top-[16vh] left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-xl bg-surface border border-line overflow-hidden focus:outline-none"
           style={{
             borderRadius: "var(--radius-lg)",
             boxShadow: "var(--popover-shadow)",
@@ -472,8 +475,8 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         >
           <RadixDialog.Title className="sr-only">Pencarian Cepat VELA</RadixDialog.Title>
 
-          <div className="flex items-center gap-3 px-4 py-3 border-b border-line bg-surface">
-            <Search size={15} strokeWidth={1.5} className="text-muted shrink-0" />
+          <div className="flex items-center gap-3 px-4 py-3.5 border-b border-line bg-surface">
+            <Search size={15} strokeWidth={1.7} className="text-empiris shrink-0" />
             <input
               ref={inputRef}
               type="text"
@@ -483,18 +486,13 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
               className="flex-1 bg-transparent text-sm text-fg placeholder:text-muted focus:outline-none"
               aria-label="Cari perintah atau halaman"
             />
-            <kbd
-              className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-muted bg-subtle border border-line"
-              style={{ borderRadius: 4 }}
-            >
-              ESC
-            </kbd>
+            <kbd className="hidden sm:inline-flex vela-kbd">ESC</kbd>
           </div>
 
-          <div className="max-h-[56vh] overflow-y-auto p-2">
+          <div className="max-h-[54vh] overflow-y-auto overscroll-contain p-2">
             {grouped.length === 0 ? (
-              <div className="py-10 text-center">
-                <p className="text-sm font-medium text-fg">
+              <div className="py-12 text-center">
+                <p className="text-sm font-semibold text-fg">
                   Tidak ada hasil untuk “{query}”
                 </p>
                 <p className="text-xs text-muted mt-1">
@@ -503,8 +501,8 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
               </div>
             ) : (
               grouped.map(({ group, items }) => (
-                <div key={group} className="mb-2 last:mb-0">
-                  <p className="px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
+                <div key={group} className="mb-2.5 last:mb-0">
+                  <p className="px-2.5 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted">
                     {group}
                   </p>
                   <ul className="flex flex-col gap-0.5">
@@ -519,21 +517,31 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
                             onMouseEnter={() => setActiveIndex(idx)}
                             onClick={item.onSelect}
                             className={[
-                              "w-full flex items-center gap-3 px-3 py-2 text-left transition-colors duration-[120ms] ease-out cursor-pointer disabled:opacity-40",
+                              "w-full flex items-center gap-3 px-3 py-2 text-left cursor-pointer disabled:opacity-40 border",
                               selected
-                                ? "bg-subtle text-fg border-l-2 border-line-strong pl-2.5"
-                                : "text-fg-2 hover:bg-subtle",
+                                ? "bg-empiris-bg/75 border-empiris-border text-fg"
+                                : "border-transparent text-fg-2 hover:bg-subtle/70",
                             ].join(" ")}
                             style={{ borderRadius: "var(--radius-sm)" }}
                           >
-                            <span className="text-muted shrink-0">{item.icon}</span>
+                            <span
+                              className={[
+                                "shrink-0",
+                                selected ? "text-empiris" : "text-muted",
+                              ].join(" ")}
+                            >
+                              {item.icon}
+                            </span>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2">
-                                <span className="text-[13px] font-medium text-fg truncate">
+                                <span className="text-[13px] font-semibold text-fg truncate">
                                   {item.label}
                                 </span>
                                 {item.badge && (
-                                  <span className="text-[11px] px-1.5 py-0.5 bg-bg text-muted border border-line shrink-0" style={{ borderRadius: 4 }}>
+                                  <span
+                                    className="text-[10.5px] font-medium px-1.5 py-[2px] bg-surface text-muted border border-line shrink-0 tabular-nums"
+                                    style={{ borderRadius: 999 }}
+                                  >
                                     {item.badge}
                                   </span>
                                 )}
@@ -543,7 +551,11 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
                               </p>
                             </div>
                             {selected && (
-                              <CornerDownLeft size={13} strokeWidth={1.5} className="text-fg shrink-0" />
+                              <CornerDownLeft
+                                size={13}
+                                strokeWidth={1.7}
+                                className="text-empiris shrink-0"
+                              />
                             )}
                           </button>
                         </li>
@@ -555,12 +567,16 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
             )}
           </div>
 
-          <div className="flex items-center justify-between px-4 py-2 border-t border-line bg-subtle text-xs text-muted">
+          <div className="flex items-center justify-between px-4 py-2.5 border-t border-line bg-subtle/60 text-xs text-muted">
             <div className="flex items-center gap-3">
-              <span>↑↓ Navigasi</span>
-              <span>↵ Pilih</span>
+              <span className="inline-flex items-center gap-1">
+                <kbd className="vela-kbd">↑↓</kbd> Navigasi
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <kbd className="vela-kbd">↵</kbd> Pilih
+              </span>
             </div>
-            <span className="tabular-nums">{flatItems.length} perintah</span>
+            <span className="tabular-nums font-medium">{flatItems.length} perintah</span>
           </div>
         </RadixDialog.Content>
       </RadixDialog.Portal>

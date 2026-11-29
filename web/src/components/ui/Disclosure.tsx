@@ -7,12 +7,11 @@ interface DisclosureProps {
   expandLabel?: string;
   collapseLabel?: string;
   defaultOpen?: boolean;
-  /** Kunci opsional untuk mengingat status buka/tutup per halaman (design.md §7.3) */
   storageKey?: string;
   children: ReactNode;
 }
 
-/** Progressive disclosure monokrom sesuai design.md §7.3 */
+/** Progressive disclosure presisi VELA dengan chevron animasi halus */
 export default function Disclosure({
   label,
   expandLabel = "Lihat angka lengkap",
@@ -49,21 +48,22 @@ export default function Disclosure({
 
   return (
     <div>
-      {label && <p className="text-sm text-fg-2 mb-1">{label}</p>}
+      {label && <p className="text-sm text-fg-2 mb-1.5">{label}</p>}
       <button
         type="button"
         onClick={toggle}
-        className="inline-flex items-center gap-1.5 text-[13px] font-medium text-fg-2 hover:text-fg underline underline-offset-4 transition-colors duration-[120ms] ease-out cursor-pointer"
+        className="vela-pressable inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[12.5px] font-medium text-fg-2 hover:text-fg bg-subtle/70 hover:bg-subtle border border-line cursor-pointer"
+        style={{ borderRadius: "var(--radius-sm)" }}
         aria-expanded={open}
       >
         <ChevronDown
           size={14}
-          strokeWidth={1.5}
-          className={`transition-transform duration-[180ms] ease-out ${open ? "rotate-180" : ""}`}
+          strokeWidth={1.7}
+          className={`transition-transform duration-[180ms] ease-out text-muted ${open ? "rotate-180" : ""}`}
         />
-        {open ? collapseLabel : expandLabel}
+        <span>{open ? collapseLabel : expandLabel}</span>
       </button>
-      {open && <div className="mt-3 dora-panel-enter">{children}</div>}
+      {open && <div className="mt-3.5 vela-panel-enter">{children}</div>}
     </div>
   );
 }

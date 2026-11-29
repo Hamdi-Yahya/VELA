@@ -78,14 +78,12 @@ export default function TanyaVela() {
 
       <TanyaVelaWorkspace />
 
-      <p className="text-xs text-muted flex items-center gap-1.5">
+      <p className="text-xs text-muted flex flex-wrap items-center gap-1.5">
         <Sparkles size={12} className="text-empiris shrink-0" />
-        Pintasan cepat: kamu juga bisa membuka panel samping Tanya VELA dari
-        halaman mana pun dengan menekan{" "}
-        <kbd className="px-1.5 py-0.5 bg-surface border border-line font-mono text-[10px]">
-          Ctrl + J
-        </kbd>
-        .
+        <span>
+          Pintasan cepat: buka panel samping Tanya VELA dari halaman mana pun dengan menekan
+        </span>
+        <kbd className="vela-kbd">Ctrl + J</kbd>
       </p>
     </div>
   );
