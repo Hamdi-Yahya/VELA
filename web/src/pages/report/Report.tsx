@@ -15,15 +15,39 @@ import { summarizeQuality } from "../../lib/summary";
 type SectionKey = "identity" | "quality" | "stats" | "ml" | "research" | "gaps";
 
 const SECTION_META: { key: SectionKey; label: string; desc: string }[] = [
-  { key: "identity", label: "Identitas & Skor Data", desc: "Ringkasan dimensi, memori & kesiapan" },
-  { key: "quality", label: "Diagnosis Kualitas", desc: "Temuan masalah & rekomendasi perbaikan" },
-  { key: "stats", label: "Statistik Kolom", desc: "Tabel mean, median, unik, & kosong" },
-  { key: "ml", label: "Rekomendasi & Uji ML", desc: "Deteksi tugas & metrik evaluasi model" },
-  { key: "research", label: "Pustaka Akademik", desc: "Daftar 10 paper referensi teratas" },
-  { key: "gaps", label: "Research Gap", desc: "Celah penelitian yang ditandai/ditemukan" },
+  {
+    key: "identity",
+    label: "Identitas & skor data",
+    desc: "Ringkasan dimensi, memori, dan kesiapan",
+  },
+  {
+    key: "quality",
+    label: "Diagnosis kualitas",
+    desc: "Temuan masalah dan rekomendasi perbaikan",
+  },
+  {
+    key: "stats",
+    label: "Statistik kolom",
+    desc: "Tabel mean, median, nilai unik, dan kosong",
+  },
+  {
+    key: "ml",
+    label: "Rekomendasi & uji ML",
+    desc: "Deteksi tugas dan metrik evaluasi model",
+  },
+  {
+    key: "research",
+    label: "Pustaka akademik",
+    desc: "Daftar 10 paper referensi teratas",
+  },
+  {
+    key: "gaps",
+    label: "Research gap",
+    desc: "Celah penelitian yang ditandai atau ditemukan",
+  },
 ];
 
-/** Halaman Laporan — kustomisasi seksi interaktif + pratinjau A4 siap cetak PDF / unduh HTML */
+/** Halaman Laporan — patuh pada design.md §8.8 */
 export default function Report() {
   const navigate = useNavigate();
   const analysis = useDatasetStore((s) => s.analysis);
@@ -53,7 +77,7 @@ export default function Report() {
           lead="Susun ringkasan analisis dataset, kualitas, model ML, dan pustaka dalam format siap cetak A4."
         />
         <EmptyState
-          icon={<FileText size={26} />}
+          icon={<FileText size={24} />}
           title="Belum ada laporan"
           description="Analisis dataset CSV di Overview terlebih dahulu agar laporan dapat disusun."
           action={{ label: "Ke Overview", onClick: () => navigate("/") }}
@@ -62,22 +86,31 @@ export default function Report() {
     );
   }
 
-  const summary = summarizeQuality(analysis.quality);
-  const primaryTask = analysis.ml_intelligence.task_detection.primary_task;
-  const totalCells = Math.max(1, analysis.profile.rows * analysis.profile.columns);
-  const missingPct = (analysis.profile.missing_values / totalCells) * 100;
-  const duplicatePct =
-    (analysis.profile.duplicate_rows / Math.max(1, analysis.profile.rows)) * 100;
+  const qualityList = analysis.quality ?? [];
+  const statistics = analysis.statistics ?? [];
+  const recommendations =
+    analysis.ml_intelligence?.recommendation?.recommendations ?? [];
+  const summary = summarizeQuality(qualityList);
+  const primaryTask = analysis.ml_intelligence?.task_detection?.primary_task;
+  const rows = analysis.profile?.rows ?? 0;
+  const cols = analysis.profile?.columns ?? 0;
+  const missingVal = analysis.profile?.missing_values ?? 0;
+  const dupRows = analysis.profile?.duplicate_rows ?? 0;
+
+  const totalCells = Math.max(1, rows * cols);
+  const missingPct = (missingVal / totalCells) * 100;
+  const duplicatePct = (dupRows / Math.max(1, rows)) * 100;
   const readinessScore = Math.max(
     0,
     Math.min(100, (100 - missingPct) * 0.65 + (100 - duplicatePct) * 0.35)
   );
 
-  const allGaps = research?.gaps.gaps ?? [];
+  const allGaps = research?.gaps?.gaps ?? [];
   const bookmarkedGaps = allGaps.filter((g) =>
     savedGapKeys.includes(`${research?.query ?? ""}::${g.title}`)
   );
   const reportGaps = bookmarkedGaps.length > 0 ? bookmarkedGaps : allGaps;
+  const evalResults = mlEvaluation?.evaluation?.results ?? [];
 
   const activeSectionCount = Object.values(sections).filter(Boolean).length;
 
@@ -104,7 +137,7 @@ export default function Report() {
   <meta charset="UTF-8" />
   <title>Laporan DORA — ${reportTitle.trim() || analysis.filename}</title>
   <style>
-    body { font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif; color: #0a0a0a; max-width: 820px; margin: 32px auto; padding: 0 20px; line-height: 1.55; }
+    body { font-family: "Inter", "Plus Jakarta Sans", system-ui, sans-serif; color: #0a0a0a; background: #ffffff; max-width: 820px; margin: 32px auto; padding: 0 20px; line-height: 1.55; }
     h1, h2, h3 { margin-top: 24px; margin-bottom: 8px; }
     table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
     th, td { border: 1px solid #e5e5e5; padding: 8px 10px; text-align: left; }
@@ -134,9 +167,9 @@ export default function Report() {
     <div className="space-y-6">
       <div className="print:hidden space-y-5">
         <PageHeader
-          overline="Ekspor & Publikasi"
-          title="Laporan Analisis"
-          lead="Pilih seksi yang ingin disertakan, sesuaikan judul/catatan, lalu cetak langsung ke PDF atau unduh HTML."
+          overline="Riset"
+          title="Laporan"
+          lead="Pilih bagian yang ingin disertakan, sesuaikan judul atau catatan, lalu cetak ke PDF atau unduh HTML."
           actions={
             <>
               <Button
@@ -165,14 +198,18 @@ export default function Report() {
         <Card padding="lg" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <SlidersHorizontal size={15} className="text-accent" />
+              <SlidersHorizontal size={15} className="text-fg" />
               <h2 className="text-sm font-semibold text-fg">
-                Kustomisasi Isi Laporan ({activeSectionCount}/{SECTION_META.length} seksi aktif)
+                Pilih isi laporan ({activeSectionCount}/{SECTION_META.length} bagian aktif)
               </h2>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setAllSections(true)}>
-                Pilih Semua
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setAllSections(true)}
+              >
+                Pilih semua
               </Button>
               <Button
                 variant="ghost"
@@ -188,7 +225,7 @@ export default function Report() {
                   })
                 }
               >
-                Ringkas Eksekutif
+                Ringkas eksekutif
               </Button>
             </div>
           </div>
@@ -202,20 +239,21 @@ export default function Report() {
                   type="button"
                   onClick={() => toggleSection(sec.key)}
                   className={[
-                    "p-3 border text-left transition-all cursor-pointer flex items-start gap-2.5",
+                    "p-3 border text-left transition-colors cursor-pointer flex items-start gap-2.5",
                     active
-                      ? "bg-accent-soft/55 border-accent-border"
-                      : "bg-surface border-line hover:border-line-hover opacity-75",
+                      ? "bg-subtle border-line-strong"
+                      : "bg-surface border-line hover:border-line-strong",
                   ].join(" ")}
                   style={{ borderRadius: "var(--radius-sm)" }}
                 >
                   <span
                     className={[
-                      "w-4 h-4 mt-0.5 rounded flex items-center justify-center shrink-0 border",
+                      "w-4 h-4 mt-0.5 flex items-center justify-center shrink-0 border",
                       active
-                        ? "bg-accent border-accent text-accent-fg"
+                        ? "bg-inverse border-line-strong text-on-inverse"
                         : "border-line bg-surface",
                     ].join(" ")}
+                    style={{ borderRadius: "4px" }}
                   >
                     {active && <Check size={11} strokeWidth={3} />}
                   </span>
@@ -232,13 +270,13 @@ export default function Report() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-line">
             <Input
-              label="Judul Laporan Kustom (opsional)"
+              label="Judul laporan kustom (opsional)"
               value={reportTitle}
               onChange={(e) => setReportTitle(e.target.value)}
               placeholder={`Laporan Analisis — ${analysis.filename}`}
             />
             <Input
-              label="Catatan Peneliti / Penulis (opsional)"
+              label="Catatan peneliti / penulis (opsional)"
               value={authorNote}
               onChange={(e) => setAuthorNote(e.target.value)}
               placeholder="Mis. Disusun oleh Tim Riset Data — Bab 4 Metodologi"
@@ -250,22 +288,19 @@ export default function Report() {
       {/* Lembar Pratinjau Laporan A4 */}
       <article
         ref={reportRef}
-        className="bg-surface border border-line p-6 sm:p-10 max-w-4xl space-y-8 print:border-0 print:p-0 print:max-w-none print:shadow-none"
-        style={{
-          borderRadius: "var(--radius-md)",
-          boxShadow: "var(--shadow-sm)",
-        }}
+        className="bg-surface border border-line p-6 sm:p-10 max-w-4xl space-y-8 print:border-0 print:p-0 print:max-w-none"
+        style={{ borderRadius: "var(--radius-md)" }}
       >
-        <header className="border-b-2 border-line pb-5 space-y-1.5">
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-accent">
+        <header className="border-b border-line pb-5 space-y-1.5">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-muted">
             Laporan Data Overview & Research Assistant (DORA)
           </p>
           <h1 className="text-2xl font-bold text-fg tracking-tight">
             {reportTitle.trim() || analysis.filename}
           </h1>
           <p className="text-xs text-muted">
-            Dataset: <span className="font-mono">{analysis.filename}</span> · Dibuat pada{" "}
-            {new Date().toLocaleString("id-ID")}
+            Dataset: <span className="font-mono">{analysis.filename}</span> · Dibuat
+            pada {new Date().toLocaleString("id-ID")}
           </p>
           {authorNote.trim() && (
             <p className="text-xs text-fg-2 pt-1 italic">{authorNote.trim()}</p>
@@ -274,47 +309,47 @@ export default function Report() {
 
         {activeSectionCount === 0 && (
           <p className="text-sm text-muted text-center py-8">
-            Aktifkan minimal satu seksi pada panel kustomisasi di atas untuk melihat pratinjau laporan.
+            Aktifkan minimal satu bagian di atas untuk melihat pratinjau laporan.
           </p>
         )}
 
         {sections.identity && (
           <section className="space-y-3 print-avoid-break">
             <h2 className="text-base font-bold text-fg">
-              {nextNum()}. Identitas & Kesiapan Dataset
+              {nextNum()}. Identitas & kesiapan dataset
             </h2>
             <div
               className="grid grid-cols-2 sm:grid-cols-5 gap-4 border border-line p-4 text-xs"
               style={{ borderRadius: "var(--radius-sm)" }}
             >
               <div>
-                <p className="text-muted">Skor Kesiapan</p>
-                <p className="text-lg font-bold text-accent tabular-nums">
+                <p className="text-muted">Skor kesiapan</p>
+                <p className="text-lg font-bold text-fg tabular-nums">
                   {Math.round(readinessScore)}/100
                 </p>
               </div>
               <div>
-                <p className="text-muted">Jumlah Baris</p>
-                <p className="text-base font-semibold tabular-nums">
-                  {formatInt(analysis.profile.rows)}
+                <p className="text-muted">Jumlah baris</p>
+                <p className="text-base font-semibold text-fg tabular-nums">
+                  {formatInt(rows)}
                 </p>
               </div>
               <div>
-                <p className="text-muted">Jumlah Kolom</p>
-                <p className="text-base font-semibold tabular-nums">
-                  {formatInt(analysis.profile.columns)}
+                <p className="text-muted">Jumlah kolom</p>
+                <p className="text-base font-semibold text-fg tabular-nums">
+                  {formatInt(cols)}
                 </p>
               </div>
               <div>
-                <p className="text-muted">Sel Kosong</p>
-                <p className="text-base font-semibold tabular-nums">
-                  {formatInt(analysis.profile.missing_values)}
+                <p className="text-muted">Sel kosong</p>
+                <p className="text-base font-semibold text-fg tabular-nums">
+                  {formatInt(missingVal)}
                 </p>
               </div>
               <div>
-                <p className="text-muted">Ukuran Memori</p>
-                <p className="text-base font-semibold tabular-nums">
-                  {formatBytes(analysis.profile.memory_usage)}
+                <p className="text-muted">Ukuran memori</p>
+                <p className="text-base font-semibold text-fg tabular-nums">
+                  {formatBytes(analysis.profile?.memory_usage)}
                 </p>
               </div>
             </div>
@@ -324,25 +359,23 @@ export default function Report() {
         {sections.quality && (
           <section className="space-y-3 print-avoid-break">
             <h2 className="text-base font-bold text-fg">
-              {nextNum()}. Diagnosis Kualitas Data
+              {nextNum()}. Diagnosis kualitas data
             </h2>
             <p className="text-sm text-fg-2">{summary.headline}</p>
-            {analysis.quality.length > 0 && (
+            {qualityList.length > 0 && (
               <ul className="space-y-2 text-xs">
-                {analysis.quality.map((item, idx) => (
+                {qualityList.map((item, idx) => (
                   <li
                     key={idx}
                     className="border border-line p-3"
                     style={{ borderRadius: "var(--radius-sm)" }}
                   >
                     <p className="font-semibold text-fg">
-                      [{item.severity.toUpperCase()}] {item.title}
+                      [{(item.severity ?? "info").toUpperCase()}] {item.title}
                     </p>
                     <p className="text-fg-2 mt-1">{item.problem}</p>
-                    {item.options[0] && (
-                      <p className="text-muted mt-1">
-                        Saran: {item.options[0]}
-                      </p>
+                    {item.options?.[0] && (
+                      <p className="text-muted mt-1">Saran: {item.options[0]}</p>
                     )}
                   </li>
                 ))}
@@ -354,52 +387,58 @@ export default function Report() {
         {sections.stats && (
           <section className="space-y-3">
             <h2 className="text-base font-bold text-fg">
-              {nextNum()}. Ringkasan Statistik Kolom
+              {nextNum()}. Ringkasan statistik kolom
             </h2>
-            <div
-              className="overflow-x-auto border border-line"
-              style={{ borderRadius: "var(--radius-sm)" }}
-            >
-              <table className="w-full text-xs border-collapse">
-                <thead className="bg-subtle border-b border-line">
-                  <tr>
-                    <th className="px-3 py-2 text-left">Kolom</th>
-                    <th className="px-3 py-2 text-left">Tipe</th>
-                    <th className="px-3 py-2 text-right">Kosong</th>
-                    <th className="px-3 py-2 text-right">Unik</th>
-                    <th className="px-3 py-2 text-right">Mean</th>
-                    <th className="px-3 py-2 text-right">Median</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {analysis.statistics.slice(0, 40).map((col) => (
-                    <tr key={col.column}>
-                      <td className="px-3 py-2 font-mono">{col.column}</td>
-                      <td className="px-3 py-2 text-muted">{col.dtype}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {formatPercent(col.missing_percentage)}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {formatInt(col.unique_count)}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {formatNumber(col.mean)}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {formatNumber(col.median)}
-                      </td>
+            {statistics.length > 0 ? (
+              <div
+                className="overflow-x-auto border border-line"
+                style={{ borderRadius: "var(--radius-sm)" }}
+              >
+                <table className="w-full text-xs border-collapse">
+                  <thead className="bg-subtle border-b border-line">
+                    <tr>
+                      <th className="px-3 py-2 text-left">Kolom</th>
+                      <th className="px-3 py-2 text-left">Tipe</th>
+                      <th className="px-3 py-2 text-right">Kosong</th>
+                      <th className="px-3 py-2 text-right">Unik</th>
+                      <th className="px-3 py-2 text-right">Mean</th>
+                      <th className="px-3 py-2 text-right">Median</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {statistics.slice(0, 40).map((col) => (
+                      <tr key={col.column}>
+                        <td className="px-3 py-2 font-mono">{col.column}</td>
+                        <td className="px-3 py-2 text-muted">{col.dtype}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {formatPercent(col.missing_percentage)}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {formatInt(col.unique_count)}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {formatNumber(col.mean)}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {formatNumber(col.median)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-xs text-muted">
+                Statistik kolom tidak tersedia untuk dataset ini.
+              </p>
+            )}
           </section>
         )}
 
         {sections.ml && (
           <section className="space-y-3 print-avoid-break">
             <h2 className="text-base font-bold text-fg">
-              {nextNum()}. Rekomendasi & Uji Machine Learning
+              {nextNum()}. Rekomendasi & uji Machine Learning
             </h2>
             {primaryTask && (
               <p className="text-xs text-fg-2">
@@ -410,7 +449,7 @@ export default function Report() {
                 {primaryTask.target ? ` (target: ${primaryTask.target})` : ""}.
               </p>
             )}
-            {mlEvaluation?.evaluation.results.length ? (
+            {evalResults.length > 0 ? (
               <div
                 className="overflow-x-auto border border-line"
                 style={{ borderRadius: "var(--radius-sm)" }}
@@ -418,12 +457,14 @@ export default function Report() {
                 <table className="w-full text-xs border-collapse">
                   <thead className="bg-subtle border-b border-line">
                     <tr>
-                      <th className="px-3 py-2 text-left">Metode (Hasil Uji Nyata)</th>
+                      <th className="px-3 py-2 text-left">
+                        Metode (hasil uji nyata)
+                      </th>
                       <th className="px-3 py-2 text-left">Metrik</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
-                    {mlEvaluation.evaluation.results.map((r) => (
+                    {evalResults.map((r) => (
                       <tr key={r.method_id}>
                         <td className="px-3 py-2 font-medium">
                           {r.method || r.method_id}
@@ -441,17 +482,19 @@ export default function Report() {
                   </tbody>
                 </table>
               </div>
-            ) : (
+            ) : recommendations.length > 0 ? (
               <ul className="list-disc list-inside text-xs text-fg-2 space-y-1">
-                {analysis.ml_intelligence.recommendation.recommendations
-                  .slice(0, 5)
-                  .map((r) => (
-                    <li key={r.method_id}>
-                      <strong className="text-fg">{r.method}</strong>:{" "}
-                      {r.description}
-                    </li>
-                  ))}
+                {recommendations.slice(0, 5).map((r) => (
+                  <li key={r.method_id}>
+                    <strong className="text-fg">{r.method}</strong>:{" "}
+                    {r.description}
+                  </li>
+                ))}
               </ul>
+            ) : (
+              <p className="text-xs text-muted">
+                Belum ada rekomendasi model yang tersedia.
+              </p>
             )}
           </section>
         )}
@@ -459,11 +502,11 @@ export default function Report() {
         {sections.research && (
           <section className="space-y-3 print-avoid-break">
             <h2 className="text-base font-bold text-fg">
-              {nextNum()}. Referensi Akademik
+              {nextNum()}. Referensi akademik
             </h2>
-            {research?.papers.length ? (
+            {(research?.papers?.length ?? 0) > 0 ? (
               <ol className="list-decimal list-inside space-y-2 text-xs text-fg-2">
-                {research.papers.slice(0, 10).map((p, idx) => (
+                {research!.papers.slice(0, 10).map((p, idx) => (
                   <li key={idx}>
                     <span className="font-medium text-fg">{p.title}</span>
                     {p.year ? ` (${p.year})` : ""}
@@ -483,8 +526,8 @@ export default function Report() {
         {sections.gaps && (
           <section className="space-y-3 print-avoid-break">
             <h2 className="text-base font-bold text-fg">
-              {nextNum()}. Research Gap{" "}
-              {bookmarkedGaps.length > 0 ? "(Ditandai)" : "(Teridentifikasi)"}
+              {nextNum()}. Research gap{" "}
+              {bookmarkedGaps.length > 0 ? "(ditandai)" : "(teridentifikasi)"}
             </h2>
             {reportGaps.length > 0 ? (
               <ul className="space-y-2 text-xs">
@@ -503,7 +546,7 @@ export default function Report() {
               </ul>
             ) : (
               <p className="text-xs text-muted">
-                Belum ada research gap yang ditemukan atau ditandai. Cari pustaka di halaman Riset terlebih dahulu.
+                Belum ada research gap yang ditemukan atau ditandai. Cari pustaka di halaman Pustaka terlebih dahulu.
               </p>
             )}
           </section>

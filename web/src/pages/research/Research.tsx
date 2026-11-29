@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
+  ArrowRight,
   Bookmark,
   BookmarkCheck,
   BookOpen,
@@ -12,7 +13,6 @@ import {
   Filter,
   Search,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
 import Card from "../../components/ui/Card";
@@ -48,9 +48,9 @@ function buildSuggestions(
   analysis: ReturnType<typeof useDatasetStore.getState>["analysis"]
 ): string[] {
   if (!analysis) return [];
-  const rep = analysis.fingerprint.representation;
-  const keywords = (rep.keywords ?? []).filter((k) => k.length > 2).slice(0, 4);
-  const targets = rep.target_candidates ?? [];
+  const rep = analysis.fingerprint?.representation;
+  const keywords = (rep?.keywords ?? []).filter((k) => k.length > 2).slice(0, 4);
+  const targets = rep?.target_candidates ?? [];
   const items: string[] = [];
   if (keywords.length) items.push(keywords.slice(0, 3).join(" "));
   if (keywords.length >= 2) items.push(`${keywords[0]} ${keywords[1]} prediction`);
@@ -73,11 +73,12 @@ function formatCitationApa(p: ResearchPaper): string {
 }
 
 function formatCitationBibtex(p: ResearchPaper): string {
-  const firstAuthor = (p.authors?.[0] ?? "author")
-    .split(/\s+/)
-    .pop()
-    ?.toLowerCase()
-    .replace(/[^a-z]/g, "") || "ref";
+  const firstAuthor =
+    (p.authors?.[0] ?? "author")
+      .split(/\s+/)
+      .pop()
+      ?.toLowerCase()
+      .replace(/[^a-z]/g, "") || "ref";
   const key = `${firstAuthor}${p.year ?? "nd"}`;
   return `@article{${key},
   title = {${p.title}},
@@ -88,7 +89,7 @@ function formatCitationBibtex(p: ResearchPaper): string {
 }`;
 }
 
-/** Halaman Pustaka Akademik, Filter Interaktif, Preview Sitasi, Verifikasi SINTA, dan Research Gap */
+/** Halaman Pustaka Akademik & Research Gap — patuh pada design.md §8.6 & §8.7 */
 export default function Research() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -110,10 +111,11 @@ export default function Research() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [cooldownSec, setCooldownSec] = useState(0);
 
-  // Interactive paper filters & quick preview drawer
   const [yearFilter, setYearFilter] = useState<"all" | "3y" | "5y">("all");
   const [sourceFilter, setSourceFilter] = useState<string>("all");
-  const [verifiedFilter, setVerifiedFilter] = useState<"all" | "sinta" | "indexed">("all");
+  const [verifiedFilter, setVerifiedFilter] = useState<"all" | "sinta" | "indexed">(
+    "all"
+  );
   const [previewPaper, setPreviewPaper] = useState<{
     paper: ResearchPaper;
     key: string;
@@ -134,17 +136,17 @@ export default function Research() {
 
   const sintaJob = useJob<{ results: SintaJournalResult[] }>(sintaJobId, (data) => {
     const next: Record<string, SintaJournalResult> = {};
-    data.results.forEach((item) => {
+    (data.results ?? []).forEach((item) => {
       next[item.key] = item;
     });
     setSintaMap((prev) => ({ ...prev, ...next }));
     setSintaJobId(null);
-    addToast("Verifikasi SINTA massal selesai.", "success");
+    addToast("Verifikasi SINTA selesai.", "success");
   });
 
   const indexJob = useJob<{ results: IndexJournalResult[] }>(indexJobId, (data) => {
     const next: Record<string, IndexJournalResult> = {};
-    data.results.forEach((item) => {
+    (data.results ?? []).forEach((item) => {
       next[item.key] = item;
     });
     setIndexMap((prev) => ({ ...prev, ...next }));
@@ -185,7 +187,7 @@ export default function Research() {
 
   const verifySingleSinta = async (paper: ResearchPaper, key: string) => {
     if (!paper.venue) {
-      addToast("Paper ini tidak memiliki nama jurnal/venue.", "warning");
+      addToast("Paper ini tidak memiliki nama jurnal atau venue.", "warning");
       return;
     }
     setCheckingKey(`sinta:${key}`);
@@ -211,7 +213,7 @@ export default function Research() {
   };
 
   const verifyAllSinta = async () => {
-    if (!result?.papers.length) return;
+    if (!result?.papers?.length) return;
     const payload = result.papers
       .map((p, idx) => ({
         key: paperKey(p, idx),
@@ -222,7 +224,7 @@ export default function Research() {
       .filter((x) => !!x.name);
 
     if (!payload.length) {
-      addToast("Tidak ada nama jurnal/venue pada daftar paper.", "warning");
+      addToast("Tidak ada nama jurnal atau venue pada daftar paper.", "warning");
       return;
     }
     try {
@@ -243,7 +245,7 @@ export default function Research() {
   };
 
   const verifyAllIndex = async () => {
-    if (!result?.papers.length) return;
+    if (!result?.papers?.length) return;
     const payload = result.papers.map((p, idx) => ({
       key: paperKey(p, idx),
       name: p.venue,
@@ -268,7 +270,8 @@ export default function Research() {
   };
 
   const copyCitation = (paper: ResearchPaper, fmt: "apa" | "bib") => {
-    const text = fmt === "apa" ? formatCitationApa(paper) : formatCitationBibtex(paper);
+    const text =
+      fmt === "apa" ? formatCitationApa(paper) : formatCitationBibtex(paper);
     void navigator.clipboard?.writeText(text);
     setCopiedCite(fmt);
     addToast(
@@ -278,8 +281,13 @@ export default function Research() {
     setTimeout(() => setCopiedCite(null), 1600);
   };
 
+  const papers = result?.papers ?? [];
+  const gaps = result?.gaps?.gaps ?? [];
+  const methods = result?.landscape?.methods ?? [];
+  const topVenues = result?.landscape?.top_venues ?? [];
+
   const trendPoints = useMemo(() => {
-    if (!result?.trend?.publication_trend) return [];
+    if (!result?.trend?.publication_trend?.length) return [];
     return result.trend.publication_trend.map((pt) => ({
       label: String(pt.year),
       value: pt.paper_count,
@@ -287,16 +295,16 @@ export default function Research() {
   }, [result]);
 
   const availableSources = useMemo(() => {
-    if (!result?.papers.length) return [];
+    if (!papers.length) return [];
     return Array.from(
-      new Set(result.papers.map((p) => p.source).filter((s): s is string => !!s))
+      new Set(papers.map((p) => p.source).filter((s): s is string => !!s))
     );
-  }, [result]);
+  }, [papers]);
 
   const filteredPapers = useMemo(() => {
-    if (!result?.papers.length) return [];
+    if (!papers.length) return [];
     const currentYear = new Date().getFullYear();
-    return result.papers
+    return papers
       .map((paper, idx) => ({ paper, key: paperKey(paper, idx) }))
       .filter(({ paper, key }) => {
         if (yearFilter === "3y" && (!paper.year || paper.year < currentYear - 3))
@@ -309,31 +317,66 @@ export default function Research() {
           return false;
         return true;
       });
-  }, [result, yearFilter, sourceFilter, verifiedFilter, sintaMap, indexMap]);
+  }, [papers, yearFilter, sourceFilter, verifiedFilter, sintaMap, indexMap]);
 
   const suggestions = useMemo(() => buildSuggestions(analysis), [analysis]);
+
+  const providerEntries = useMemo(() => {
+    if (!result?.provider_status) return [];
+    return Object.entries(result.provider_status);
+  }, [result]);
 
   const tabItems = [
     {
       value: "papers",
-      label: `Pustaka${result ? ` (${result.result_count})` : ""}`,
+      label: `Pustaka${result ? ` (${result.result_count ?? papers.length})` : ""}`,
       content: !result ? (
         <EmptyState
-          icon={<BookOpen size={26} />}
+          icon={<BookOpen size={24} />}
           title="Cari literatur akademik"
           description="Masukkan topik penelitian (minimal 3 karakter) untuk menemukan paper dari OpenAlex, Crossref, Semantic Scholar, Europe PMC, dan OpenAIRE."
         />
       ) : (
         <div className="space-y-4">
+          {/* Info sumber & status penyedia (design.md §8.6) */}
+          {providerEntries.length > 0 && (
+            <p className="text-xs text-muted">
+              Sumber:{" "}
+              {providerEntries
+                .map(([name, rawStatus]) => {
+                  const s = String(rawStatus ?? "").toLowerCase();
+                  if (s === "ok" || s === "success" || s.startsWith("ok")) {
+                    return `${name} ✓`;
+                  }
+                  const friendly = s.includes("rate") || s.includes("429")
+                    ? "sibuk"
+                    : s.includes("time")
+                      ? "lambat"
+                      : s || "tidak tersedia";
+                  return `${name} — (${friendly})`;
+                })
+                .join(" · ")}
+            </p>
+          )}
+
           {/* Toolbar verifikasi & filter */}
           <Card padding="md" className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                 <span>
-                  Menampilkan <strong className="text-fg tabular-nums">{formatInt(filteredPapers.length)}</strong> dari{" "}
-                  <strong className="text-fg tabular-nums">{formatInt(result.result_count)}</strong> paper
+                  Menampilkan{" "}
+                  <strong className="text-fg tabular-nums">
+                    {formatInt(filteredPapers.length)}
+                  </strong>{" "}
+                  dari{" "}
+                  <strong className="text-fg tabular-nums">
+                    {formatInt(result.result_count ?? papers.length)}
+                  </strong>{" "}
+                  paper
                 </span>
-                {result.cached && <StatusBadge kind="info" label="Cache" />}
+                {result.cached && (
+                  <StatusBadge kind="info" label="Dari cache (≤10 menit lalu)" />
+                )}
                 {result.ranked && (
                   <StatusBadge kind="good" label="Urut sesuai dataset" />
                 )}
@@ -345,33 +388,36 @@ export default function Research() {
                   size="sm"
                   icon={<ShieldCheck size={13} />}
                   onClick={verifyAllSinta}
-                  disabled={!!sintaJobId || !result.papers.length}
+                  disabled={!!sintaJobId || !papers.length}
                 >
-                  Cek <Term id="sinta">SINTA</Term> Semua
+                  Cek <Term id="sinta">SINTA</Term> semua
                 </Button>
                 <Button
                   variant="secondary"
                   size="sm"
                   onClick={verifyAllIndex}
-                  disabled={!!indexJobId || !result.papers.length}
+                  disabled={!!indexJobId || !papers.length}
                 >
-                  Cek Indeks DOAJ/Scopus
+                  Cek indeks DOAJ/Scopus
                 </Button>
               </div>
             </div>
 
-            {/* Filter interaktif: Tahun, Sumber, Status Verifikasi */}
+            {/* Filter interaktif */}
             <div className="flex flex-wrap items-center gap-2.5 pt-2.5 border-t border-line text-xs">
               <span className="inline-flex items-center gap-1 text-muted font-medium">
                 <Filter size={12} /> Filter:
               </span>
 
-              <div className="inline-flex items-center bg-subtle border border-line p-0.5" style={{ borderRadius: "var(--radius-sm)" }}>
+              <div
+                className="inline-flex items-center bg-subtle border border-line p-0.5"
+                style={{ borderRadius: "var(--radius-sm)" }}
+              >
                 {(
                   [
-                    { id: "all", label: "Semua Tahun" },
-                    { id: "5y", label: "5 Thn Terakhir" },
-                    { id: "3y", label: "3 Thn Terakhir" },
+                    { id: "all", label: "Semua tahun" },
+                    { id: "5y", label: "5 thn terakhir" },
+                    { id: "3y", label: "3 thn terakhir" },
                   ] as const
                 ).map((opt) => (
                   <button
@@ -381,8 +427,8 @@ export default function Research() {
                     className={[
                       "px-2 py-0.5 text-[11px] font-medium cursor-pointer transition-colors",
                       yearFilter === opt.id
-                        ? "bg-surface text-accent shadow-[var(--shadow-xs)]"
-                        : "text-muted hover:text-fg",
+                        ? "bg-surface text-fg border border-line font-semibold"
+                        : "text-muted hover:text-fg border border-transparent",
                     ].join(" ")}
                     style={{ borderRadius: "calc(var(--radius-sm) - 2px)" }}
                   >
@@ -395,7 +441,7 @@ export default function Research() {
                 <select
                   value={sourceFilter}
                   onChange={(e) => setSourceFilter(e.target.value)}
-                  className="bg-surface border border-line text-fg text-xs px-2.5 py-1 focus:outline-none focus:border-accent cursor-pointer"
+                  className="bg-surface border border-line text-fg text-xs px-2.5 py-1 focus:outline-none focus:border-line-strong cursor-pointer"
                   style={{ borderRadius: "var(--radius-sm)" }}
                   aria-label="Filter sumber paper"
                 >
@@ -411,9 +457,11 @@ export default function Research() {
               <select
                 value={verifiedFilter}
                 onChange={(e) =>
-                  setVerifiedFilter(e.target.value as "all" | "sinta" | "indexed")
+                  setVerifiedFilter(
+                    e.target.value as "all" | "sinta" | "indexed"
+                  )
                 }
-                className="bg-surface border border-line text-fg text-xs px-2.5 py-1 focus:outline-none focus:border-accent cursor-pointer"
+                className="bg-surface border border-line text-fg text-xs px-2.5 py-1 focus:outline-none focus:border-line-strong cursor-pointer"
                 style={{ borderRadius: "var(--radius-sm)" }}
                 aria-label="Filter verifikasi jurnal"
               >
@@ -446,7 +494,7 @@ export default function Research() {
               </p>
             </Card>
           ) : (
-            <div className="space-y-3 stagger-children">
+            <div className="space-y-3">
               {filteredPapers.map(({ paper, key }) => {
                 const sinta = sintaMap[key];
                 const idxInfo = indexMap[key];
@@ -509,7 +557,7 @@ export default function Research() {
                           icon={<Eye size={12} />}
                           onClick={() => setPreviewPaper({ paper, key })}
                         >
-                          Pratinjau & Sitasi
+                          Pratinjau & sitasi
                         </Button>
                         {paper.venue && (
                           <Button
@@ -526,7 +574,7 @@ export default function Research() {
                             href={paperUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-line bg-surface text-fg hover:border-accent-border hover:text-accent transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-line bg-surface text-fg hover:border-line-strong hover:bg-subtle transition-colors"
                             style={{ borderRadius: "var(--radius-sm)" }}
                           >
                             Buka <ExternalLink size={11} />
@@ -553,7 +601,7 @@ export default function Research() {
       label: "Lanskap & tren",
       content: !result ? (
         <EmptyState
-          icon={<BookOpen size={26} />}
+          icon={<BookOpen size={24} />}
           title="Belum ada hasil pencarian"
           description="Lakukan pencarian pustaka terlebih dahulu untuk melihat tren publikasi dan metode yang sering dipakai."
         />
@@ -565,10 +613,10 @@ export default function Research() {
                 Tren publikasi per tahun
               </h2>
               <div className="flex flex-wrap items-center gap-3 text-xs text-muted tabular-nums">
-                {result.trend.recent_direction && (
+                {result.trend?.recent_direction && (
                   <span>
                     Arah:{" "}
-                    <strong className="text-accent">
+                    <strong className="text-fg">
                       {result.trend.recent_direction === "RISING"
                         ? "Naik"
                         : result.trend.recent_direction === "FALLING"
@@ -579,12 +627,12 @@ export default function Research() {
                     </strong>
                   </span>
                 )}
-                {result.trend.growth?.percentage !== undefined && (
+                {result.trend?.growth?.percentage !== undefined && (
                   <span>
                     Pertumbuhan: {result.trend.growth.percentage.toFixed(1)}%
                   </span>
                 )}
-                {result.trend.peak_year && (
+                {result.trend?.peak_year && (
                   <span>
                     Puncak: {result.trend.peak_year} (
                     {formatInt(result.trend.peak_paper_count)} paper)
@@ -606,12 +654,12 @@ export default function Research() {
               <h3 className="text-sm font-semibold text-fg">
                 Metode paling sering muncul
               </h3>
-              {result.landscape.methods.length ? (
+              {methods.length ? (
                 <ul className="divide-y divide-line text-xs">
-                  {result.landscape.methods.slice(0, 8).map((m) => (
+                  {methods.slice(0, 8).map((m) => (
                     <li key={m.name} className="py-2 flex justify-between gap-2">
                       <span className="text-fg font-medium">{m.name}</span>
-                      <span className="tabular-nums text-accent font-semibold">
+                      <span className="tabular-nums text-fg-2 font-semibold">
                         {formatInt(m.count)} paper
                       </span>
                     </li>
@@ -626,11 +674,11 @@ export default function Research() {
 
             <Card padding="md" className="space-y-3">
               <h3 className="text-sm font-semibold text-fg">
-                Venue / Jurnal teratas
+                Venue / jurnal teratas
               </h3>
-              {result.landscape.top_venues.length ? (
+              {topVenues.length ? (
                 <ul className="divide-y divide-line text-xs">
-                  {result.landscape.top_venues.slice(0, 8).map((v) => (
+                  {topVenues.slice(0, 8).map((v) => (
                     <li key={v.name} className="py-2 flex justify-between gap-2">
                       <span className="text-fg truncate">{v.name}</span>
                       <span className="tabular-nums text-muted shrink-0">
@@ -649,10 +697,10 @@ export default function Research() {
     },
     {
       value: "gap",
-      label: `Research gap${result ? ` (${result.gaps.gaps.length})` : ""}`,
+      label: `Research gap${result ? ` (${gaps.length})` : ""}`,
       content: !result ? (
         <EmptyState
-          icon={<BookOpen size={26} />}
+          icon={<BookOpen size={24} />}
           title="Belum ada analisis research gap"
           description="Cari pustaka terlebih dahulu agar DORA dapat mendeteksi celah penelitian dari literatur yang ditemukan."
         />
@@ -662,10 +710,10 @@ export default function Research() {
             <p className="text-sm text-fg-2">
               DORA menganalisis{" "}
               <strong className="text-fg">
-                {formatInt(result.gaps.summary.papers_analyzed)}
+                {formatInt(result.gaps?.summary?.papers_analyzed ?? papers.length)}
               </strong>{" "}
               paper untuk mengidentifikasi{" "}
-              <Term id="research-gap">research gap</Term>. Tandai celah terbaik untuk dimasukkan ke Laporan.
+              <Term id="research-gap">research gap</Term>. Tandai celah terbaik untuk dimasukkan ke laporan.
             </p>
             {savedGapKeys.length > 0 && (
               <Button
@@ -674,40 +722,42 @@ export default function Research() {
                 icon={<FileText size={13} />}
                 onClick={() => navigate("/laporan")}
               >
-                Lihat di Laporan ({savedGapKeys.length})
+                Lihat di laporan ({savedGapKeys.length})
               </Button>
             )}
           </div>
 
-          {result.gaps.warning && (
+          {result.gaps?.warning && (
             <Card padding="sm" tone="warning" className="text-xs text-fg-2">
               {result.gaps.warning}
             </Card>
           )}
 
-          {result.gaps.gaps.length === 0 ? (
+          {gaps.length === 0 ? (
             <Card padding="md">
               <p className="text-sm text-muted">
                 Belum cukup pola untuk merumuskan research gap yang jelas. Coba perluas kata kunci pencarian.
               </p>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 stagger-children">
-              {result.gaps.gaps.map((gap, i) => {
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {gaps.map((gap, i) => {
                 const gapKey = `${result.query}::${gap.title}`;
                 const saved = savedGapKeys.includes(gapKey);
                 return (
                   <Card
                     key={i}
                     padding="lg"
-                    tone={saved ? "accent" : "default"}
-                    className="flex flex-col justify-between gap-4"
+                    className={[
+                      "flex flex-col justify-between gap-4",
+                      saved ? "border-line-strong" : "",
+                    ].join(" ")}
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <StatusBadge
-                          kind={saved ? "good" : "info"}
-                          label={gap.type.replaceAll("_", " ")}
+                          kind="info"
+                          label={(gap.type ?? "celah").replaceAll("_", " ")}
                         />
                         <button
                           type="button"
@@ -716,15 +766,15 @@ export default function Research() {
                             addToast(
                               saved
                                 ? "Research gap dilepas dari daftar laporan."
-                                : "Research gap ditandai & siap masuk ke Laporan!",
+                                : "Research gap ditandai untuk masuk ke laporan.",
                               saved ? "info" : "success"
                             );
                           }}
                           className={[
-                            "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border transition-colors cursor-pointer",
+                            "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium border transition-colors cursor-pointer",
                             saved
-                              ? "bg-accent text-accent-fg border-accent"
-                              : "bg-surface text-fg-2 border-line hover:border-accent-border hover:text-accent",
+                              ? "bg-inverse text-on-inverse border-line-strong"
+                              : "bg-surface text-fg-2 border-line hover:border-line-strong hover:text-fg",
                           ].join(" ")}
                           style={{ borderRadius: "var(--radius-sm)" }}
                         >
@@ -734,7 +784,7 @@ export default function Research() {
                             </>
                           ) : (
                             <>
-                              <Bookmark size={13} /> Simpan ke Laporan
+                              <Bookmark size={13} /> Simpan ke laporan
                             </>
                           )}
                         </button>
@@ -751,7 +801,11 @@ export default function Research() {
                     {gap.evidence && Object.keys(gap.evidence).length > 0 && (
                       <dl className="grid grid-cols-2 gap-2 border-t border-line pt-3 text-[11px]">
                         {Object.entries(gap.evidence).map(([k, v]) => (
-                          <div key={k} className="bg-subtle/60 px-2.5 py-1.5 rounded">
+                          <div
+                            key={k}
+                            className="bg-subtle px-2.5 py-1.5"
+                            style={{ borderRadius: "var(--radius-sm)" }}
+                          >
                             <dt className="text-muted capitalize">
                               {k.replaceAll("_", " ")}
                             </dt>
@@ -768,7 +822,7 @@ export default function Research() {
             </div>
           )}
 
-          <Card padding="md" className="bg-subtle/50 space-y-1 text-xs">
+          <Card padding="md" className="bg-subtle space-y-1 text-xs">
             <p className="font-semibold text-fg">Catatan membaca research gap</p>
             <p className="text-fg-2 leading-relaxed">
               Gap dihitung dari distribusi metode, tahun, dan topik pada paper yang berhasil ditemukan saja. Tinjau 5–10 paper teratas secara manual sebelum mengklaim kebaruan.
@@ -782,9 +836,9 @@ export default function Research() {
   return (
     <div className="space-y-6">
       <PageHeader
-        overline="Riset & Literatur"
+        overline="Riset"
         title="Pustaka Akademik & Research Gap"
-        lead="Telusuri literatur ilmiah, filter berdasarkan tahun & status SINTA, salin sitasi 1-klik, dan simpan celah riset ke laporan."
+        lead="Telusuri literatur ilmiah, filter berdasarkan tahun dan status SINTA, salin sitasi, lalu simpan celah riset ke laporan."
       />
 
       <Card padding="lg" className="space-y-4">
@@ -816,21 +870,19 @@ export default function Research() {
             loading={searching}
             disabled={queryText.trim().length < 3 || cooldownSec > 0}
           >
-            {cooldownSec > 0 ? `Tunggu ${cooldownSec}d` : "Cari Pustaka"}
+            {cooldownSec > 0 ? `Tunggu ${cooldownSec}d` : "Cari pustaka"}
           </Button>
         </form>
 
         {suggestions.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="inline-flex items-center gap-1 text-muted mr-1">
-              <Sparkles size={12} className="text-accent" /> Saran dari dataset:
-            </span>
+            <span className="text-muted mr-1">Saran dari dataset kamu:</span>
             {suggestions.map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => setQueryText(s)}
-                className="px-2.5 py-1 bg-subtle/80 border border-line text-fg-2 hover:text-accent hover:border-accent-border hover:bg-accent-soft/50 transition-colors cursor-pointer"
+                className="px-2.5 py-1 bg-subtle border border-line text-fg-2 hover:text-fg hover:border-line-strong transition-colors cursor-pointer"
                 style={{ borderRadius: "var(--radius-sm)" }}
               >
                 {s}
@@ -860,11 +912,33 @@ export default function Research() {
         }
       />
 
-      {/* Quick Preview & One-Click Citation Dialog */}
+      {result && (
+        <Card
+          padding="md"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-subtle"
+        >
+          <div>
+            <p className="text-xs font-semibold text-fg">Langkah berikutnya</p>
+            <p className="text-xs text-fg-2 mt-0.5">
+              Masukkan daftar referensi dan research gap yang kamu tandai ke lembar laporan siap cetak.
+            </p>
+          </div>
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<ArrowRight size={14} />}
+            onClick={() => navigate("/laporan")}
+          >
+            Susun laporan
+          </Button>
+        </Card>
+      )}
+
+      {/* Dialog Pratinjau & Sitasi */}
       <Dialog
         open={!!previewPaper}
         onClose={() => setPreviewPaper(null)}
-        title={previewPaper?.paper.title ?? "Pratinjau Paper"}
+        title={previewPaper?.paper.title ?? "Pratinjau paper"}
         description={
           previewPaper
             ? `${previewPaper.paper.venue ?? "Publikasi ilmiah"}${previewPaper.paper.year ? ` · ${previewPaper.paper.year}` : ""}`
@@ -880,7 +954,7 @@ export default function Research() {
               )}
               {previewPaper.paper.citation_count !== undefined && (
                 <StatusBadge
-                  kind="good"
+                  kind="info"
                   label={`${formatInt(previewPaper.paper.citation_count)} sitasi`}
                 />
               )}
@@ -908,32 +982,36 @@ export default function Research() {
                 Abstrak
               </p>
               <p className="text-fg-2 leading-relaxed whitespace-pre-line">
-                {previewPaper.paper.abstract || "Abstrak tidak tersedia dari penyedia metadata."}
+                {previewPaper.paper.abstract ||
+                  "Abstrak tidak tersedia dari penyedia metadata."}
               </p>
             </div>
 
-            {/* Sitasi sekali klik */}
             <div className="space-y-2.5 pt-3 border-t border-line">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  Sitasi Cepat (APA)
+                  Sitasi cepat (APA)
                 </p>
                 <div className="flex items-center gap-2">
                   <Button
                     variant="secondary"
                     size="sm"
-                    icon={copiedCite === "apa" ? <Check size={12} /> : <Copy size={12} />}
+                    icon={
+                      copiedCite === "apa" ? <Check size={12} /> : <Copy size={12} />
+                    }
                     onClick={() => copyCitation(previewPaper.paper, "apa")}
                   >
-                    {copiedCite === "apa" ? "APA Disalin" : "Salin APA"}
+                    {copiedCite === "apa" ? "APA disalin" : "Salin APA"}
                   </Button>
                   <Button
                     variant="secondary"
                     size="sm"
-                    icon={copiedCite === "bib" ? <Check size={12} /> : <Copy size={12} />}
+                    icon={
+                      copiedCite === "bib" ? <Check size={12} /> : <Copy size={12} />
+                    }
                     onClick={() => copyCitation(previewPaper.paper, "bib")}
                   >
-                    {copiedCite === "bib" ? "BibTeX Disalin" : "Salin BibTeX"}
+                    {copiedCite === "bib" ? "BibTeX disalin" : "Salin BibTeX"}
                   </Button>
                 </div>
               </div>
@@ -954,10 +1032,10 @@ export default function Research() {
                   }
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-accent text-accent-fg hover:bg-accent-hover transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-inverse text-on-inverse hover:opacity-90 transition-opacity"
                   style={{ borderRadius: "var(--radius-sm)" }}
                 >
-                  Buka Sumber Asli <ExternalLink size={12} />
+                  Buka sumber asli <ExternalLink size={12} />
                 </a>
               </div>
             )}

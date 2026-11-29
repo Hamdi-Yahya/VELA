@@ -2,6 +2,7 @@ import { useState } from "react";
 import { cleanDataset } from "../api/datasets";
 import { analyzeDataset } from "../api/upload";
 import { localDb } from "../local/db";
+import { normalizeDatasetAnalysis } from "../normalize";
 import { useDatasetStore } from "../store/useDatasetStore";
 import { useUiStore } from "../store/useUiStore";
 import type { CleanReport, DatasetAnalysis } from "../types";
@@ -45,14 +46,18 @@ export function useQuickClean() {
         : `${analysis.filename.replace(/\.csv$/i, "")}_bersih.csv`;
       const cleanedFile = new File([csv], cleanedName, { type: "text/csv" });
 
-      await localDb.datasetVersions.put({
-        id: crypto.randomUUID(),
-        sourceName: analysis.filename,
-        strategy,
-        report,
-        csvText: csv,
-        createdAt: new Date().toISOString(),
-      });
+      try {
+        await localDb.datasetVersions.put({
+          id: crypto.randomUUID(),
+          sourceName: analysis.filename,
+          strategy,
+          report,
+          csvText: csv,
+          createdAt: new Date().toISOString(),
+        });
+      } catch {
+        // Jangan gagalkan proses jika penyimpanan IndexedDB penuh/diblokir
+      }
 
       if (options?.autoDownload) {
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -65,16 +70,17 @@ export function useQuickClean() {
       }
 
       setPhase("analyzing");
-      const updated = await analyzeDataset<DatasetAnalysis>(cleanedName, cleanedFile);
+      const updatedRaw = await analyzeDataset<DatasetAnalysis>(cleanedName, cleanedFile);
+      const updated = normalizeDatasetAnalysis(updatedRaw);
       setDataset(updated, cleanedFile);
       setCleanReport(report);
 
       const label =
         strategy === "drop_duplicates"
-          ? "Duplikat dibersihkan & data selesai dianalisis ulang."
+          ? "Baris duplikat dihapus dan data selesai dianalisis ulang."
           : strategy === "impute"
-            ? "Missing value diisi & data selesai dianalisis ulang."
-            : "Baris kosong dihapus & data selesai dianalisis ulang.";
+            ? "Nilai kosong diisi otomatis dan data selesai dianalisis ulang."
+            : "Baris bernilai kosong dihapus dan data selesai dianalisis ulang.";
       addToast(label, "success");
       return report;
     } catch (err) {
@@ -108,4 +114,3 @@ export function useQuickClean() {
     setCleanError,
   };
 }
-

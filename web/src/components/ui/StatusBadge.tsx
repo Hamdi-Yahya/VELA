@@ -4,17 +4,17 @@ import { AlertCircle, AlertTriangle, CheckCircle2, Info } from "lucide-react";
 type StatusKind = "critical" | "warning" | "good" | "info";
 
 const ICONS: Record<StatusKind, ReactNode> = {
-  critical: <AlertCircle size={13} aria-hidden />,
-  warning: <AlertTriangle size={13} aria-hidden />,
-  good: <CheckCircle2 size={13} aria-hidden />,
-  info: <Info size={13} aria-hidden />,
+  critical: <AlertCircle size={13} strokeWidth={1.5} aria-hidden />,
+  warning: <AlertTriangle size={13} strokeWidth={1.5} aria-hidden />,
+  good: <CheckCircle2 size={13} strokeWidth={1.5} aria-hidden />,
+  info: <Info size={13} strokeWidth={1.5} aria-hidden />,
 };
 
 const STYLES: Record<StatusKind, string> = {
-  critical: "bg-critical-bg text-critical border-critical-border",
-  warning: "bg-warning-bg text-warning border-warning-border",
-  good: "bg-good-bg text-good border-good-border",
-  info: "bg-accent-soft text-accent border-accent-border",
+  critical: "bg-critical-bg text-critical",
+  warning: "bg-warning-bg text-warning",
+  good: "bg-good-bg text-good",
+  info: "bg-subtle text-fg-2",
 };
 
 interface StatusBadgeProps {
@@ -23,7 +23,7 @@ interface StatusBadgeProps {
   className?: string;
 }
 
-/** Badge status — selalu ikon + teks dengan border semantik halus */
+/** Badge status — selalu ikon + teks; info selalu netral tanpa warna (design.md §4.1 & §9) */
 export default function StatusBadge({
   kind,
   label,
@@ -32,10 +32,11 @@ export default function StatusBadge({
   return (
     <span
       className={[
-        "inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 border rounded-full whitespace-nowrap",
+        "inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 whitespace-nowrap",
         STYLES[kind],
         className,
       ].join(" ")}
+      style={{ borderRadius: "var(--radius-sm)" }}
     >
       {ICONS[kind]}
       {label}

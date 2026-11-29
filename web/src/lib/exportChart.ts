@@ -12,29 +12,19 @@ function sanitizeFilename(name: string): string {
 function getCssVarMap(): Record<string, string> {
   const cs = getComputedStyle(document.documentElement);
   const vars = [
+    "--bg",
     "--surface",
-    "--surface-elevated",
     "--subtle",
     "--fg",
     "--fg-2",
     "--muted",
     "--line",
     "--line-strong",
-    "--accent",
-    "--accent-hover",
-    "--accent-soft",
-    "--accent-border",
     "--critical",
     "--good",
     "--warning",
-    "--info",
+    "--inverse-bg",
     "--inverse-fg",
-    "--chart-1",
-    "--chart-2",
-    "--chart-3",
-    "--chart-4",
-    "--chart-5",
-    "--chart-6",
   ];
   const map: Record<string, string> = {};
   for (const v of vars) {
@@ -42,19 +32,17 @@ function getCssVarMap(): Record<string, string> {
     if (val) map[v] = val;
   }
   if (!map["--surface"]) map["--surface"] = "#ffffff";
-  if (!map["--fg"]) map["--fg"] = "#0f172a";
-  if (!map["--fg-2"]) map["--fg-2"] = "#334155";
-  if (!map["--muted"]) map["--muted"] = "#64748b";
-  if (!map["--line"]) map["--line"] = "#e2e7f0";
-  if (!map["--accent"]) map["--accent"] = "#4f46e5";
-  if (!map["--chart-1"]) map["--chart-1"] = "#4f46e5";
-  if (!map["--critical"]) map["--critical"] = "#dc2626";
+  if (!map["--fg"]) map["--fg"] = "#0a0a0a";
+  if (!map["--fg-2"]) map["--fg-2"] = "#404040";
+  if (!map["--muted"]) map["--muted"] = "#737373";
+  if (!map["--line"]) map["--line"] = "#e5e5e5";
+  if (!map["--critical"]) map["--critical"] = "#b42318";
   return map;
 }
 
 function resolveCssVarsInSvg(svgText: string, vars: Record<string, string>): string {
   return svgText.replace(/var\((--[a-zA-Z0-9-]+)(?:\s*,\s*([^)]+))?\)/g, (_m, name, fb) => {
-    return vars[name] ?? (fb ? fb.trim() : "#4f46e5");
+    return vars[name] ?? (fb ? fb.trim() : "#0a0a0a");
   });
 }
 
@@ -98,7 +86,7 @@ function loadSvgImage(
   });
 }
 
-/** Ekspor grafik SVG langsung sebagai file .svg vektor bersih */
+/** Ekspor grafik SVG langsung sebagai file vektor .svg monokrom */
 export function downloadChartAsSvg(
   container: HTMLElement | null,
   filename: string
@@ -122,7 +110,6 @@ export function downloadChartAsSvg(
     clone.setAttribute("viewBox", `0 0 ${width} ${height}`);
   }
 
-  // Tambahkan latar belakang solid sesuai tema aktif
   const bgRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
   bgRect.setAttribute("width", "100%");
   bgRect.setAttribute("height", "100%");
@@ -135,9 +122,7 @@ export function downloadChartAsSvg(
   return true;
 }
 
-/**
- * Ekspor grafik SVG, Box Plot multi-baris, atau Heatmap tabel ke file PNG resolusi tinggi (2x).
- */
+/** Ekspor grafik SVG, Box Plot, atau Heatmap tabel ke PNG 2x */
 export async function downloadChartAsPng(
   container: HTMLElement | null,
   filename: string,
@@ -153,7 +138,6 @@ export async function downloadChartAsPng(
   const pad = 20;
   const titleHeight = title ? 32 : 0;
 
-  // Kasus 1: Heatmap table
   const table = container.querySelector("table");
   const hasRechartsSvg = !!container.querySelector("svg.recharts-surface");
   const svgs = Array.from(container.querySelectorAll("svg"));
@@ -181,12 +165,12 @@ export async function downloadChartAsPng(
 
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, totalW, totalH);
-    ctx.font = '600 13px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.font = '600 13px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
     ctx.fillStyle = fg;
     if (title) ctx.fillText(title, pad, pad + 14);
 
     const startY = pad + titleHeight;
-    ctx.font = '600 11px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.font = '600 11px Inter, system-ui, sans-serif';
     ctx.fillStyle = muted;
     ctx.textAlign = "left";
     ctx.fillText("Kolom", pad + 6, startY + 21);
@@ -201,7 +185,7 @@ export async function downloadChartAsPng(
       const y = startY + headerH + rIdx * cellH;
       const thText = tr.querySelector("th")?.textContent?.trim() ?? "";
       ctx.textAlign = "left";
-      ctx.font = '500 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '500 11px Inter, system-ui, sans-serif';
       ctx.fillStyle = fg;
       ctx.fillText(thText.slice(0, 18), pad + 6, y + 19);
 
@@ -216,7 +200,7 @@ export async function downloadChartAsPng(
         ctx.strokeRect(cx, y, cellW, cellH);
         ctx.fillStyle = cs.color || fg;
         ctx.textAlign = "right";
-        ctx.font = '500 11px "Plus Jakarta Sans", monospace';
+        ctx.font = '500 11px Inter, monospace';
         ctx.fillText(td.textContent?.trim() ?? "", cx + cellW - 6, y + 19);
       });
     });
@@ -227,7 +211,6 @@ export async function downloadChartAsPng(
     return true;
   }
 
-  // Kasus 2: Multi-row Box Plot
   const boxRows = Array.from(container.querySelectorAll<HTMLElement>("[data-boxplot-row]"));
   if (boxRows.length > 0) {
     const firstSvg = boxRows[0].querySelector("svg");
@@ -247,7 +230,7 @@ export async function downloadChartAsPng(
     ctx.fillRect(0, 0, totalW, totalH);
     if (title) {
       ctx.fillStyle = fg;
-      ctx.font = '600 14px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '600 14px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
       ctx.fillText(title, pad, pad + 14);
     }
 
@@ -259,12 +242,12 @@ export async function downloadChartAsPng(
       const y = pad + titleHeight + i * rowBlockH;
 
       ctx.fillStyle = fg;
-      ctx.font = '600 12px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '600 12px Inter, system-ui, sans-serif';
       ctx.textAlign = "left";
       ctx.fillText(labelEl?.textContent ?? "", pad, y + 14);
 
       ctx.fillStyle = muted;
-      ctx.font = '400 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '400 11px Inter, system-ui, sans-serif';
       ctx.textAlign = "right";
       ctx.fillText(statsEl?.textContent ?? "", totalW - pad, y + 14);
 
@@ -283,7 +266,6 @@ export async function downloadChartAsPng(
     return true;
   }
 
-  // Kasus 3: Single Recharts SVG
   const primarySvg =
     container.querySelector<SVGSVGElement>("svg.recharts-surface") ??
     container.querySelector<SVGSVGElement>("svg");
@@ -307,7 +289,7 @@ export async function downloadChartAsPng(
   ctx.fillRect(0, 0, totalW, totalH);
   if (title) {
     ctx.fillStyle = fg;
-    ctx.font = '600 14px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.font = '600 14px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
     ctx.fillText(title, pad, pad + 14);
   }
   ctx.drawImage(img, pad, pad + titleHeight, width, height);
@@ -318,7 +300,7 @@ export async function downloadChartAsPng(
   return true;
 }
 
-/** Ekspor data numerik/kategori di balik visualisasi aktif sebagai file CSV. */
+/** Ekspor data di balik visualisasi aktif sebagai file CSV */
 export function downloadVisualizationCsv(
   viz: VisualizationResponse,
   datasetFilename: string
@@ -334,14 +316,14 @@ export function downloadVisualizationCsv(
     const b = viz.box;
     lines = [
       "label,count,min,q1,median,q3,max,outliers_count",
-      `"${b.label.replaceAll('"', '""')}",${b.count},${b.min},${b.q1},${b.median},${b.q3},${b.max},${b.outliers.length}`,
+      `"${b.label.replaceAll('"', '""')}",${b.count},${b.min},${b.q1},${b.median},${b.q3},${b.max},${(b.outliers ?? []).length}`,
     ];
   } else if (viz.boxes?.length) {
     lines = [
       "label,count,min,q1,median,q3,max,outliers_count",
       ...viz.boxes.map(
         (b) =>
-          `"${b.label.replaceAll('"', '""')}",${b.count},${b.min},${b.q1},${b.median},${b.q3},${b.max},${b.outliers.length}`
+          `"${b.label.replaceAll('"', '""')}",${b.count},${b.min},${b.q1},${b.median},${b.q3},${b.max},${(b.outliers ?? []).length}`
       ),
     ];
   } else if (viz.matrix?.columns.length) {
@@ -350,7 +332,7 @@ export function downloadVisualizationCsv(
       ...viz.matrix.columns.map((rowCol, idx) =>
         [
           `"${rowCol.replaceAll('"', '""')}"`,
-          ...viz.matrix!.values[idx].map((v) => (v === null ? "" : String(v))),
+          ...(viz.matrix!.values[idx] ?? []).map((v) => (v === null ? "" : String(v))),
         ].join(",")
       ),
     ];

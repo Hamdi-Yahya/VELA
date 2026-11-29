@@ -11,7 +11,7 @@ interface EmptyStateProps {
   };
 }
 
-/** Tampilan kosong studio — kartu bersih dengan titik halus & CTA aksen */
+/** State kosong monokrom sesuai design.md §7.5 */
 export default function EmptyState({
   icon,
   title,
@@ -20,27 +20,22 @@ export default function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
-      className="flex flex-col items-center justify-center py-14 px-6 text-center gap-4 border border-dashed border-line bg-surface studio-dots"
-      style={{ borderRadius: "var(--radius-lg)" }}
+      className="flex flex-col items-center justify-center py-12 px-6 text-center gap-3 border border-line bg-surface"
+      style={{ borderRadius: "var(--radius-md)" }}
     >
-      {icon && (
-        <div
-          className="w-12 h-12 flex items-center justify-center bg-accent-soft border border-accent-border text-accent"
-          style={{ borderRadius: "var(--radius-md)" }}
-        >
-          {icon}
-        </div>
-      )}
-      <div className="flex flex-col gap-1.5 max-w-md">
+      {icon && <div className="text-muted">{icon}</div>}
+      <div className="flex flex-col gap-1 max-w-md">
         <p className="font-semibold text-base text-fg">{title}</p>
         {description && (
-          <p className="text-sm text-muted leading-relaxed">{description}</p>
+          <p className="text-[14px] text-muted leading-relaxed">{description}</p>
         )}
       </div>
       {action && (
-        <Button variant="primary" size="sm" onClick={action.onClick}>
-          {action.label}
-        </Button>
+        <div className="pt-1">
+          <Button variant="primary" size="sm" onClick={action.onClick}>
+            {action.label}
+          </Button>
+        </div>
       )}
     </div>
   );

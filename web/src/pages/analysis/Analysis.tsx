@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { BarChart2, CopyX, Download, Play, Sparkles, Trash2 } from "lucide-react";
+import { BarChart2, CopyX, Download, Play, Trash2 } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
 import EmptyState from "../../components/ui/EmptyState";
 import Tabs from "../../components/ui/Tabs";
@@ -9,6 +9,7 @@ import Button from "../../components/ui/Button";
 import StatusBadge from "../../components/ui/StatusBadge";
 import Disclosure from "../../components/ui/Disclosure";
 import DataTable, { type DataColumn } from "../../components/ui/DataTable";
+import { ConfirmDialog } from "../../components/ui/Dialog";
 import { Input, Select } from "../../components/ui/Input";
 import ScoreBar from "../../components/ui/ScoreBar";
 import ErrorState from "../../components/ui/ErrorState";
@@ -91,6 +92,7 @@ export default function Analysis() {
   const [statSearch, setStatSearch] = useState("");
   const [showAdvancedStats, setShowAdvancedStats] = useState(false);
   const [selectedDistCol, setSelectedDistCol] = useState<string>("");
+  const [confirmDropRows, setConfirmDropRows] = useState(false);
 
   // State tab Visualisasi Data
   const [chartType, setChartType] = useState("histogram");
@@ -531,7 +533,7 @@ export default function Analysis() {
   const tabItems = [
     {
       value: "diagnosis",
-      label: `Diagnosis (${analysis.quality.length})`,
+      label: `Ringkasan masalah (${analysis.quality.length})`,
       content: (
         <div className="space-y-4">
           <p className="text-sm text-fg-2">
@@ -599,7 +601,7 @@ export default function Analysis() {
                             setStatSearch(col);
                             navigate("/analisis/statistik");
                           }}
-                          className="px-2 py-0.5 bg-subtle border border-line font-mono text-[11px] hover:border-accent-border hover:text-accent transition-colors cursor-pointer"
+                          className="px-2 py-0.5 bg-subtle border border-line font-mono text-[11px] hover:border-line-strong hover:text-fg transition-colors cursor-pointer"
                           style={{ borderRadius: "var(--radius-sm)" }}
                         >
                           {col}
@@ -616,14 +618,13 @@ export default function Analysis() {
                       <Button
                         variant="primary"
                         size="sm"
-                        icon={<Sparkles size={12} />}
                         loading={isCleaning && cleaningStrategy === "impute"}
                         disabled={isCleaning}
                         onClick={() => void runQuickClean("impute")}
                       >
                         {cleanPhase === "analyzing" && cleaningStrategy === "impute"
                           ? "Menganalisis ulang…"
-                          : "Perbaiki Otomatis (Imputasi)"}
+                          : "Isi nilai kosong otomatis"}
                       </Button>
                     </div>
                   )}
@@ -775,8 +776,7 @@ export default function Analysis() {
                     <MonochromeBarChart
                       data={vizData.bins.map((b) => ({ label: b.label, value: b.count }))}
                       valueLabel="Frekuensi"
-                      height={310}
-                      multiColor={vizData.chart_type === "bar"}
+                      height={300}
                       exportName={`${vizData.chart_type}_${vizData.column ?? "data"}`}
                       exportTitle={`${vizData.chart_type === "histogram" ? "Histogram" : "Bar Chart"} — ${vizData.column ?? ""}`}
                     />
@@ -897,22 +897,28 @@ export default function Analysis() {
     },
     {
       value: "distribusi",
-      label: "Distribusi",
-      content: (
+      label: "Sebaran nilai",
+      content: distList.length === 0 ? (
+        <EmptyState
+          icon={<BarChart2 size={24} strokeWidth={1.5} />}
+          title="Belum ada sebaran nilai yang bisa ditampilkan"
+          description="Semua kolom pada dataset ini kosong atau tidak memiliki nilai valid untuk dihitung sebarannya."
+        />
+      ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-6 items-start">
           <Card padding="lg" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-fg font-mono">{activeDist?.column ?? "—"}</h3>
                 <p className="text-xs text-muted">
-                  {activeDist?.kind === "numeric" ? "Numerik (10 bin)" : "Kategori (teratas)"} ·{" "}
+                  {activeDist?.kind === "numeric" ? "Numerik (10 rentang)" : "Kategori (teratas)"} ·{" "}
                   {formatInt(distTotal)} nilai · {formatInt(activeDist?.missing ?? 0)} kosong
                 </p>
               </div>
               {distList.length > 0 && (
                 <div className="w-56">
                   <Select
-                    aria-label="Pilih kolom distribusi"
+                    aria-label="Pilih kolom sebaran nilai"
                     value={activeDist?.column ?? ""}
                     onChange={(e) => setSelectedDistCol(e.target.value)}
                     options={distList.map((d) => ({ value: d.column, label: d.column }))}
@@ -923,65 +929,67 @@ export default function Analysis() {
 
             {activeDist ? (
               <>
-                <MonochromeBarChart
-                  data={activeDist.bins.map((b) => ({ label: b.label, value: b.count }))}
-                  valueLabel="Frekuensi"
-                  height={270}
-                  multiColor={activeDist.kind === "categorical"}
-                  exportName={`distribusi_${activeDist.column}`}
-                  exportTitle={`Distribusi — ${activeDist.column}`}
-                />
                 {(() => {
                   const colStat = analysis.statistics.find((s) => s.column === activeDist.column);
                   const topBin = [...activeDist.bins].sort((a, b) => b.count - a.count)[0];
                   return (
                     <div
-                      className="p-3 bg-accent-soft/45 border border-accent-border text-xs text-fg-2 leading-relaxed"
+                      className="p-3 bg-subtle border border-line text-[13px] text-fg-2 leading-relaxed"
                       style={{ borderRadius: "var(--radius-sm)" }}
                     >
-                      <strong className="text-fg">Ringkasan awam ({activeDist.column}):</strong>{" "}
+                      <strong className="text-fg">Ringkasan ({activeDist.column}):</strong>{" "}
                       {activeDist.kind === "numeric" && colStat?.mean !== undefined && colStat.mean !== null ? (
                         <>
-                          Sebagian besar nilai berkumpul di rentang <strong>{topBin?.label ?? "—"}</strong>{" "}
-                          ({formatInt(topBin?.count ?? 0)} data). Rata-ratanya{" "}
-                          <strong>{formatNumber(colStat.mean)}</strong> dengan nilai tengah (median){" "}
-                          <strong>{formatNumber(colStat.median)}</strong>.
+                          Sebagian besar nilai berada di rentang <strong className="text-fg">{topBin?.label ?? "—"}</strong>{" "}
+                          ({formatInt(topBin?.count ?? 0)} data). Rata-rata{" "}
+                          <strong className="text-fg tabular-nums">{formatNumber(colStat.mean)}</strong> dan median{" "}
+                          <strong className="text-fg tabular-nums">{formatNumber(colStat.median)}</strong>.
                           {colStat.skewness !== undefined && colStat.skewness !== null && Math.abs(colStat.skewness) >= 0.75
                             ? colStat.skewness > 0
-                              ? " Sebaran condong ke kanan (ada beberapa nilai sangat tinggi)."
-                              : " Sebaran condong ke kiri (ada beberapa nilai sangat rendah)."
-                            : " Sebaran relatif simetris."}
+                              ? " Sebaran miring ke kanan."
+                              : " Sebaran miring ke kiri."
+                            : " Sebaran cukup seimbang."}
                         </>
                       ) : (
                         <>
-                          Kategori paling dominan adalah <strong>{topBin?.label ?? "—"}</strong>{" "}
-                          sebanyak <strong>{formatInt(topBin?.count ?? 0)}</strong> data (
-                          {distTotal ? formatPercent(((topBin?.count ?? 0) / distTotal) * 100) : "0%"} dari total).
+                          Kategori terbanyak adalah <strong className="text-fg">{topBin?.label ?? "—"}</strong>{" "}
+                          ({formatInt(topBin?.count ?? 0)} data,{" "}
+                          {distTotal ? formatPercent(((topBin?.count ?? 0) / distTotal) * 100) : "0%"}).
                         </>
                       )}
                     </div>
                   );
                 })()}
-                <div className="space-y-2 border-t border-line pt-3">
-                  {activeDist.bins.map((bin) => (
-                    <div key={bin.label} className="space-y-1 text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-fg truncate max-w-[65%]">{bin.label}</span>
-                        <span className="tabular-nums text-muted">
-                          {formatInt(bin.count)} ({distTotal ? formatPercent((bin.count / distTotal) * 100) : "0%"})
-                        </span>
+
+                <MonochromeBarChart
+                  data={activeDist.bins.map((b) => ({ label: b.label, value: b.count }))}
+                  valueLabel="Frekuensi"
+                  height={260}
+                  exportName={`distribusi_${activeDist.column}`}
+                  exportTitle={`Sebaran Nilai — ${activeDist.column}`}
+                />
+
+                <Disclosure expandLabel="Lihat rincian proporsi per rentang" collapseLabel="Sembunyikan rincian" storageKey="analysis-dist">
+                  <div className="space-y-2 border-t border-line pt-3">
+                    {activeDist.bins.map((bin) => (
+                      <div key={bin.label} className="space-y-1 text-xs">
+                        <div className="flex justify-between">
+                          <span className="text-fg truncate max-w-[65%]">{bin.label}</span>
+                          <span className="tabular-nums text-muted">
+                            {formatInt(bin.count)} ({distTotal ? formatPercent((bin.count / distTotal) * 100) : "0%"})
+                          </span>
+                        </div>
+                        <ScoreBar
+                          value={distTotal ? (bin.count / distTotal) * 100 : 0}
+                          showValue={false}
+                        />
                       </div>
-                      <ScoreBar
-                        value={distTotal ? (bin.count / distTotal) * 100 : 0}
-                        showValue={false}
-                        tone="accent"
-                      />
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                </Disclosure>
               </>
             ) : (
-              <p className="text-sm text-muted">Tidak ada distribusi yang bisa dihitung.</p>
+              <p className="text-sm text-muted">Tidak ada sebaran nilai yang bisa dihitung.</p>
             )}
           </Card>
 
@@ -1025,43 +1033,42 @@ export default function Analysis() {
     },
     {
       value: "kosong",
-      label: "Nilai kosong & nol",
+      label: "Nilai kosong",
       content: (
         <div className="space-y-6">
           {sourceFile && (
             <Card padding="md" className="flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-0.5">
-                <p className="text-xs font-semibold text-fg">
+                <p className="text-[13px] font-semibold text-fg">
                   Pembersihan cepat nilai kosong ({formatInt(analysis.profile.missing_values)} sel kosong terdeteksi)
                 </p>
                 <p className="text-xs text-muted">
-                  Klik sekali untuk membersihkan dan langsung memperbarui hasil analisis.
+                  Data asli kamu tetap aman; hasil pembersihan langsung dianalisis ulang.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="primary"
                   size="sm"
-                  icon={<Sparkles size={13} />}
                   loading={isCleaning && cleaningStrategy === "impute"}
                   disabled={isCleaning}
                   onClick={() => void runQuickClean("impute")}
                 >
                   {cleanPhase === "analyzing" && cleaningStrategy === "impute"
                     ? "Menganalisis ulang…"
-                    : "Isi Nilai Kosong"}
+                    : "Isi nilai kosong otomatis"}
                 </Button>
                 <Button
                   variant="danger-outline"
                   size="sm"
-                  icon={<Trash2 size={13} />}
+                  icon={<Trash2 size={13} strokeWidth={1.5} />}
                   loading={isCleaning && cleaningStrategy === "drop_rows"}
                   disabled={isCleaning}
-                  onClick={() => void runQuickClean("drop_rows")}
+                  onClick={() => setConfirmDropRows(true)}
                 >
                   {cleanPhase === "analyzing" && cleaningStrategy === "drop_rows"
                     ? "Menganalisis ulang…"
-                    : "Hapus Baris Kosong"}
+                    : "Hapus baris yang ada nilai kosongnya"}
                 </Button>
               </div>
             </Card>
@@ -1072,7 +1079,7 @@ export default function Analysis() {
                 <h3 className="text-sm font-semibold text-fg">
                   <Term id="missing">Nilai kosong</Term> per kolom
                 </h3>
-                <span className="text-xs text-muted">{affectedMissing.length} kolom terdampak</span>
+                <span className="text-xs text-muted">{affectedMissing.length} kolom terdampak · ambang 5% & 20%</span>
               </div>
               {affectedMissing.length > 0 ? (
                 <MonochromeBarChart
@@ -1080,11 +1087,14 @@ export default function Analysis() {
                     .slice(0, 10)
                     .map((m) => ({ label: m.column, value: m.missing_percentage }))}
                   valueLabel="% Kosong"
-                  height={Math.max(200, Math.min(10, affectedMissing.length) * 28)}
+                  height={Math.max(220, Math.min(10, affectedMissing.length) * 30)}
                   horizontal
+                  thresholds={[5, 20]}
+                  exportName="nilai_kosong_per_kolom"
+                  exportTitle="Persentase Nilai Kosong per Kolom"
                 />
               ) : (
-                <p className="text-xs text-muted py-4">Tidak ada nilai kosong pada kolom yang dianalisis.</p>
+                <p className="text-[13px] text-muted py-4">Tidak ada nilai kosong pada kolom yang dianalisis.</p>
               )}
             </Card>
 
@@ -1115,7 +1125,13 @@ export default function Analysis() {
     {
       value: "outlier",
       label: "Outlier",
-      content: (
+      content: analysis.outliers.length === 0 ? (
+        <EmptyState
+          icon={<BarChart2 size={24} strokeWidth={1.5} />}
+          title="Tidak ada kolom angka untuk pemeriksaan outlier"
+          description="Deteksi outlier (1,5×IQR) hanya berlaku pada kolom angka. Dataset kamu tidak memiliki kolom numerik yang dapat dihitung."
+        />
+      ) : (
         <div className="space-y-5">
           <p className="text-sm text-fg-2">
             <Term id="outlier">Outlier</Term> dideteksi memakai rentang antarkuartil (1,5×IQR). Periksa konteks domain sebelum menghapus nilai ekstrem.
@@ -1131,6 +1147,8 @@ export default function Analysis() {
                 valueLabel="% Outlier"
                 height={240}
                 horizontal
+                exportName="outlier_per_kolom"
+                exportTitle="Persentase Outlier per Kolom"
               />
             </Card>
           )}
@@ -1185,47 +1203,42 @@ export default function Analysis() {
     },
     {
       value: "korelasi",
-      label: "Korelasi",
-      content: (
+      label: "Hubungan antar kolom",
+      content: analysis.correlations.columns.length < 2 ? (
+        <EmptyState
+          icon={<BarChart2 size={24} strokeWidth={1.5} />}
+          title="Belum cukup kolom angka untuk matriks korelasi"
+          description="Korelasi Pearson membutuhkan minimal 2 kolom angka. Dataset ini saat ini memiliki kurang dari 2 kolom numerik yang dapat dibandingkan."
+        />
+      ) : (
         <div className="space-y-6">
           <p className="text-sm text-fg-2">
-            <Term id="korelasi">Korelasi</Term> Pearson mengukur kekuatan hubungan linear antar kolom numerik (−1 hingga +1).
+            <Term id="korelasi">Korelasi</Term> Pearson mengukur kekuatan hubungan linear antar kolom angka (−1 hingga +1).
           </p>
 
           {topCorrelations.length > 0 && (
             <Card padding="md" className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
-                  5 pasangan kolom paling berhubungan
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-medium uppercase tracking-[0.04em] text-muted">
+                  5 pasangan paling berhubungan
                 </h3>
-                <span className="text-[11px] text-muted">Klik sel di matriks bawah untuk detail awam</span>
+                <span className="text-xs text-muted">Klik sel di matriks bawah untuk penjelasan awam</span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                {topCorrelations.map((pair) => {
-                  const pos = pair.r >= 0;
-                  return (
-                    <div
-                      key={`${pair.a}-${pair.b}`}
-                      className="p-3 bg-subtle/50 border border-line flex items-center justify-between gap-2 text-xs"
-                      style={{ borderRadius: "var(--radius-sm)" }}
-                    >
-                      <span className="font-mono font-medium text-fg truncate">
-                        {pair.a} ↔ {pair.b}
-                      </span>
-                      <span
-                        className={[
-                          "tabular-nums font-semibold px-2 py-0.5 rounded-full text-[11px] shrink-0",
-                          pos
-                            ? "bg-accent-soft text-accent"
-                            : "bg-critical-bg text-critical",
-                        ].join(" ")}
-                      >
-                        r = {pair.r.toFixed(2)}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+              <ul className="divide-y divide-line text-[13px]">
+                {topCorrelations.map((pair) => (
+                  <li
+                    key={`${pair.a}-${pair.b}`}
+                    className="py-2 flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <span className="font-mono text-fg">
+                      {pair.a} ↔ {pair.b}
+                    </span>
+                    <span className="tabular-nums font-medium text-fg-2">
+                      r = {formatNumber(pair.r, 3)} ({pair.r >= 0 ? "searah" : "berlawanan"})
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </Card>
           )}
 
@@ -1550,6 +1563,33 @@ export default function Analysis() {
         items={tabItems}
         value={activeTab}
         onValueChange={(next) => navigate(`/analisis/${next}`)}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">
+        <p className="text-[13px] text-muted">
+          Langkah berikutnya setelah meninjau kualitas dan pola data:
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" onClick={() => navigate("/dataset")}>
+            Bersihkan di Dataset →
+          </Button>
+          <Button variant="primary" size="sm" onClick={() => navigate("/ml")}>
+            Pilih metode di ML Intelligence →
+          </Button>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={confirmDropRows}
+        onClose={() => setConfirmDropRows(false)}
+        onConfirm={() => {
+          setConfirmDropRows(false);
+          void runQuickClean("drop_rows");
+        }}
+        dangerous
+        title="Hapus baris yang ada nilai kosongnya?"
+        description={`Tindakan ini akan menghapus baris yang memiliki nilai kosong (${formatInt(analysis.profile.missing_values)} sel kosong terdeteksi). Data asli kamu tidak berubah.`}
+        confirmLabel="Ya, hapus baris kosong"
       />
     </div>
   );

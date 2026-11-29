@@ -8,7 +8,7 @@ interface PageHeaderProps {
   actions?: ReactNode;
 }
 
-/** Header halaman modern studio — hierarki tipografi tajam dengan overline aksen */
+/** Header halaman sesuai design.md §4.2 & §6.3 */
 export default function PageHeader({
   overline,
   title,
@@ -17,29 +17,20 @@ export default function PageHeader({
   actions,
 }: PageHeaderProps) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 mb-7 border-b border-line">
-      <div className="flex flex-col gap-2 min-w-0">
+    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 mb-8 border-b border-line">
+      <div className="flex flex-col gap-1.5 min-w-0">
         {overline && (
-          <div className="inline-flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" aria-hidden />
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-accent">
-              {overline}
-            </p>
-          </div>
+          <p className="text-xs font-medium uppercase tracking-[0.04em] text-muted">
+            {overline}
+          </p>
         )}
-        <h1 className="text-2xl sm:text-[30px] leading-[1.18] font-bold text-fg tracking-tight break-words">
+        <h1 className="text-[26px] sm:text-[32px] leading-[1.25] font-semibold font-display text-fg tracking-tight break-words">
           {title}
         </h1>
         {lead && (
-          <p className="text-sm sm:text-[15px] text-fg-2 max-w-2xl leading-relaxed">
-            {lead}
-          </p>
+          <p className="text-[15px] leading-6 text-fg-2 max-w-2xl">{lead}</p>
         )}
-        {meta && (
-          <p className="text-xs text-muted mt-0.5 tabular-nums flex flex-wrap items-center gap-1.5">
-            {meta}
-          </p>
-        )}
+        {meta && <p className="text-[13px] text-muted mt-0.5 tabular-nums">{meta}</p>}
       </div>
       {actions && (
         <div className="flex flex-wrap items-center gap-2 shrink-0 print:hidden">

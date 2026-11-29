@@ -14,14 +14,16 @@ interface TabsProps {
 }
 
 /**
- * Tab interaktif dengan indikator aktif sliding yang mulus.
- * Di mobile (<640px) tampilkan <select> menggantikan tab row.
+ * Tab dengan garis bawah 2px --line-strong pada tab aktif (design.md §6.2 & §9).
+ * Di bawah 768px (<md) berubah menjadi <select>.
  */
 export default function Tabs({ items, value, onValueChange }: TabsProps) {
   const listRef = useRef<HTMLDivElement>(null);
-  const [indicator, setIndicator] = useState<{ left: number; width: number; top: number } | null>(
-    null
-  );
+  const [indicator, setIndicator] = useState<{
+    left: number;
+    width: number;
+    top: number;
+  } | null>(null);
 
   useEffect(() => {
     const update = () => {
@@ -42,12 +44,12 @@ export default function Tabs({ items, value, onValueChange }: TabsProps) {
 
   return (
     <RadixTabs.Root value={value} onValueChange={onValueChange}>
-      {/* Mobile: dropdown */}
-      <div className="sm:hidden mb-4">
+      {/* Mobile & tablet kecil (<768px): select */}
+      <div className="md:hidden mb-5">
         <select
           value={value}
           onChange={(e) => onValueChange(e.target.value)}
-          className="w-full border border-line bg-surface text-fg text-sm px-3 py-2.5 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
+          className="w-full border border-line bg-surface text-fg text-sm px-3 py-2 focus:outline-none focus:border-line-strong"
           style={{ borderRadius: "var(--radius-sm)" }}
           aria-label="Pilih tab"
         >
@@ -59,10 +61,10 @@ export default function Tabs({ items, value, onValueChange }: TabsProps) {
         </select>
       </div>
 
-      {/* Desktop: tab row dengan sliding accent indicator */}
+      {/* Desktop (>=768px): tab row dengan garis bawah 2px monokrom */}
       <RadixTabs.List
         ref={listRef}
-        className="hidden sm:flex relative flex-wrap gap-1 border-b border-line mb-6 pb-0.5"
+        className="hidden md:flex relative flex-wrap gap-x-1 gap-y-0.5 border-b border-line mb-6"
         aria-label="Tab navigasi"
       >
         {items.map((t) => (
@@ -70,10 +72,9 @@ export default function Tabs({ items, value, onValueChange }: TabsProps) {
             key={t.value}
             value={t.value}
             className={[
-              "relative px-3.5 py-2 text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 rounded-t-md",
-              "text-muted hover:text-fg hover:bg-subtle/70",
-              "data-[state=active]:text-accent data-[state=active]:font-semibold data-[state=active]:bg-accent-soft/45",
-              "focus-visible:outline-2 focus-visible:outline-accent",
+              "relative px-3 py-2 text-[13px] font-medium transition-colors duration-[120ms] ease-out cursor-pointer whitespace-nowrap shrink-0",
+              "text-muted hover:text-fg",
+              "data-[state=active]:text-fg data-[state=active]:font-semibold",
             ].join(" ")}
           >
             {t.label}
@@ -83,7 +84,7 @@ export default function Tabs({ items, value, onValueChange }: TabsProps) {
         {indicator && (
           <span
             aria-hidden
-            className="pointer-events-none absolute h-[2px] bg-accent rounded-full transition-all duration-200 ease-out"
+            className="pointer-events-none absolute h-[2px] bg-line-strong transition-all duration-[180ms] ease-out"
             style={{
               left: indicator.left,
               width: indicator.width,
@@ -97,7 +98,7 @@ export default function Tabs({ items, value, onValueChange }: TabsProps) {
         <RadixTabs.Content
           key={t.value}
           value={t.value}
-          className="focus:outline-none animate-fade-in"
+          className="focus:outline-none dora-panel-enter"
         >
           {t.content}
         </RadixTabs.Content>

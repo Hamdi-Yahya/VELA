@@ -2,18 +2,18 @@
 
 const BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
 
-/** Pesan error HTTP dalam Bahasa Indonesia yang mudah dipahami */
-const HTTP_MESSAGES: Record<number, string> = {
-  400: "Permintaan tidak valid. Periksa masukan yang dikirim.",
+/** Pesan error HTTP ramah awam sesuai design.md §7.4 */
+export const HTTP_MESSAGES: Record<number, string> = {
+  400: "Permintaan tidak valid. Periksa format file atau masukan yang dikirim.",
   401: "Sesi habis, silakan muat ulang halaman.",
   403: "Akses ditolak.",
   404: "Layanan atau data tidak ditemukan.",
-  413: "File terlalu besar. Batasnya 10 MB untuk CSV (20 MB untuk Vision).",
-  422: "Data yang dikirim tidak sesuai format.",
+  413: "File terlalu besar. Batasnya 10 MB. Coba simpan sebagian baris saja, lalu unggah lagi.",
+  422: "Data yang dikirim tidak sesuai format yang diharapkan.",
   429: "Terlalu banyak permintaan dalam 1 menit. Tunggu sebentar, lalu coba lagi.",
-  500: "Server mengalami kesalahan. Coba lagi nanti.",
-  502: "Server tidak merespons.",
-  503: "Layanan sedang tidak tersedia.",
+  500: "Server mengalami kesalahan saat memproses data. Coba lagi sebentar.",
+  502: "Server belum merespons. Coba lagi beberapa detik lagi.",
+  503: "Layanan sedang tidak tersedia sementara. Coba lagi sebentar.",
 };
 
 export class ApiError extends Error {
@@ -25,6 +25,30 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
   }
+}
+
+export function extractErrorMessage(
+  status: number,
+  rawBody: string,
+  contentType = ""
+): string {
+  let detail: string | undefined;
+  if (rawBody && (contentType.includes("application/json") || rawBody.trim().startsWith("{"))) {
+    try {
+      const parsed = JSON.parse(rawBody) as { detail?: unknown };
+      if (typeof parsed?.detail === "string" && parsed.detail.trim()) {
+        detail = parsed.detail.trim();
+      }
+    } catch {
+      // Abaikan jika body bukan JSON valid
+    }
+  }
+  const fallback = HTTP_MESSAGES[status] ?? `Kesalahan server (${status}).`;
+  if (!detail) return fallback;
+  if (status === 413 && !detail.includes("simpan sebagian")) {
+    return `${detail} Coba simpan sebagian baris saja, lalu unggah lagi.`;
+  }
+  return detail;
 }
 
 /** Fetch ke endpoint API dengan timeout yang dapat dikonfigurasi */
@@ -42,25 +66,21 @@ export async function apiFetch<T>(
     clearTimeout(timer);
 
     if (!res.ok) {
-      let detail: string | undefined;
+      const ct = res.headers.get("content-type") ?? "";
+      let bodyText = "";
       try {
-        const ct = res.headers.get("content-type") ?? "";
-        if (ct.includes("application/json")) {
-          const body = (await res.json()) as { detail?: string };
-          if (typeof body?.detail === "string" && body.detail.trim()) {
-            detail = body.detail.trim();
-          }
-        }
+        bodyText = await res.text();
       } catch {
-        // Abaikan jika body error bukan JSON
+        // Abaikan jika gagal membaca body error
       }
       const retryRaw = res.headers.get("Retry-After");
       const retryAfter = retryRaw ? Number.parseInt(retryRaw, 10) : undefined;
-      const msg =
-        detail ??
-        HTTP_MESSAGES[res.status] ??
-        `Kesalahan server (${res.status}).`;
-      throw new ApiError(res.status, msg, Number.isFinite(retryAfter) ? retryAfter : undefined);
+      const msg = extractErrorMessage(res.status, bodyText, ct);
+      throw new ApiError(
+        res.status,
+        msg,
+        Number.isFinite(retryAfter) ? retryAfter : undefined
+      );
     }
 
     const ct = res.headers.get("content-type") ?? "";
@@ -70,8 +90,8 @@ export async function apiFetch<T>(
     clearTimeout(timer);
     if (err instanceof ApiError) throw err;
     if ((err as Error).name === "AbortError")
-      throw new ApiError(0, "Permintaan melebihi batas waktu.");
-    throw new ApiError(0, "Tidak dapat terhubung ke server backend.");
+      throw new ApiError(0, "Permintaan melebihi batas waktu. Coba lagi dengan file lebih kecil atau tunggu sebentar.");
+    throw new ApiError(0, "Tidak dapat terhubung ke server backend. Pastikan server API aktif.");
   }
 }
 

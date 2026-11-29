@@ -17,8 +17,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   X,
-  Command,
-  Check,
 } from "lucide-react";
 import { useUiStore } from "../lib/store/useUiStore";
 import { useDatasetStore } from "../lib/store/useDatasetStore";
@@ -44,8 +42,8 @@ const GROUPS: NavGroup[] = [
       {
         to: "/",
         label: "Overview",
-        hint: "Ringkasan kesehatan data & langkah berikutnya",
-        icon: <LayoutDashboard size={16} strokeWidth={1.75} />,
+        hint: "Ringkasan kondisi data dan langkah berikutnya",
+        icon: <LayoutDashboard size={16} strokeWidth={1.5} />,
       },
     ],
   },
@@ -55,21 +53,21 @@ const GROUPS: NavGroup[] = [
       {
         to: "/cari-dataset",
         label: "Cari Dataset",
-        hint: "Jelajahi dataset publik Kaggle & Hugging Face",
-        icon: <Search size={16} strokeWidth={1.75} />,
+        hint: "Cari dataset publik dari Hugging Face, Kaggle, Zenodo, OpenML",
+        icon: <Search size={16} strokeWidth={1.5} />,
       },
       {
         to: "/dataset",
         label: "Dataset",
-        hint: "Tabel interaktif, pembersihan & riwayat versi",
-        icon: <Database size={16} strokeWidth={1.75} />,
+        hint: "Kamus data, pratinjau, pembersihan, dan riwayat versi",
+        icon: <Database size={16} strokeWidth={1.5} />,
         needsDataset: true,
       },
       {
         to: "/analisis",
         label: "Analisis",
-        hint: "Statistik, grafik interaktif, korelasi & uji",
-        icon: <BarChart2 size={16} strokeWidth={1.75} />,
+        hint: "Diagnosis, statistik, sebaran nilai, kosong, outlier, korelasi",
+        icon: <BarChart2 size={16} strokeWidth={1.5} />,
         needsDataset: true,
       },
     ],
@@ -80,8 +78,8 @@ const GROUPS: NavGroup[] = [
       {
         to: "/ml",
         label: "ML Intelligence",
-        hint: "Deteksi tugas, rekomendasi & evaluasi model",
-        icon: <Cpu size={16} strokeWidth={1.75} />,
+        hint: "Deteksi tugas, rekomendasi metode, uji model, dan katalog",
+        icon: <Cpu size={16} strokeWidth={1.5} />,
         needsDataset: true,
       },
     ],
@@ -92,44 +90,44 @@ const GROUPS: NavGroup[] = [
       {
         to: "/riset",
         label: "Pustaka",
-        hint: "Pencarian paper akademik & verifikasi SINTA",
-        icon: <BookOpen size={16} strokeWidth={1.75} />,
+        hint: "Cari paper akademik dan verifikasi jurnal SINTA",
+        icon: <BookOpen size={16} strokeWidth={1.5} />,
       },
       {
         to: "/riset/gap",
         label: "Research Gap",
-        hint: "Identifikasi celah riset dari literatur",
-        icon: <Compass size={16} strokeWidth={1.75} />,
+        hint: "Temukan celah penelitian dari literatur terkait",
+        icon: <Compass size={16} strokeWidth={1.5} />,
       },
       {
         to: "/laporan",
         label: "Laporan",
-        hint: "Laporan ringkas siap cetak & PDF",
-        icon: <FileText size={16} strokeWidth={1.75} />,
+        hint: "Pratinjau laporan A4 siap cetak PDF atau unduh HTML",
+        icon: <FileText size={16} strokeWidth={1.5} />,
         needsDataset: true,
       },
     ],
   },
   {
-    label: "Studio Alat",
+    label: "Alat",
     items: [
-      {
-        to: "/vision",
-        label: "Vision",
-        hint: "Audit kualitas & kesiapan dataset gambar",
-        icon: <Eye size={16} strokeWidth={1.75} />,
-      },
       {
         to: "/editor",
         label: "Editor Analisis",
-        hint: "Notebook Python interaktif di browser",
-        icon: <Code2 size={16} strokeWidth={1.75} />,
+        hint: "Notebook Python lokal (Pyodide) di browser",
+        icon: <Code2 size={16} strokeWidth={1.5} />,
       },
       {
         to: "/node-editor",
         label: "Node Editor",
-        hint: "Alur kerja ML visual berbasis node",
-        icon: <Network size={16} strokeWidth={1.75} />,
+        hint: "Rancang pipeline ML visual berbasis node",
+        icon: <Network size={16} strokeWidth={1.5} />,
+      },
+      {
+        to: "/vision",
+        label: "Vision",
+        hint: "Audit kesiapan dataset gambar atau arsip ZIP",
+        icon: <Eye size={16} strokeWidth={1.5} />,
       },
     ],
   },
@@ -139,8 +137,8 @@ const GROUPS: NavGroup[] = [
       {
         to: "/tentang",
         label: "Tentang",
-        hint: "Panduan singkat & glosarium istilah data",
-        icon: <Info size={16} strokeWidth={1.75} />,
+        hint: "Informasi DORA, glosarium istilah, dan penyimpanan lokal",
+        icon: <Info size={16} strokeWidth={1.5} />,
       },
     ],
   },
@@ -151,78 +149,24 @@ interface SidebarProps {
   onCloseMobile: () => void;
 }
 
-/** Sidebar navigasi modern studio dengan badge status langsung, indikator aktif, dan tooltip ciut */
+/** Sidebar navigasi utama sesuai design.md §6.1–§6.2 (240px / 64px ciut + drawer <1024px) */
 export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggle = useUiStore((s) => s.toggleSidebar);
-  const openPalette = useUiStore((s) => s.setCommandPaletteOpen);
 
   const analysis = useDatasetStore((s) => s.analysis);
-  const mlEvaluation = useDatasetStore((s) => s.mlEvaluation);
   const researchResult = useResearchStore((s) => s.result);
   const location = useLocation();
 
   const hasDataset = !!analysis;
-  const criticalCount = analysis
-    ? analysis.quality.filter((q) => q.severity === "critical").length
+  const issueCount = analysis
+    ? analysis.quality.filter((q) => q.severity === "critical" || q.severity === "warning").length
     : 0;
-  const warningCount = analysis
-    ? analysis.quality.filter((q) => q.severity === "warning").length
-    : 0;
-  const issueCount = criticalCount + warningCount;
   const paperCount = researchResult?.papers?.length ?? 0;
-  const gapCount = researchResult?.gaps?.gaps?.length ?? 0;
 
-  const getBadge = (item: NavItem) => {
-    if (item.to === "/dataset" && analysis) {
-      if (issueCount > 0) {
-        return {
-          text: String(issueCount),
-          tone:
-            criticalCount > 0
-              ? "bg-critical-bg text-critical border-critical-border"
-              : "bg-warning-bg text-warning border-warning-border",
-          title: `${issueCount} masalah kualitas data terdeteksi`,
-        };
-      }
-      return {
-        text: "OK",
-        icon: <Check size={10} />,
-        tone: "bg-good-bg text-good border-good-border",
-        title: "Kualitas data baik",
-      };
-    }
-    if (item.to === "/ml" && analysis) {
-      if (mlEvaluation?.best_method) {
-        return {
-          text: "Eval",
-          tone: "bg-good-bg text-good border-good-border",
-          title: "Model telah dievaluasi",
-        };
-      }
-      const recCount = analysis.ml_intelligence?.recommendation?.recommendation_count ?? 0;
-      if (recCount > 0) {
-        return {
-          text: String(recCount),
-          tone: "bg-accent-soft text-accent border-accent-border",
-          title: `${recCount} rekomendasi model`,
-        };
-      }
-    }
-    if (item.to === "/riset" && paperCount > 0) {
-      return {
-        text: String(paperCount),
-        tone: "bg-accent-soft text-accent border-accent-border",
-        title: `${paperCount} paper ditemukan`,
-      };
-    }
-    if (item.to === "/riset/gap" && gapCount > 0) {
-      return {
-        text: String(gapCount),
-        tone: "bg-accent-soft text-accent border-accent-border",
-        title: `${gapCount} celah riset teridentifikasi`,
-      };
-    }
+  const getCountLabel = (item: NavItem): string | null => {
+    if (item.to === "/dataset" && analysis && issueCount > 0) return String(issueCount);
+    if (item.to === "/riset" && paperCount > 0) return String(paperCount);
     return null;
   };
 
@@ -230,74 +174,69 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
     const expanded = isMobile || !collapsed;
     return (
       <div className="flex flex-col h-full">
-        {/* Brand bar */}
-        <div className="flex items-center justify-between px-3.5 h-14 border-b border-line shrink-0">
+        {/* Header logo 56px */}
+        <div className="flex items-center justify-between px-4 h-14 border-b border-line shrink-0">
           {expanded && (
             <NavLink
               to="/"
               onClick={() => isMobile && onCloseMobile()}
-              className="flex items-center gap-2.5 min-w-0 group"
+              className="flex items-center gap-2 min-w-0"
             >
-              <div
-                className="w-7 h-7 flex items-center justify-center bg-accent-soft border border-accent-border shrink-0 transition-transform group-hover:scale-105"
-                style={{ borderRadius: "var(--radius-sm)" }}
-              >
-                <img
-                  src="/dora-mark.png"
-                  alt="Logo DORA"
-                  className="w-4 h-4 object-contain"
-                />
-              </div>
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-sm font-bold text-fg tracking-tight truncate">
-                  DORA
-                </span>
-                <span className="text-[10px] font-semibold px-1.5 py-0.5 bg-accent-soft text-accent rounded-full leading-none">
-                  Studio
-                </span>
-              </div>
+              <img
+                src="/dora-mark.png"
+                alt="Logo DORA"
+                className="w-5 h-5 object-contain shrink-0"
+              />
+              <span className="text-sm font-semibold text-fg tracking-tight truncate font-display">
+                DORA
+              </span>
             </NavLink>
           )}
+
           {isMobile ? (
             <button
               type="button"
               onClick={onCloseMobile}
-              className="text-muted hover:text-fg hover:bg-subtle transition-colors p-1.5 ml-auto cursor-pointer"
+              className="text-muted hover:text-fg transition-colors duration-[120ms] ease-out p-1 ml-auto cursor-pointer"
               style={{ borderRadius: "var(--radius-sm)" }}
               aria-label="Tutup menu"
             >
-              <X size={16} />
+              <X size={16} strokeWidth={1.5} />
             </button>
           ) : (
             <button
               type="button"
               onClick={toggle}
               className={[
-                "text-muted hover:text-fg hover:bg-subtle transition-colors p-1.5 cursor-pointer",
+                "text-muted hover:text-fg transition-colors duration-[120ms] ease-out p-1 cursor-pointer",
                 expanded ? "ml-auto" : "mx-auto",
               ].join(" ")}
               style={{ borderRadius: "var(--radius-sm)" }}
               aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
               title={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
             >
-              {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+              {collapsed ? (
+                <PanelLeftOpen size={16} strokeWidth={1.5} />
+              ) : (
+                <PanelLeftClose size={16} strokeWidth={1.5} />
+              )}
             </button>
           )}
         </div>
 
-        {/* Navigation links */}
+        {/* Daftar grup navigasi */}
         <nav
-          className="flex flex-col gap-5 py-4 px-2.5 flex-1 overflow-y-auto"
+          className="flex flex-col gap-5 py-5 px-3 flex-1 overflow-y-auto"
           aria-label="Navigasi utama"
         >
           {GROUPS.map((group) => (
             <div key={group.label}>
               {expanded ? (
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted/80 px-2.5 mb-1.5">
+                <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-muted px-2.5 mb-1.5">
                   {group.label}
                 </p>
               ) : (
-                <div className="h-px bg-line/70 mx-2 mb-2" aria-hidden />
+                <div className="h-px bg-line mx-1.5 mb-2" aria-hidden />
               )}
               <ul className="flex flex-col gap-0.5">
                 {group.items.map((item) => {
@@ -312,7 +251,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
                             location.search.includes("tab=gap")
                           : location.pathname.startsWith(item.to);
 
-                  const badge = getBadge(item);
+                  const countLabel = getCountLabel(item);
 
                   const linkEl = (
                     <NavLink
@@ -320,62 +259,34 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
                       end={item.to === "/"}
                       onClick={() => isMobile && onCloseMobile()}
                       className={[
-                        "group relative flex items-center gap-2.5 py-2 text-[13px] transition-all duration-150",
-                        "focus-visible:outline-2 focus-visible:outline-accent",
+                        "flex items-center gap-2.5 py-2 text-[13px] transition-colors duration-[120ms] ease-out",
                         expanded ? "px-2.5" : "justify-center px-2",
                         isActive
-                          ? "bg-accent-soft text-accent font-semibold"
+                          ? "bg-subtle text-fg font-semibold border-l-2 border-line-strong pl-2"
                           : "text-fg-2 hover:bg-subtle hover:text-fg",
                       ].join(" ")}
                       style={{ borderRadius: "var(--radius-sm)" }}
                     >
-                      {/* Indikator aktif halus di sisi kiri */}
-                      <span
-                        aria-hidden
-                        className={[
-                          "absolute left-0 top-1/2 -translate-y-1/2 w-[3px] rounded-r-full bg-accent transition-all duration-200",
-                          isActive ? "h-5 opacity-100" : "h-0 opacity-0",
-                        ].join(" ")}
-                      />
-
-                      <span
-                        className={[
-                          "shrink-0 transition-transform duration-150",
-                          isActive ? "text-accent" : "text-muted group-hover:text-fg",
-                        ].join(" ")}
-                      >
-                        {item.icon}
-                      </span>
-
+                      <span className="shrink-0">{item.icon}</span>
                       {expanded && (
                         <>
                           <span className="truncate">{item.label}</span>
-                          {badge ? (
-                            <span
-                              className={`ml-auto inline-flex items-center gap-0.5 text-[10px] font-semibold tabular-nums px-1.5 py-0.5 border rounded-full leading-none shrink-0 ${badge.tone}`}
-                              title={badge.title}
-                            >
-                              {badge.icon}
-                              {badge.text}
+                          {countLabel ? (
+                            <span className="ml-auto text-[11px] font-medium tabular-nums text-fg-2 bg-bg border border-line px-1.5 py-0.5 leading-none shrink-0" style={{ borderRadius: "var(--radius-sm)" }}>
+                              {countLabel}
                             </span>
                           ) : (
                             item.needsDataset &&
                             !hasDataset && (
                               <span
-                                className="ml-auto w-1.5 h-1.5 rounded-full bg-muted/45 shrink-0"
+                                className="ml-auto text-[11px] text-muted shrink-0"
                                 title="Membutuhkan dataset aktif"
-                                aria-hidden
-                              />
+                              >
+                                butuh data
+                              </span>
                             )
                           )}
                         </>
-                      )}
-
-                      {!expanded && badge && (
-                        <span
-                          aria-hidden
-                          className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-accent ring-2 ring-surface"
-                        />
                       )}
                     </NavLink>
                   );
@@ -388,29 +299,20 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
                           <Tooltip.Portal>
                             <Tooltip.Content
                               side="right"
-                              sideOffset={10}
-                              className="z-50 max-w-[220px] bg-surface-elevated border border-line px-3 py-2 text-left animate-popover-in"
+                              sideOffset={8}
+                              className="z-50 max-w-[220px] bg-surface border border-line px-3 py-2 text-left dora-panel-enter"
                               style={{
                                 borderRadius: "var(--radius-sm)",
-                                boxShadow: "var(--shadow-md)",
+                                boxShadow: "var(--popover-shadow)",
                               }}
                             >
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs font-semibold text-fg">
-                                  {item.label}
-                                </span>
-                                {badge && (
-                                  <span
-                                    className={`text-[10px] font-semibold px-1.5 py-0.5 border rounded-full leading-none ${badge.tone}`}
-                                  >
-                                    {badge.text}
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-[11px] text-muted mt-0.5 leading-snug">
+                              <p className="text-xs font-semibold text-fg">
+                                {item.label}
+                                {item.needsDataset && !hasDataset ? " (butuh dataset)" : ""}
+                              </p>
+                              <p className="text-xs text-muted mt-0.5 leading-snug">
                                 {item.hint}
                               </p>
-                              <Tooltip.Arrow className="fill-line" />
                             </Tooltip.Content>
                           </Tooltip.Portal>
                         </Tooltip.Root>
@@ -424,79 +326,31 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             </div>
           ))}
         </nav>
-
-        {/* Bottom quick command trigger */}
-        <div className="p-2.5 border-t border-line shrink-0">
-          {expanded ? (
-            <button
-              type="button"
-              onClick={() => {
-                if (isMobile) onCloseMobile();
-                openPalette(true);
-              }}
-              className="w-full flex items-center justify-between gap-2 px-2.5 py-2 text-xs text-muted hover:text-fg bg-subtle/70 hover:bg-subtle border border-line hover:border-line-hover transition-colors cursor-pointer"
-              style={{ borderRadius: "var(--radius-sm)" }}
-            >
-              <span className="inline-flex items-center gap-1.5 truncate">
-                <Command size={13} className="text-accent shrink-0" />
-                <span>Perintah Cepat</span>
-              </span>
-              <kbd className="text-[10px] font-mono px-1.5 py-0.5 bg-surface border border-line rounded text-muted shrink-0">
-                Ctrl K
-              </kbd>
-            </button>
-          ) : (
-            <Tooltip.Root delayDuration={180}>
-              <Tooltip.Trigger asChild>
-                <button
-                  type="button"
-                  onClick={() => openPalette(true)}
-                  className="w-full flex items-center justify-center p-2 text-muted hover:text-accent hover:bg-accent-soft transition-colors cursor-pointer"
-                  style={{ borderRadius: "var(--radius-sm)" }}
-                  aria-label="Buka Perintah Cepat (Ctrl+K)"
-                >
-                  <Command size={15} />
-                </button>
-              </Tooltip.Trigger>
-              <Tooltip.Portal>
-                <Tooltip.Content
-                  side="right"
-                  sideOffset={10}
-                  className="z-50 bg-surface-elevated border border-line px-2.5 py-1.5 text-xs text-fg animate-popover-in"
-                  style={{
-                    borderRadius: "var(--radius-sm)",
-                    boxShadow: "var(--shadow-md)",
-                  }}
-                >
-                  Perintah Cepat (Ctrl+K)
-                </Tooltip.Content>
-              </Tooltip.Portal>
-            </Tooltip.Root>
-          )}
-        </div>
       </div>
     );
   };
 
   return (
-    <Tooltip.Provider delayDuration={200}>
+    <Tooltip.Provider delayDuration={180}>
+      {/* Desktop sidebar >= 1024px (design.md §6.1–§6.2) */}
       <aside
-        className="hidden md:flex flex-col bg-surface border-r border-line h-screen sticky top-0 shrink-0 transition-[width] duration-200 ease-out print:hidden"
-        style={{ width: collapsed ? 68 : 244 }}
+        className="hidden lg:flex flex-col bg-surface border-r border-line h-screen sticky top-0 shrink-0 transition-[width] duration-[180ms] ease-out print:hidden"
+        style={{ width: collapsed ? 64 : 240 }}
       >
         {navContent(false)}
       </aside>
 
+      {/* Drawer untuk tablet & mobile < 1024px */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden print:hidden">
+        <div className="fixed inset-0 z-50 lg:hidden print:hidden">
           <div
-            className="fixed inset-0 bg-inverse/45 backdrop-blur-[2px] animate-fade-in"
+            className="fixed inset-0 bg-inverse/40"
             onClick={onCloseMobile}
             aria-hidden
           />
           <aside
-            className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-surface border-r border-line z-10"
-            style={{ boxShadow: "var(--shadow-lg)" }}
+            className="fixed inset-y-0 left-0 w-64 max-w-[85vw] bg-surface border-r border-line z-10"
+            style={{ boxShadow: "var(--popover-shadow)" }}
           >
             {navContent(true)}
           </aside>

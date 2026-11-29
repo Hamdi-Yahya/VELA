@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import CodeMirror from "@uiw/react-codemirror";
 import { python } from "@codemirror/lang-python";
 import {
+  Code2,
   Columns2,
   Download,
   FileCode2,
@@ -11,7 +12,6 @@ import {
   Plus,
   RotateCcw,
   Rows2,
-  Sparkles,
   Square,
   Terminal,
   Trash2,
@@ -20,6 +20,7 @@ import {
 import PageHeader from "../../components/ui/PageHeader";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
+import StatusBadge from "../../components/ui/StatusBadge";
 import { Input, Select } from "../../components/ui/Input";
 import { useDatasetStore } from "../../lib/store/useDatasetStore";
 import { useUiStore } from "../../lib/store/useUiStore";
@@ -33,7 +34,7 @@ import {
 const DEFAULT_CELL_CODE = (csvName: string) =>
   `import pandas as pd\n\ndf = pd.read_csv("/workspace/${csvName}")\ndf.head(10)`;
 
-/** Editor Analisis lokal berbasis Pyodide dengan split-pane resizable & snippet cepat */
+/** Editor Analisis lokal berbasis Pyodide — patuh pada design.md §8.10, §6.2 & §12.1 */
 export default function Editor() {
   const [searchParams, setSearchParams] = useSearchParams();
   const sourceFile = useDatasetStore((s) => s.sourceFile);
@@ -90,6 +91,18 @@ export default function Editor() {
     });
     return () => observer.disconnect();
   }, []);
+
+  // Shortcut Ctrl/Cmd+S untuk konfirmasi autosave workspace
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        addToast("Perubahan workspace tersimpan otomatis di browser ini.", "info");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [addToast]);
 
   // Drag resize split-pane
   useEffect(() => {
@@ -169,7 +182,7 @@ export default function Editor() {
     workerRef.current?.terminate();
     setRuntimeState("loading");
     setRuntimeMsg(
-      "Menyiapkan Python Pyodide di browser (±30 MB pertama kali, selanjutnya di-cache)…"
+      "Menyiapkan Python di browser (±30 MB sekali unduh, lalu tersimpan di cache)…"
     );
 
     const worker = new Worker(
@@ -397,23 +410,23 @@ export default function Editor() {
 
   const snippets = [
     {
-      label: "Baca Dataset",
+      label: "Baca dataset",
       code: DEFAULT_CELL_CODE(sourceFile?.name ?? "dataset.csv"),
     },
     {
-      label: "Statistik Ringkas",
+      label: "Statistik ringkas",
       code: "df.describe(include='all').T",
     },
     {
-      label: "Cek Missing & Duplikat",
+      label: "Cek kosong & duplikat",
       code: 'print("Sel kosong per kolom:")\nprint(df.isna().sum()[df.isna().sum() > 0])\nprint("\\nBaris duplikat:", df.duplicated().sum())',
     },
     {
-      label: "Plot Distribusi",
-      code: "import matplotlib.pyplot as plt\nnum_cols = df.select_dtypes('number').columns\nif len(num_cols):\n    fig, ax = plt.subplots(figsize=(6, 3.5))\n    df[num_cols[0]].hist(bins=18, color='#4f46e5', edgecolor='white', ax=ax)\n    ax.set_title(f'Distribusi {num_cols[0]}')\n    ax.grid(alpha=0.25)\n    plt.tight_layout()\n    plt.show()",
+      label: "Plot distribusi",
+      code: "import matplotlib.pyplot as plt\nnum_cols = df.select_dtypes('number').columns\nif len(num_cols):\n    fig, ax = plt.subplots(figsize=(6, 3.5))\n    df[num_cols[0]].hist(bins=18, color='#0a0a0a', edgecolor='#ffffff', ax=ax)\n    ax.set_title(f'Distribusi {num_cols[0]}')\n    ax.grid(axis='y', alpha=0.3)\n    plt.tight_layout()\n    plt.show()",
     },
     {
-      label: "Korelasi Top",
+      label: "Korelasi angka",
       code: "corr = df.select_dtypes('number').corr()\ncorr.round(3)",
     },
   ];
@@ -429,7 +442,7 @@ export default function Editor() {
           return (
             <div
               key={i}
-              className="border border-line bg-white p-2 overflow-hidden"
+              className="border border-line bg-surface p-2 overflow-hidden"
               style={{ borderRadius: "var(--radius-sm)" }}
             >
               <img
@@ -456,8 +469,8 @@ export default function Editor() {
             className={[
               "p-3 overflow-x-auto font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap border",
               out.kind === "error" || out.kind === "stderr"
-                ? "bg-critical-bg border-critical-border text-critical"
-                : "bg-subtle/80 border-line text-fg",
+                ? "bg-critical-bg border-line text-critical"
+                : "bg-subtle border-line text-fg",
             ].join(" ")}
             style={{ borderRadius: "var(--radius-sm)" }}
           >
@@ -468,19 +481,12 @@ export default function Editor() {
     </div>
   );
 
-  const runtimeDot =
-    runtimeState === "ready"
-      ? "bg-good"
-      : runtimeState === "error"
-        ? "bg-critical"
-        : "bg-warning animate-pulse";
-
   return (
     <div className="space-y-5">
       <PageHeader
-        overline="Studio Python · WebAssembly"
+        overline="Alat · Python WebAssembly"
         title="Editor Analisis"
-        lead="Jalankan Python (pandas, numpy, scikit-learn, matplotlib) langsung di browser dengan panel editor & konsol split-pane."
+        lead="Jalankan Python (pandas, numpy, scikit-learn, matplotlib) langsung di browser kamu."
         actions={
           <>
             <Button
@@ -489,7 +495,7 @@ export default function Editor() {
               icon={<Plus size={13} />}
               onClick={createWorkspace}
             >
-              Notebook Baru
+              Notebook baru
             </Button>
             <Button
               variant="secondary"
@@ -519,6 +525,11 @@ export default function Editor() {
         }
       />
 
+      {/* Pesan ramah layar kecil (design.md §6.2) */}
+      <Card padding="sm" className="md:hidden bg-subtle text-xs text-fg-2">
+        Editor paling nyaman dipakai di layar laptop. Kamu tetap bisa melihat dan menjalankan isi workspace di sini.
+      </Card>
+
       <input
         ref={importRef}
         type="file"
@@ -544,18 +555,33 @@ export default function Editor() {
               />
             </div>
 
-            <div
-              className="inline-flex items-center gap-2 px-2.5 py-1.5 text-xs border border-line bg-subtle/60 max-w-md"
-              style={{ borderRadius: "var(--radius-sm)" }}
-            >
-              <span className={`w-2 h-2 rounded-full shrink-0 ${runtimeDot}`} />
-              <span className="truncate text-fg-2 font-medium">{runtimeMsg}</span>
-            </div>
+            <StatusBadge
+              kind={
+                runtimeState === "ready"
+                  ? "good"
+                  : runtimeState === "error"
+                    ? "critical"
+                    : "info"
+              }
+              label={
+                runtimeState === "ready"
+                  ? "Python siap"
+                  : runtimeState === "error"
+                    ? "Runtime gagal"
+                    : "Memuat Python…"
+              }
+            />
+
+            {runtimeState !== "ready" && (
+              <span className="text-xs text-muted truncate max-w-md">
+                {runtimeMsg}
+              </span>
+            )}
 
             {sourceFile && (
               <span className="text-xs text-muted hidden xl:inline">
-                Mount:{" "}
-                <code className="text-accent font-mono">
+                File:{" "}
+                <code className="text-fg font-mono">
                   /workspace/{sourceFile.name}
                 </code>
               </span>
@@ -563,7 +589,6 @@ export default function Editor() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Switch Split vs Stack (desktop) */}
             <div
               className="hidden lg:inline-flex items-center bg-subtle border border-line p-0.5 text-xs"
               style={{ borderRadius: "var(--radius-sm)" }}
@@ -574,8 +599,8 @@ export default function Editor() {
                 className={[
                   "inline-flex items-center gap-1 px-2 py-1 font-medium cursor-pointer",
                   layoutMode === "split"
-                    ? "bg-surface text-accent shadow-[var(--shadow-xs)]"
-                    : "text-muted hover:text-fg",
+                    ? "bg-surface text-fg border border-line font-semibold"
+                    : "text-muted hover:text-fg border border-transparent",
                 ].join(" ")}
                 style={{ borderRadius: "calc(var(--radius-sm) - 2px)" }}
                 title="Mode Split-Pane (Editor kiri, Output kanan)"
@@ -588,8 +613,8 @@ export default function Editor() {
                 className={[
                   "inline-flex items-center gap-1 px-2 py-1 font-medium cursor-pointer",
                   layoutMode === "stack"
-                    ? "bg-surface text-accent shadow-[var(--shadow-xs)]"
-                    : "text-muted hover:text-fg",
+                    ? "bg-surface text-fg border border-line font-semibold"
+                    : "text-muted hover:text-fg border border-transparent",
                 ].join(" ")}
                 style={{ borderRadius: "calc(var(--radius-sm) - 2px)" }}
                 title="Mode Notebook Vertikal"
@@ -605,7 +630,7 @@ export default function Editor() {
               disabled={runtimeState !== "ready"}
               onClick={runAllCells}
             >
-              Jalankan Semua
+              Jalankan semua
             </Button>
             <Button
               variant="secondary"
@@ -625,14 +650,14 @@ export default function Editor() {
         {/* Snippet kode cepat */}
         <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-line text-xs">
           <span className="inline-flex items-center gap-1 text-muted mr-1 font-medium">
-            <Sparkles size={12} className="text-accent" /> Snippet cepat:
+            <Code2 size={12} /> Snippet cepat:
           </span>
           {snippets.map((s) => (
             <button
               key={s.label}
               type="button"
               onClick={() => void addCell("code", s.code)}
-              className="px-2.5 py-1 border border-line bg-surface text-fg-2 hover:text-accent hover:border-accent-border hover:bg-accent-soft/45 transition-colors cursor-pointer"
+              className="px-2.5 py-1 border border-line bg-surface text-fg-2 hover:text-fg hover:border-line-strong hover:bg-subtle transition-colors cursor-pointer"
               style={{ borderRadius: "var(--radius-sm)" }}
             >
               + {s.label}
@@ -641,7 +666,7 @@ export default function Editor() {
         </div>
       </Card>
 
-      {/* Workspace Split-Pane (Resizable) atau Vertikal */}
+      {/* Workspace Split-Pane atau Vertikal */}
       <div
         ref={splitContainerRef}
         className={[
@@ -666,14 +691,16 @@ export default function Editor() {
               <Card
                 key={cell.id}
                 padding="md"
-                tone={isFocused ? "accent" : "default"}
                 onClick={() => setFocusedCellId(cell.id)}
-                className="space-y-2.5"
+                className={[
+                  "space-y-2.5",
+                  isFocused ? "border-line-strong" : "",
+                ].join(" ")}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-mono font-semibold text-muted">
                     [{index + 1}]{" "}
-                    <span className={cell.type === "code" ? "text-accent" : "text-fg-2"}>
+                    <span className="text-fg">
                       {cell.type === "code" ? "Python" : "Markdown"}
                     </span>
                   </span>
@@ -735,7 +762,6 @@ export default function Editor() {
                   />
                 )}
 
-                {/* Di mode stack atau mobile, tampilkan output tepat di bawah sel */}
                 {cell.outputs.length > 0 && (
                   <div
                     className={
@@ -758,7 +784,7 @@ export default function Editor() {
               icon={<Plus size={13} />}
               onClick={() => void addCell("code")}
             >
-              Tambah Sel Kode
+              Tambah sel kode
             </Button>
             <Button
               variant="ghost"
@@ -766,12 +792,12 @@ export default function Editor() {
               icon={<Plus size={13} />}
               onClick={() => void addCell("markdown")}
             >
-              Tambah Catatan
+              Tambah catatan
             </Button>
           </div>
         </div>
 
-        {/* Resizable Drag Divider (Desktop Split Mode) */}
+        {/* Drag Divider */}
         {layoutMode === "split" && (
           <div
             role="separator"
@@ -780,13 +806,16 @@ export default function Editor() {
             onMouseDown={() => setIsDraggingSplit(true)}
             className="hidden lg:flex w-4 items-center justify-center cursor-col-resize group shrink-0"
           >
-            <div className="w-1 h-24 rounded-full bg-line group-hover:bg-accent transition-colors flex items-center justify-center">
-              <GripVertical size={12} className="text-muted group-hover:text-accent" />
+            <div className="w-1 h-24 rounded-full bg-line group-hover:bg-line-strong transition-colors flex items-center justify-center">
+              <GripVertical
+                size={12}
+                className="text-muted group-hover:text-fg"
+              />
             </div>
           </div>
         )}
 
-        {/* Right Pane: Output Console & Table Viewer (Desktop Split Mode) */}
+        {/* Right Pane: Output Console */}
         {layoutMode === "split" && (
           <div className="hidden lg:block flex-1 min-w-0">
             <Card
@@ -795,9 +824,9 @@ export default function Editor() {
             >
               <div className="flex items-center justify-between gap-2 border-b border-line pb-2.5">
                 <div className="flex items-center gap-2">
-                  <Terminal size={14} className="text-accent" />
+                  <Terminal size={14} className="text-fg" />
                   <h2 className="text-xs font-semibold uppercase tracking-wider text-fg">
-                    Konsol Output & Tabel
+                    Konsol output & tabel
                   </h2>
                 </div>
                 <span className="text-[11px] text-muted tabular-nums">
@@ -807,11 +836,11 @@ export default function Editor() {
 
               {cellsWithOutput.length === 0 ? (
                 <div className="py-14 text-center space-y-2">
-                  <Terminal size={24} className="text-muted/60 mx-auto" />
+                  <Terminal size={22} className="text-muted mx-auto" />
                   <p className="text-xs font-medium text-fg">Belum ada output</p>
                   <p className="text-[11px] text-muted max-w-[240px] mx-auto leading-relaxed">
                     Klik tombol <strong>Jalankan</strong> atau tekan{" "}
-                    <kbd className="px-1 py-0.5 bg-subtle border border-line rounded font-mono text-[10px]">
+                    <kbd className="px-1 py-0.5 bg-subtle border border-line font-mono text-[10px]">
                       Shift+Enter
                     </kbd>{" "}
                     di sel Python sebelah kiri.
@@ -825,14 +854,14 @@ export default function Editor() {
                       className={[
                         "space-y-2 pb-4 border-b border-line last:border-b-0 last:pb-0",
                         focusedCellId === cell.id
-                          ? "ring-1 ring-accent-border bg-accent-soft/20 p-2.5 -mx-2.5 rounded-lg"
+                          ? "border-l-2 border-l-line-strong pl-2.5"
                           : "",
                       ].join(" ")}
                     >
                       <div className="flex items-center justify-between text-[11px] font-mono text-muted">
                         <span>Out [{idx + 1}]</span>
                         {runningCellId === cell.id && (
-                          <span className="text-accent">Menjalankan…</span>
+                          <span className="text-fg">Menjalankan…</span>
                         )}
                       </div>
                       {renderOutputs(cell.outputs)}
@@ -844,6 +873,13 @@ export default function Editor() {
           </div>
         )}
       </div>
+
+      {/* Catatan penyimpanan lokal yang jujur (design.md §12.1) */}
+      <p className="text-xs text-muted">
+        Tersimpan di browser ini. Menghapus data browser akan menghapus workspace. Ekspor file{" "}
+        <code className="font-mono">.ipynb</code> atau{" "}
+        <code className="font-mono">.py</code> secara berkala untuk cadangan.
+      </p>
     </div>
   );
 }

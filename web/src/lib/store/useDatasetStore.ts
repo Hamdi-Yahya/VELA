@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { normalizeDatasetAnalysis } from "../normalize";
 import type { DatasetAnalysis, CleanReport } from "../types";
 import type { MlEvaluationResult } from "../types.extra";
 
@@ -22,10 +23,10 @@ export const useDatasetStore = create<DatasetState>()((set) => ({
   mlEvaluation: null,
   analyzedAt: null,
 
-  /** Simpan hasil analisis + file asli ke store global */
+  /** Simpan hasil analisis (ternormalisasi defensif) + file asli ke store global */
   setDataset: (analysis, file) =>
     set({
-      analysis,
+      analysis: normalizeDatasetAnalysis(analysis),
       sourceFile: file ?? null,
       cleanReport: null,
       mlEvaluation: null,

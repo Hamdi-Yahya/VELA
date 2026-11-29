@@ -9,7 +9,6 @@ interface DialogProps {
   title: string;
   description?: string;
   children: ReactNode;
-  /** Lebar konten — default 'md' */
   size?: "sm" | "md" | "lg";
 }
 
@@ -19,6 +18,7 @@ const SIZES = {
   lg: "max-w-2xl",
 };
 
+/** Dialog monokrom sesuai design.md §4.3 & §9 (radius lg, shadow tipis hanya mode terang) */
 export function Dialog({
   open,
   onClose,
@@ -30,17 +30,16 @@ export function Dialog({
   return (
     <RadixDialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-inverse/45 backdrop-blur-[2px] animate-fade-in" />
+        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-inverse/40" />
         <RadixDialog.Content
           className={[
             "fixed z-50 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2",
-            "w-[calc(100%-2rem)] bg-surface-elevated border border-line animate-dialog-in",
-            "focus:outline-none overflow-hidden",
+            "w-[calc(100%-2rem)] bg-surface border border-line overflow-hidden focus:outline-none",
             SIZES[size],
           ].join(" ")}
           style={{
             borderRadius: "var(--radius-lg)",
-            boxShadow: "var(--shadow-lg)",
+            boxShadow: "var(--popover-shadow)",
           }}
           aria-describedby={description ? "dialog-desc" : undefined}
         >
@@ -50,7 +49,7 @@ export function Dialog({
                 {title}
               </RadixDialog.Title>
               {description && (
-                <p id="dialog-desc" className="text-xs text-muted mt-0.5">
+                <p id="dialog-desc" className="text-[13px] text-muted mt-0.5">
                   {description}
                 </p>
               )}
@@ -58,11 +57,11 @@ export function Dialog({
             <RadixDialog.Close asChild>
               <button
                 type="button"
-                className="text-muted hover:text-fg hover:bg-subtle p-1 transition-colors cursor-pointer shrink-0"
+                className="text-muted hover:text-fg hover:bg-subtle p-1 transition-colors duration-[120ms] ease-out cursor-pointer shrink-0"
                 style={{ borderRadius: "var(--radius-sm)" }}
-                aria-label="Tutup"
+                aria-label="Tutup dialog"
               >
-                <X size={16} />
+                <X size={16} strokeWidth={1.5} />
               </button>
             </RadixDialog.Close>
           </div>
@@ -86,7 +85,7 @@ interface ConfirmDialogProps {
   dangerous?: boolean;
 }
 
-/** Dialog konfirmasi aksi destruktif */
+/** Dialog pratinjau/konfirmasi aksi berisiko sesuai design.md §7.6 */
 export function ConfirmDialog({
   open,
   onClose,
@@ -100,7 +99,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <Dialog open={open} onClose={onClose} title={title} size="sm">
-      <p className="text-sm text-fg-2 mb-5 leading-relaxed">{description}</p>
+      <p className="text-[14px] text-fg-2 mb-5 leading-relaxed">{description}</p>
       <div className="flex justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={onClose} disabled={loading}>
           {cancelLabel}

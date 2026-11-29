@@ -33,7 +33,7 @@ function isSupportedVisionFile(file: File): boolean {
   return ext === "zip" || IMAGE_EXTS.has(ext);
 }
 
-/** Halaman Vision Intelligence — upload drag-over, zoom/inspect gambar, dan audit dataset gambar */
+/** Halaman Vision Intelligence — patuh pada design.md §8.9 */
 export default function Vision() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
@@ -45,7 +45,6 @@ export default function Vision() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<VisionAnalysisResponse | null>(null);
 
-  // Interactive Zoom / Inspect Lightbox state
   const [inspectIdx, setInspectIdx] = useState<number | null>(null);
   const [zoom, setZoom] = useState(1);
 
@@ -115,15 +114,18 @@ export default function Vision() {
   const activePreview =
     inspectIdx !== null ? previews[inspectIdx] ?? null : null;
 
+  const classDistribution = result?.analysis?.class_distribution ?? {};
+  const formats = result?.analysis?.formats ?? {};
+
   return (
     <div className="space-y-8">
       <PageHeader
-        overline="Computer Vision Studio"
+        overline="Alat"
         title="Vision Intelligence"
-        lead="Seret koleksi gambar, folder berlabel, atau ZIP untuk inspeksi zoom, audit keseimbangan kelas, dan rekomendasi model CV."
+        lead="Unggah koleksi gambar, folder berlabel, atau arsip ZIP untuk inspeksi resolusi, kecerahan, keseimbangan kelas, dan saran model CV."
       />
 
-      {/* Interactive Drag-and-Drop Upload + Controls */}
+      {/* Area Upload & Kontrol */}
       <Card padding="lg" className="space-y-5">
         <div
           onDragOver={(e) => {
@@ -135,18 +137,18 @@ export default function Vision() {
           }}
           onDrop={handleDrop}
           className={[
-            "border-2 border-dashed p-6 text-center transition-all duration-200 space-y-3",
+            "border border-dashed p-6 text-center transition-colors space-y-3",
             dragging
-              ? "border-accent bg-accent-soft/60 scale-[1.005]"
-              : "border-line hover:border-accent-border bg-surface studio-dots",
+              ? "border-line-strong bg-subtle"
+              : "border-line hover:border-line-strong bg-surface",
           ].join(" ")}
           style={{ borderRadius: "var(--radius-md)" }}
         >
           <div
-            className="w-11 h-11 mx-auto flex items-center justify-center bg-accent-soft border border-accent-border text-accent"
-            style={{ borderRadius: "var(--radius-md)" }}
+            className="w-10 h-10 mx-auto flex items-center justify-center bg-subtle border border-line text-fg"
+            style={{ borderRadius: "var(--radius-sm)" }}
           >
-            <ImageIcon size={20} />
+            <ImageIcon size={18} />
           </div>
           <div className="space-y-1">
             <p className="text-sm font-semibold text-fg">
@@ -155,7 +157,7 @@ export default function Vision() {
                 : "Seret gambar / arsip ZIP ke sini, atau pilih folder berlabel"}
             </p>
             <p className="text-xs text-muted max-w-lg mx-auto">
-              Tips: unggah folder atau ZIP berisi subfolder per kelas (mis.{" "}
+              Tip: unggah folder atau ZIP berisi subfolder per kelas (mis.{" "}
               <code className="font-mono">kucing/</code>,{" "}
               <code className="font-mono">anjing/</code>) agar distribusi kelas terdeteksi otomatis. Maksimal 20 MB.
             </p>
@@ -167,7 +169,7 @@ export default function Vision() {
               icon={<ImageIcon size={14} />}
               onClick={() => fileInputRef.current?.click()}
             >
-              Pilih Gambar / ZIP
+              Pilih gambar / ZIP
             </Button>
             <Button
               variant="secondary"
@@ -175,7 +177,7 @@ export default function Vision() {
               icon={<FolderOpen size={14} />}
               onClick={() => folderInputRef.current?.click()}
             >
-              Pilih Folder
+              Pilih folder
             </Button>
           </div>
         </div>
@@ -183,15 +185,15 @@ export default function Vision() {
         <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end justify-between border-t border-line pt-4">
           <div className="w-full sm:w-72">
             <Select
-              label="Target task vision"
+              label="Target tugas vision"
               value={task}
               onChange={(e) => setTask(e.target.value)}
               options={[
-                { value: "classification", label: "Klasifikasi Gambar" },
-                { value: "object_detection", label: "Deteksi Objek" },
-                { value: "segmentation", label: "Segmentasi Gambar" },
-                { value: "image_similarity", label: "Kemiripan Gambar" },
-                { value: "image_clustering", label: "Clustering Gambar" },
+                { value: "classification", label: "Klasifikasi gambar" },
+                { value: "object_detection", label: "Deteksi objek" },
+                { value: "segmentation", label: "Segmentasi gambar" },
+                { value: "image_similarity", label: "Kemiripan gambar" },
+                { value: "image_clustering", label: "Clustering gambar" },
               ]}
             />
           </div>
@@ -202,7 +204,7 @@ export default function Vision() {
             disabled={!files.length}
             onClick={handleAnalyze}
           >
-            Analisis Koleksi ({formatInt(files.length)})
+            Analisis koleksi ({formatInt(files.length)})
           </Button>
         </div>
 
@@ -230,17 +232,18 @@ export default function Vision() {
           }}
         />
 
-        {/* Interactive Thumbnail Gallery — klik untuk Zoom/Inspect */}
+        {/* Galeri Thumbnail — klik untuk Zoom/Inspeksi */}
         {files.length > 0 && (
           <div className="border-t border-line pt-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <p className="text-fg-2 tabular-nums">
-                Terpilih: <strong className="text-fg">{formatInt(files.length)}</strong>{" "}
+                Terpilih:{" "}
+                <strong className="text-fg">{formatInt(files.length)}</strong>{" "}
                 file ({formatBytes(totalSize)})
               </p>
               {previews.length > 0 && (
                 <span className="text-muted">
-                  Klik gambar mana saja untuk zoom & inspeksi
+                  Klik gambar untuk zoom & inspeksi
                 </span>
               )}
             </div>
@@ -252,19 +255,19 @@ export default function Vision() {
                     key={p.url}
                     type="button"
                     onClick={() => openInspector(idx)}
-                    className="group relative aspect-square border border-line hover:border-accent bg-subtle overflow-hidden transition-all cursor-zoom-in"
+                    className="group relative aspect-square border border-line hover:border-line-strong bg-subtle overflow-hidden transition-colors cursor-zoom-in"
                     style={{ borderRadius: "var(--radius-sm)" }}
                     title={`Inspeksi ${p.name}`}
                   >
                     <img
                       src={p.url}
                       alt={p.name}
-                      className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                      className="w-full h-full object-cover"
                     />
-                    <span className="absolute inset-0 bg-inverse/0 group-hover:bg-inverse/25 transition-colors flex items-center justify-center">
+                    <span className="absolute inset-0 bg-inverse/0 group-hover:bg-inverse/40 transition-colors flex items-center justify-center">
                       <ZoomIn
                         size={16}
-                        className="text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow"
+                        className="text-on-inverse opacity-0 group-hover:opacity-100 transition-opacity"
                       />
                     </span>
                   </button>
@@ -280,7 +283,7 @@ export default function Vision() {
       {!result && !busy && files.length === 0 && (
         <Card padding="lg">
           <div className="flex flex-col items-center text-center py-6 gap-2">
-            <Eye size={26} className="text-accent" />
+            <Eye size={24} className="text-muted" />
             <p className="text-sm font-semibold text-fg">
               Belum ada koleksi gambar dianalisis
             </p>
@@ -292,32 +295,31 @@ export default function Vision() {
       )}
 
       {result && (
-        <div className="space-y-8 animate-fade-in">
+        <div className="space-y-8 dora-panel-enter">
           {/* Metrik Utama */}
-          <section className="grid grid-cols-2 sm:grid-cols-4 gap-4 stagger-children">
+          <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <Card padding="md">
               <Metric
-                value={formatInt(result.analysis.total_samples)}
-                label="Gambar Valid"
-                accent
+                value={formatInt(result.analysis?.total_samples)}
+                label="Gambar valid"
               />
             </Card>
             <Card padding="md">
               <Metric
-                value={formatInt(result.analysis.class_count)}
-                label="Kelas Terdeteksi"
+                value={formatInt(result.analysis?.class_count)}
+                label="Kelas terdeteksi"
               />
             </Card>
             <Card padding="md">
               <Metric
-                value={formatInt(result.analysis.duplicate_count)}
-                label="Indikasi Duplikat"
+                value={formatInt(result.analysis?.duplicate_count)}
+                label="Indikasi duplikat"
               />
             </Card>
             <Card padding="md">
               <Metric
-                value={`${formatInt(result.analysis.dimensions.width_median)}×${formatInt(result.analysis.dimensions.height_median)}`}
-                label="Resolusi Median (px)"
+                value={`${formatInt(result.analysis?.dimensions?.width_median)}×${formatInt(result.analysis?.dimensions?.height_median)}`}
+                label="Resolusi median (px)"
               />
             </Card>
           </section>
@@ -327,19 +329,16 @@ export default function Vision() {
             <Card padding="lg" className="space-y-3">
               <h2 className="text-base font-semibold text-fg">Distribusi kelas</h2>
               <p className="text-xs text-fg-2">
-                {result.analysis.label_source_description}
+                {result.analysis?.label_source_description}
               </p>
-              {Object.keys(result.analysis.class_distribution).length > 0 ? (
+              {Object.keys(classDistribution).length > 0 ? (
                 <MonochromeBarChart
-                  data={Object.entries(result.analysis.class_distribution).map(
-                    ([label, value]) => ({
-                      label,
-                      value,
-                    })
-                  )}
-                  valueLabel="Jumlah Gambar"
+                  data={Object.entries(classDistribution).map(([label, value]) => ({
+                    label,
+                    value,
+                  }))}
+                  valueLabel="Jumlah gambar"
                   height={230}
-                  multiColor
                   exportName="vision_distribusi_kelas"
                   exportTitle="Distribusi Kelas Dataset Gambar"
                 />
@@ -356,24 +355,23 @@ export default function Vision() {
               </h2>
               <div className="space-y-3">
                 <ScoreBar
-                  label={`Kecerahan rata-rata (${formatNumber(result.analysis.visual_characteristics.mean_brightness_0_255, 1)} / 255)`}
+                  label={`Kecerahan rata-rata (${formatNumber(result.analysis?.visual_characteristics?.mean_brightness_0_255, 1)} / 255)`}
                   value={
-                    (result.analysis.visual_characteristics.mean_brightness_0_255 /
+                    ((result.analysis?.visual_characteristics
+                      ?.mean_brightness_0_255 ?? 0) /
                       255) *
                     100
                   }
-                  tone="accent"
                 />
                 <ScoreBar
-                  label={`Kontras rata-rata (${formatNumber(result.analysis.visual_characteristics.mean_contrast_luminance_std_0_255, 1)})`}
+                  label={`Kontras rata-rata (${formatNumber(result.analysis?.visual_characteristics?.mean_contrast_luminance_std_0_255, 1)})`}
                   value={Math.min(
                     100,
-                    (result.analysis.visual_characteristics
-                      .mean_contrast_luminance_std_0_255 /
+                    ((result.analysis?.visual_characteristics
+                      ?.mean_contrast_luminance_std_0_255 ?? 0) /
                       128) *
                       100
                   )}
-                  tone="good"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3 text-xs tabular-nums pt-2">
@@ -383,9 +381,11 @@ export default function Vision() {
                 >
                   <p className="text-muted">Format gambar</p>
                   <p className="font-semibold text-fg mt-0.5">
-                    {Object.entries(result.analysis.formats)
-                      .map(([k, v]) => `${k} (${v})`)
-                      .join(", ")}
+                    {Object.keys(formats).length > 0
+                      ? Object.entries(formats)
+                          .map(([k, v]) => `${k} (${v})`)
+                          .join(", ")
+                      : "—"}
                   </p>
                 </div>
                 <div
@@ -394,8 +394,8 @@ export default function Vision() {
                 >
                   <p className="text-muted">File rusak / seragam</p>
                   <p className="font-semibold text-fg mt-0.5">
-                    {result.analysis.invalid_files} /{" "}
-                    {result.analysis.near_uniform_count}
+                    {formatInt(result.analysis?.invalid_files)} /{" "}
+                    {formatInt(result.analysis?.near_uniform_count)}
                   </p>
                 </div>
               </div>
@@ -403,83 +403,97 @@ export default function Vision() {
           </section>
 
           {/* Kesiapan Eksperimen */}
-          <section className="space-y-3">
-            <h2 className="text-base font-semibold text-fg">
-              Pemeriksaan kesiapan ({result.readiness.selected_task})
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {result.readiness.items.map((item) => (
-                <Card key={item.name} padding="md" className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-fg">
-                      {item.name}
-                    </span>
-                    <StatusBadge kind="info" label={item.status} />
-                  </div>
-                  <p className="text-xs text-fg-2 leading-relaxed">
-                    {item.evidence}
-                  </p>
-                </Card>
-              ))}
-            </div>
-          </section>
-
-          {/* Rekomendasi Pendekatan */}
-          <section className="space-y-3">
-            <h2 className="text-base font-semibold text-fg">
-              Rekomendasi pendekatan model
-            </h2>
-            {result.recommendations.warnings.map((w, i) => (
-              <Card key={i} padding="sm" tone="warning" className="text-xs text-fg-2">
-                {w}
-              </Card>
-            ))}
-
-            <Card padding="lg" tone="accent" className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-fg">
-                  {result.recommendations.primary.name}
-                </h3>
-                <StatusBadge
-                  kind="good"
-                  label={`Kompleksitas: ${result.recommendations.primary.complexity}`}
-                />
-              </div>
-              <p className="text-xs text-fg-2 leading-relaxed">
-                {result.recommendations.primary.reason}
-              </p>
-              <p className="text-xs text-muted">
-                <strong>Kebutuhan komputasi:</strong>{" "}
-                {result.recommendations.primary.computational_requirements}
-              </p>
-            </Card>
-
-            {result.recommendations.alternatives.length > 0 && (
+          {(result.readiness?.items?.length ?? 0) > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-base font-semibold text-fg">
+                Pemeriksaan kesiapan ({result.readiness.selected_task})
+              </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {result.recommendations.alternatives.map((alt) => (
-                  <Card key={alt.name} padding="md" interactive className="space-y-1.5">
+                {result.readiness.items.map((item) => (
+                  <Card key={item.name} padding="md" className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-fg">
-                        {alt.name}
+                        {item.name}
                       </span>
-                      <StatusBadge kind="info" label={alt.complexity} />
+                      <StatusBadge kind="info" label={item.status} />
                     </div>
                     <p className="text-xs text-fg-2 leading-relaxed">
-                      {alt.reason}
+                      {item.evidence}
                     </p>
                   </Card>
                 ))}
               </div>
-            )}
-          </section>
+            </section>
+          )}
+
+          {/* Rekomendasi Pendekatan */}
+          {result.recommendations && (
+            <section className="space-y-3">
+              <h2 className="text-base font-semibold text-fg">
+                Rekomendasi pendekatan model
+              </h2>
+              {(result.recommendations.warnings ?? []).map((w, i) => (
+                <Card key={i} padding="sm" tone="warning" className="text-xs text-fg-2">
+                  {w}
+                </Card>
+              ))}
+
+              {result.recommendations.primary && (
+                <Card padding="lg" className="space-y-2 border-line-strong">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className="px-2 py-0.5 text-[11px] font-semibold bg-inverse text-on-inverse"
+                        style={{ borderRadius: "var(--radius-sm)" }}
+                      >
+                        Rekomendasi utama
+                      </span>
+                      <h3 className="text-sm font-bold text-fg">
+                        {result.recommendations.primary.name}
+                      </h3>
+                    </div>
+                    <StatusBadge
+                      kind="info"
+                      label={`Kompleksitas: ${result.recommendations.primary.complexity}`}
+                    />
+                  </div>
+                  <p className="text-xs text-fg-2 leading-relaxed">
+                    {result.recommendations.primary.reason}
+                  </p>
+                  <p className="text-xs text-muted">
+                    <strong className="text-fg-2">Kebutuhan komputasi:</strong>{" "}
+                    {result.recommendations.primary.computational_requirements}
+                  </p>
+                </Card>
+              )}
+
+              {(result.recommendations.alternatives?.length ?? 0) > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {result.recommendations.alternatives.map((alt) => (
+                    <Card key={alt.name} padding="md" className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-fg">
+                          {alt.name}
+                        </span>
+                        <StatusBadge kind="info" label={alt.complexity} />
+                      </div>
+                      <p className="text-xs text-fg-2 leading-relaxed">
+                        {alt.reason}
+                      </p>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
         </div>
       )}
 
-      {/* Interactive Image Zoom & Inspect Lightbox */}
+      {/* Dialog Zoom & Inspeksi Gambar */}
       <Dialog
         open={activePreview !== null}
         onClose={() => setInspectIdx(null)}
-        title={activePreview?.name ?? "Inspeksi Gambar"}
+        title={activePreview?.name ?? "Inspeksi gambar"}
         description={
           activePreview
             ? `${formatBytes(activePreview.size)} · Gambar ${(inspectIdx ?? 0) + 1} dari ${previews.length}`
@@ -495,7 +509,9 @@ export default function Vision() {
                   variant="secondary"
                   size="sm"
                   icon={<ZoomOut size={13} />}
-                  onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+                  onClick={() =>
+                    setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))
+                  }
                 >
                   Perkecil
                 </Button>
@@ -506,7 +522,9 @@ export default function Vision() {
                   variant="secondary"
                   size="sm"
                   icon={<ZoomIn size={13} />}
-                  onClick={() => setZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
+                  onClick={() =>
+                    setZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))
+                  }
                 >
                   Perbesar
                 </Button>
@@ -528,7 +546,9 @@ export default function Vision() {
                     icon={<ChevronLeft size={14} />}
                     onClick={() =>
                       setInspectIdx((i) =>
-                        i === null ? 0 : (i - 1 + previews.length) % previews.length
+                        i === null
+                          ? 0
+                          : (i - 1 + previews.length) % previews.length
                       )
                     }
                     aria-label="Gambar sebelumnya"
@@ -549,7 +569,7 @@ export default function Vision() {
             </div>
 
             <div
-              className="border border-line bg-subtle/70 h-[55vh] overflow-auto flex items-center justify-center p-4"
+              className="border border-line bg-subtle h-[55vh] overflow-auto flex items-center justify-center p-4"
               style={{ borderRadius: "var(--radius-sm)" }}
             >
               <img
@@ -560,7 +580,7 @@ export default function Vision() {
                   transformOrigin: "center center",
                   transition: "transform 160ms ease-out",
                 }}
-                className="max-h-full max-w-full object-contain rounded"
+                className="max-h-full max-w-full object-contain"
               />
             </div>
           </div>

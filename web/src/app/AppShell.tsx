@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Header, { type ApiStatus } from "./Header";
 import { ToastContainer } from "../components/ui/Toast";
 import CommandPalette from "../components/ui/CommandPalette";
 import { checkHealth } from "../lib/api/client";
-import { RefreshCw, WifiOff } from "lucide-react";
+import { RefreshCw, AlertCircle } from "lucide-react";
 
-/** Shell utama — sidebar + header + command palette + status koneksi + konten halaman */
+/** Shell utama sesuai design.md §6.1–§6.2 & §11.1 */
 export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [apiStatus, setApiStatus] = useState<ApiStatus>("checking");
-  const location = useLocation();
 
   const probe = useCallback(() => {
     setApiStatus("checking");
@@ -24,10 +23,23 @@ export default function AppShell() {
     probe();
   }, [probe]);
 
+  // Retry otomatis lembut sekali setelah 10 detik bila server baru bangun (design.md §11.1)
+  useEffect(() => {
+    if (apiStatus !== "down") return;
+    const t = setTimeout(() => {
+      checkHealth()
+        .then(() => setApiStatus("ok"))
+        .catch(() => {
+          // Tetap tampilkan banner sampai user klik Periksa ulang
+        });
+    }, 10_000);
+    return () => clearTimeout(t);
+  }, [apiStatus]);
+
   return (
     <div className="flex min-h-screen bg-bg text-fg">
       <a href="#main-content" className="skip-link">
-        Langsung ke konten
+        Lewati ke konten
       </a>
 
       <Sidebar
@@ -43,20 +55,20 @@ export default function AppShell() {
         />
 
         {apiStatus === "down" && (
-          <div className="border-b border-warning-border bg-warning-bg/70 px-5 sm:px-8 lg:px-10 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-fg print:hidden animate-fade-in">
-            <span className="inline-flex items-center gap-2 text-fg-2">
-              <WifiOff size={14} className="text-warning shrink-0" />
+          <div className="border-b border-line bg-subtle px-4 sm:px-6 lg:px-10 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-fg-2 print:hidden">
+            <span className="inline-flex items-center gap-2">
+              <AlertCircle size={14} strokeWidth={1.5} className="text-muted shrink-0" aria-hidden />
               <span>
-                Backend API belum merespons di port 8000. Pastikan server FastAPI berjalan untuk fitur analisis server, ML, pustaka, vision, dan ekspor node. Mode pratinjau & Editor Python lokal tetap tersedia.
+                Server sedang bangun (paket gratis Render bisa butuh ±30 detik) atau backend FastAPI belum aktif di port 8000. Editor Analisis lokal dan mode pratinjau tetap bisa dipakai.
               </span>
             </span>
             <button
               type="button"
               onClick={probe}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-warning-border bg-surface text-fg hover:border-line-strong transition-colors cursor-pointer active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-line bg-surface text-fg hover:border-line-strong transition-colors duration-[120ms] ease-out cursor-pointer"
               style={{ borderRadius: "var(--radius-sm)" }}
             >
-              <RefreshCw size={12} />
+              <RefreshCw size={12} strokeWidth={1.5} />
               Periksa ulang
             </button>
           </div>
@@ -64,12 +76,10 @@ export default function AppShell() {
 
         <main
           id="main-content"
-          className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-7 lg:px-10 py-6 sm:py-8 print:max-w-none print:px-0 print:py-0"
+          className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8 print:max-w-none print:px-0 print:py-0"
           tabIndex={-1}
         >
-          <div key={location.pathname} className="animate-page-enter">
-            <Outlet />
-          </div>
+          <Outlet />
         </main>
       </div>
 

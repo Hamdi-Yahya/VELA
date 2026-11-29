@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { ArrowDownRight, ArrowUpRight, Info } from "lucide-react";
+import { Info } from "lucide-react";
 
 export interface MetricDelta {
   label: string;
@@ -10,15 +10,14 @@ export interface MetricDelta {
 
 interface MetricProps {
   value: string | number;
-  label: string;
+  label: ReactNode;
   sub?: string;
   tooltip?: string;
   delta?: MetricDelta;
   icon?: ReactNode;
-  accent?: boolean;
 }
 
-/** Tampilan metrik studio — angka tabular, delta opsional, dan tooltip penjelasan interaktif */
+/** Tampilan metrik monokrom sesuai design.md §4.2 (28/32 font-semibold tabular-nums) */
 export default function Metric({
   value,
   label,
@@ -26,16 +25,15 @@ export default function Metric({
   tooltip,
   delta,
   icon,
-  accent = false,
 }: MetricProps) {
   return (
-    <div className="flex flex-col gap-1.5 min-w-0">
+    <div className="flex flex-col gap-1 min-w-0">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           {icon && <span className="text-muted shrink-0">{icon}</span>}
-          <p className="text-[11px] font-semibold text-muted uppercase tracking-wider truncate">
+          <span className="text-xs font-medium text-muted uppercase tracking-[0.04em] truncate">
             {label}
-          </p>
+          </span>
         </div>
         {tooltip && (
           <Tooltip.Provider delayDuration={180}>
@@ -43,24 +41,23 @@ export default function Metric({
               <Tooltip.Trigger asChild>
                 <button
                   type="button"
-                  className="text-muted/70 hover:text-accent transition-colors shrink-0 cursor-help"
-                  aria-label={`Penjelasan ${label}`}
+                  className="text-muted hover:text-fg transition-colors duration-[120ms] ease-out shrink-0 cursor-help"
+                  aria-label="Penjelasan metrik"
                 >
-                  <Info size={13} />
+                  <Info size={13} strokeWidth={1.5} />
                 </button>
               </Tooltip.Trigger>
               <Tooltip.Portal>
                 <Tooltip.Content
                   side="top"
                   sideOffset={6}
-                  className="z-50 max-w-[230px] bg-surface-elevated border border-line px-3 py-2 text-xs text-fg-2 leading-relaxed animate-popover-in"
+                  className="z-50 max-w-[230px] bg-surface border border-line px-3 py-2 text-xs text-fg-2 leading-relaxed dora-panel-enter"
                   style={{
                     borderRadius: "var(--radius-sm)",
-                    boxShadow: "var(--shadow-md)",
+                    boxShadow: "var(--popover-shadow)",
                   }}
                 >
                   {tooltip}
-                  <Tooltip.Arrow className="fill-line" />
                 </Tooltip.Content>
               </Tooltip.Portal>
             </Tooltip.Root>
@@ -69,38 +66,21 @@ export default function Metric({
       </div>
 
       <div className="flex items-baseline flex-wrap gap-2">
-        <p
-          className={[
-            "text-2xl sm:text-[26px] leading-tight font-bold tabular-nums tracking-tight",
-            accent ? "text-accent" : "text-fg",
-          ].join(" ")}
-        >
+        <p className="text-[26px] sm:text-[28px] leading-8 font-semibold tabular-nums text-fg tracking-tight">
           {value}
         </p>
 
         {delta && (
           <span
-            className={[
-              "inline-flex items-center gap-0.5 text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded-full border",
-              delta.neutral
-                ? "bg-subtle text-muted border-line"
-                : delta.positive
-                  ? "bg-good-bg text-good border-good-border"
-                  : "bg-critical-bg text-critical border-critical-border",
-            ].join(" ")}
+            className="inline-flex items-center text-[11px] font-medium tabular-nums px-1.5 py-0.5 bg-subtle border border-line text-fg-2"
+            style={{ borderRadius: "var(--radius-sm)" }}
           >
-            {!delta.neutral &&
-              (delta.positive ? (
-                <ArrowUpRight size={11} />
-              ) : (
-                <ArrowDownRight size={11} />
-              ))}
             {delta.label}
           </span>
         )}
       </div>
 
-      {sub && <p className="text-xs text-muted leading-snug truncate">{sub}</p>}
+      {sub && <p className="text-[13px] text-muted leading-snug truncate">{sub}</p>}
     </div>
   );
 }
