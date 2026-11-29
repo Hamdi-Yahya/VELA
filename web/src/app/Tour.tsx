@@ -41,7 +41,7 @@ const TOUR_STEPS: TourStep[] = [
     compass: "empiris",
     overline: "Langkah 4 dari 4 · Pintasan Cepat",
     title: "Command Palette (Ctrl + K)",
-    body: "Tekan Ctrl+K dari halaman mana pun untuk melompat antar modul, menjalankan pembersihan cepat, mengganti tema, atau memuat data contoh dalam hitungan detik.",
+    body: "Tekan Ctrl+K dari halaman mana pun untuk melompat antar modul, menjalankan pembersihan cepat, mengganti tema, atau memuat data contoh secara instan.",
   },
 ];
 
@@ -52,7 +52,7 @@ interface SpotlightRect {
   height: number;
 }
 
-/** Tur Interaktif 4 Langkah VELA — Spotlight nyata dengan fallback kartu tengah di layar kecil */
+/** Tur Interaktif 4 Langkah VELA — Spotlight presisi dengan transisi halus */
 export default function Tour() {
   const open = useUiStore((s) => s.tourOpen);
   const closeTour = useUiStore((s) => s.closeTour);
@@ -122,8 +122,7 @@ export default function Tour() {
 
   if (!open) return null;
 
-  // Hitung posisi kartu popover agar tidak keluar layar
-  const cardWidth = 360;
+  const cardWidth = 368;
   let popoverStyle: React.CSSProperties = {
     top: "50%",
     left: "50%",
@@ -135,7 +134,6 @@ export default function Tour() {
     const spaceRight = window.innerWidth - (rect.left + rect.width);
 
     if (rect.width < 300 && spaceRight > cardWidth + 32) {
-      // Elemen vertikal seperti Sidebar: taruh di sebelah kanan
       popoverStyle = {
         top: Math.max(16, Math.min(rect.top + 24, window.innerHeight - 260)),
         left: rect.left + rect.width + 16,
@@ -166,67 +164,71 @@ export default function Tour() {
       aria-modal="true"
       aria-label="Tur pengenalan VELA"
     >
-      {/* Latar redup */}
       <div
-        className="fixed inset-0 bg-slate-950/55 transition-opacity"
+        className="fixed inset-0 bg-inverse/50 backdrop-blur-[1.5px] vela-dialog-overlay"
         onClick={closeTour}
         aria-hidden
       />
 
-      {/* Kotak Sorot Elemen (Spotlight Ring) */}
       {rect && (
         <div
           aria-hidden
-          className="fixed pointer-events-none border-2 border-empiris-vivid transition-all duration-200"
+          className="fixed pointer-events-none border-2 border-empiris-vivid transition-[top,left,width,height] duration-[200ms] ease-out"
           style={{
             top: rect.top - 4,
             left: rect.left - 4,
             width: rect.width + 8,
             height: rect.height + 8,
             borderRadius: "var(--radius-md)",
-            boxShadow: "0 0 0 4px rgba(34, 184, 255, 0.2)",
+            boxShadow: "0 0 0 4px rgba(14, 165, 233, 0.22)",
           }}
         />
       )}
 
-      {/* Kartu Penjelasan Langkah */}
       <div
-        className="fixed w-[calc(100vw-2rem)] max-w-[360px] bg-surface border border-line p-5 space-y-4 vela-panel-enter"
+        className="fixed w-[calc(100vw-2rem)] max-w-[368px] overflow-hidden bg-surface border border-line p-5 space-y-4 vela-panel-enter"
         style={{
           ...popoverStyle,
           borderRadius: "var(--radius-lg)",
           boxShadow: "var(--popover-shadow)",
         }}
       >
+        <span
+          aria-hidden
+          className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] ${
+            step.compass === "literatur" ? "bg-literatur-vivid" : "bg-empiris-vivid"
+          }`}
+        />
+
         <div className="flex items-start justify-between gap-2">
           <span
             className={[
-              "inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider",
+              "inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em]",
               step.compass === "literatur" ? "text-literatur" : "text-empiris",
             ].join(" ")}
           >
-            <Compass size={13} strokeWidth={1.75} />
+            <Compass size={13} strokeWidth={1.8} />
             {step.overline}
           </span>
           <button
             type="button"
             onClick={closeTour}
-            className="text-muted hover:text-fg p-0.5 cursor-pointer"
+            className="vela-pressable text-muted hover:text-fg hover:bg-subtle p-1 cursor-pointer"
+            style={{ borderRadius: "var(--radius-xs)" }}
             aria-label="Tutup tur"
           >
-            <X size={15} />
+            <X size={15} strokeWidth={1.6} />
           </button>
         </div>
 
         <div className="space-y-1.5">
-          <h2 className="text-base font-bold text-fg font-display">
+          <h2 className="vela-heading text-base font-bold text-fg">
             {step.title}
           </h2>
-          <p className="text-xs text-fg-2 leading-relaxed">{step.body}</p>
+          <p className="text-[12.5px] text-fg-2 leading-relaxed">{step.body}</p>
         </div>
 
-        {/* Indikator titik langkah */}
-        <div className="flex items-center justify-between gap-3 pt-2 border-t border-line">
+        <div className="flex items-center justify-between gap-3 pt-3 border-t border-line-subtle">
           <div className="flex items-center gap-1.5">
             {TOUR_STEPS.map((_, idx) => (
               <button
@@ -235,7 +237,7 @@ export default function Tour() {
                 onClick={() => setStepIdx(idx)}
                 aria-label={`Ke langkah ${idx + 1}`}
                 className={[
-                  "h-1.5 rounded-full transition-all cursor-pointer",
+                  "h-1.5 rounded-full transition-[width,background-color] duration-150 cursor-pointer",
                   idx === stepIdx
                     ? "w-5 bg-empiris-vivid"
                     : "w-1.5 bg-line hover:bg-muted",

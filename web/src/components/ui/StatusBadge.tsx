@@ -17,18 +17,18 @@ export type StatusKind =
   | "literatur";
 
 const ICONS: Record<StatusKind, ReactNode> = {
-  critical: <AlertCircle size={13} strokeWidth={1.75} aria-hidden />,
-  warning: <AlertTriangle size={13} strokeWidth={1.75} aria-hidden />,
-  good: <CheckCircle2 size={13} strokeWidth={1.75} aria-hidden />,
-  info: <Info size={13} strokeWidth={1.75} aria-hidden />,
-  empiris: <Compass size={13} strokeWidth={1.75} aria-hidden />,
-  literatur: <BookOpen size={13} strokeWidth={1.75} aria-hidden />,
+  critical: <AlertCircle size={12} strokeWidth={1.85} aria-hidden />,
+  warning: <AlertTriangle size={12} strokeWidth={1.85} aria-hidden />,
+  good: <CheckCircle2 size={12} strokeWidth={1.85} aria-hidden />,
+  info: <Info size={12} strokeWidth={1.85} aria-hidden />,
+  empiris: <Compass size={12} strokeWidth={1.85} aria-hidden />,
+  literatur: <BookOpen size={12} strokeWidth={1.85} aria-hidden />,
 };
 
 const STYLES: Record<StatusKind, string> = {
-  critical: "bg-critical-bg text-critical border border-critical/20",
-  warning: "bg-warning-bg text-warning border border-warning/20",
-  good: "bg-good-bg text-good border border-good/20",
+  critical: "bg-critical-bg text-critical border border-critical/25",
+  warning: "bg-warning-bg text-warning border border-warning/25",
+  good: "bg-good-bg text-good border border-good/25",
   info: "bg-subtle text-fg-2 border border-line",
   empiris: "bg-empiris-bg text-empiris border border-empiris-border",
   literatur: "bg-literatur-bg text-literatur border border-literatur-border",
@@ -40,7 +40,7 @@ interface StatusBadgeProps {
   className?: string;
 }
 
-/** Badge status VELA — selalu ikon + teks dengan kontras terjaga */
+/** Badge status VELA — ikon + teks presisi dengan kontras terkalibrasi */
 export default function StatusBadge({
   kind,
   label,
@@ -49,14 +49,14 @@ export default function StatusBadge({
   return (
     <span
       className={[
-        "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 whitespace-nowrap",
+        "inline-flex items-center gap-1.5 text-[11.5px] font-semibold px-2.5 py-[3px] whitespace-nowrap leading-none",
         STYLES[kind],
         className,
       ].join(" ")}
       style={{ borderRadius: 999 }}
     >
       {ICONS[kind]}
-      {label}
+      <span>{label}</span>
     </span>
   );
 }

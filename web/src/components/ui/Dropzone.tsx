@@ -41,7 +41,9 @@ const DELIMITER_LABELS: Record<"," | ";" | "\t" | "|", string> = {
   "|": "Pipa (|)",
 };
 
-/** Dropzone Pintar VELA — mendukung CSV, TSV, Excel (.xlsx/.xls), & JSON/JSONL dengan pratinjau langsung */
+const FORMAT_CHIPS = ["CSV", "XLSX / XLS", "TSV", "JSON / JSONL"];
+
+/** Dropzone Pintar VELA — concentric frame, drag lift, format badges, & pratinjau langsung */
 export default function Dropzone({
   onFile,
   accept = SUPPORTED_TABULAR_ACCEPT,
@@ -130,7 +132,6 @@ export default function Dropzone({
         setError("File yang dipilih kosong. Pilih file yang berisi data tabel.");
         return;
       }
-      // Untuk Excel/JSON ukuran mentah kita izinkan hingga 15 MB selama hasil konversi CSV <= maxSizeMB
       const rawCapMB = ext === "csv" ? maxSizeMB : Math.max(maxSizeMB, 15);
       if (file.size > rawCapMB * 1024 * 1024) {
         setError(
@@ -209,12 +210,16 @@ export default function Dropzone({
     <div className="flex flex-col gap-3" data-tour="dropzone">
       {pendingFile ? (
         <div
-          className="border border-empiris-border bg-surface p-5 flex flex-col gap-4 vela-panel-enter"
+          className="relative overflow-hidden border border-empiris-border bg-surface p-5 flex flex-col gap-4 vela-panel-enter"
           style={{
             borderRadius: "var(--radius-md)",
             boxShadow: "var(--card-shadow)",
           }}
         >
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-empiris-vivid"
+          />
           {/* Header File & Badge Format */}
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -222,7 +227,7 @@ export default function Dropzone({
                 className="w-10 h-10 flex items-center justify-center bg-empiris-bg border border-empiris-border text-empiris shrink-0"
                 style={{ borderRadius: "var(--radius-sm)" }}
               >
-                <FileSpreadsheet size={18} strokeWidth={1.6} />
+                <FileSpreadsheet size={18} strokeWidth={1.7} />
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -260,28 +265,29 @@ export default function Dropzone({
                 setError(null);
               }}
               disabled={disabled || converting}
-              className="text-muted hover:text-fg p-1 cursor-pointer"
+              className="vela-pressable text-muted hover:text-fg hover:bg-subtle p-1.5 cursor-pointer"
+              style={{ borderRadius: "var(--radius-xs)" }}
               aria-label="Batalkan pilihan file"
             >
-              <X size={16} strokeWidth={1.5} />
+              <X size={16} strokeWidth={1.6} />
             </button>
           </div>
 
           {/* Kontrol Sheet Excel atau Delimiter/Encoding CSV */}
           {preview && (
             <div
-              className="p-3 bg-subtle/60 border border-line space-y-3"
+              className="p-3.5 bg-subtle/70 border border-line space-y-3"
               style={{ borderRadius: "var(--radius-sm)" }}
             >
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
                 <SlidersHorizontal size={12} className="text-empiris" />
-                Pengaturan Pembacaan Tabel
+                Pengaturan pembacaan tabel
               </div>
 
               {preview.sourceFormat === "excel" && preview.sheets.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Select
-                    label="Pilih Sheet Excel"
+                    label="Pilih sheet Excel"
                     value={selectedSheet || preview.selectedSheet}
                     onChange={(e) => setSelectedSheet(e.target.value)}
                     options={preview.sheets.map((s) => ({
@@ -316,7 +322,7 @@ export default function Dropzone({
                     ]}
                   />
                   <Select
-                    label="Karakter Encoding"
+                    label="Karakter encoding"
                     value={encoding}
                     onChange={(e) =>
                       setEncoding(e.target.value as EncodingOption)
@@ -349,14 +355,16 @@ export default function Dropzone({
           ) : (
             preview &&
             preview.columns.length > 0 && (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs text-muted">
                   <span className="inline-flex items-center gap-1.5 font-medium text-fg-2">
                     <Table2 size={13} className="text-empiris" />
                     Pratinjau {Math.min(6, preview.previewRows.length)} baris pertama
                   </span>
                   {preview.columns.length > 8 && (
-                    <span>Menampilkan 8 dari {preview.columns.length} kolom</span>
+                    <span className="tabular-nums">
+                      Menampilkan 8 dari {preview.columns.length} kolom
+                    </span>
                   )}
                 </div>
                 <div
@@ -369,7 +377,7 @@ export default function Dropzone({
                         {preview.columns.slice(0, 8).map((col) => (
                           <th
                             key={col}
-                            className="px-2.5 py-1.5 font-mono font-semibold text-fg whitespace-nowrap"
+                            className="px-3 py-2 font-mono font-semibold text-fg whitespace-nowrap"
                           >
                             {col}
                           </th>
@@ -382,7 +390,7 @@ export default function Dropzone({
                           {preview.columns.slice(0, 8).map((col) => (
                             <td
                               key={col}
-                              className="px-2.5 py-1.5 text-fg-2 whitespace-nowrap max-w-[180px] truncate"
+                              className="px-3 py-1.5 text-fg-2 whitespace-nowrap max-w-[180px] truncate"
                             >
                               {r[col] === "" ? (
                                 <span className="text-muted">—</span>
@@ -406,13 +414,13 @@ export default function Dropzone({
               variant="primary"
               size="md"
               loading={converting}
-              icon={<ArrowRight size={14} strokeWidth={1.6} />}
+              icon={<ArrowRight size={14} strokeWidth={1.7} />}
               onClick={() => void confirmUpload()}
               disabled={disabled || inspecting || !preview}
             >
               {preview?.needsConversion
-                ? "Konversi & Analisis Sekarang"
-                : "Analisis Sekarang"}
+                ? "Konversi & analisis sekarang"
+                : "Analisis sekarang"}
             </Button>
             <Button
               type="button"
@@ -427,72 +435,97 @@ export default function Dropzone({
         </div>
       ) : (
         <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            if (!disabled) setDragging(true);
-          }}
-          onDragLeave={(e) => {
-            if (e.currentTarget === e.target) setDragging(false);
-          }}
-          onDrop={onDrop}
-          className={[
-            "border border-dashed flex flex-col items-center justify-center gap-4 py-10 px-6 text-center transition-all duration-[140ms] ease-out",
-            dragging
-              ? "border-empiris-vivid bg-empiris-bg/50"
-              : "border-line hover:border-empiris/60 bg-surface",
-            disabled ? "opacity-50 pointer-events-none" : "",
-          ].join(" ")}
+          className="bg-surface border border-line p-2"
           style={{
-            borderRadius: "var(--radius-md)",
+            borderRadius: "var(--radius-lg)",
             boxShadow: "var(--card-shadow)",
           }}
         >
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => inputRef.current?.click()}
-            className="flex flex-col items-center gap-2.5 cursor-pointer"
-            aria-label="Pilih file dataset"
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (!disabled) setDragging(true);
+            }}
+            onDragLeave={(e) => {
+              if (e.currentTarget === e.target) setDragging(false);
+            }}
+            onDrop={onDrop}
+            className={[
+              "border border-dashed flex flex-col items-center justify-center gap-4 py-10 px-6 text-center transition-[background-color,border-color,transform] duration-[160ms] ease-out",
+              dragging
+                ? "border-empiris-vivid bg-empiris-bg/75"
+                : "border-line hover:border-empiris/60 bg-bg/45",
+              disabled ? "opacity-50 pointer-events-none" : "",
+            ].join(" ")}
+            style={{ borderRadius: "calc(var(--radius-lg) - 6px)" }}
           >
-            <div
-              className="w-11 h-11 flex items-center justify-center bg-empiris-bg border border-empiris-border text-empiris"
-              style={{ borderRadius: "var(--radius-md)" }}
-            >
-              <Upload size={20} strokeWidth={1.6} aria-hidden />
-            </div>
-            <div className="space-y-1">
-              <p className="text-[15px] font-semibold text-fg">
-                {dragging ? "Lepaskan file dataset di sini" : headline}
-              </p>
-              <p className="text-[13px] text-muted max-w-lg">
-                {hint ??
-                  `Mendukung CSV, TSV, Excel (.xlsx/.xls), & JSON · maks. ${maxSizeMB} MB · pilih sheet & delimiter otomatis`}
-              </p>
-            </div>
-          </button>
-
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            <Button
+            <button
               type="button"
-              variant="primary"
-              size="sm"
-              onClick={() => inputRef.current?.click()}
               disabled={disabled}
+              onClick={() => inputRef.current?.click()}
+              className="flex flex-col items-center gap-3 cursor-pointer group"
+              aria-label="Pilih file dataset"
             >
-              Pilih file dataset
-            </Button>
-            {onLoadSample && (
+              <div
+                className={[
+                  "w-12 h-12 flex items-center justify-center border transition-transform duration-[180ms] ease-out",
+                  dragging
+                    ? "bg-empiris-vivid text-white border-empiris-vivid -translate-y-1"
+                    : "bg-surface text-empiris border-empiris-border [@media(hover:hover)]:group-hover:-translate-y-0.5",
+                ].join(" ")}
+                style={{
+                  borderRadius: "var(--radius-md)",
+                  boxShadow: "var(--card-shadow)",
+                }}
+              >
+                <Upload size={20} strokeWidth={1.7} aria-hidden />
+              </div>
+              <div className="space-y-1.5">
+                <p className="vela-heading text-[16px] font-semibold text-fg">
+                  {dragging ? "Lepaskan file dataset di sini" : headline}
+                </p>
+                <p className="text-[13px] text-muted max-w-lg">
+                  {hint ??
+                    `Batas maks. ${maxSizeMB} MB · deteksi sheet Excel & pemisah kolom otomatis`}
+                </p>
+              </div>
+            </button>
+
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {FORMAT_CHIPS.map((fmt) => (
+                <span
+                  key={fmt}
+                  className="px-2 py-0.5 text-[10.5px] font-mono font-medium bg-surface border border-line text-muted"
+                  style={{ borderRadius: 6 }}
+                >
+                  {fmt}
+                </span>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <Button
                 type="button"
-                variant="secondary"
+                variant="primary"
                 size="sm"
-                icon={<FileSpreadsheet size={13} strokeWidth={1.5} />}
-                onClick={onLoadSample}
+                onClick={() => inputRef.current?.click()}
                 disabled={disabled}
               >
-                {sampleLabel}
+                Pilih file dataset
               </Button>
-            )}
+              {onLoadSample && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  icon={<FileSpreadsheet size={13} strokeWidth={1.6} />}
+                  onClick={onLoadSample}
+                  disabled={disabled}
+                >
+                  {sampleLabel}
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -512,13 +545,17 @@ export default function Dropzone({
 
       {error && (
         <div
-          className="flex items-start gap-2 text-[13px] text-fg bg-critical-bg border border-critical/25 border-l-[3px] border-l-critical px-3.5 py-2.5"
+          className="relative overflow-hidden flex items-start gap-2.5 text-[13px] text-fg bg-critical-bg border border-critical/30 px-3.5 py-2.5 vela-panel-enter"
           style={{ borderRadius: "var(--radius-sm)" }}
           role="alert"
         >
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-critical"
+          />
           <AlertCircle
             size={15}
-            strokeWidth={1.6}
+            strokeWidth={1.7}
             className="text-critical shrink-0 mt-0.5"
             aria-hidden
           />

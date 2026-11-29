@@ -11,7 +11,7 @@ interface PageHeaderProps {
   actions?: ReactNode;
 }
 
-/** Header halaman VELA dengan penanda kompas riset (Empiris Cyan / Literatur Coral) */
+/** Header halaman VELA — tipografi display dengan negative tracking presisi & penanda kompas */
 export default function PageHeader({
   overline,
   compass,
@@ -42,16 +42,16 @@ export default function PageHeader({
       ? "text-empiris bg-empiris-bg border-empiris-border"
       : autoCompass === "literatur"
         ? "text-literatur bg-literatur-bg border-literatur-border"
-        : "text-muted bg-subtle border-line";
+        : "text-fg-2 bg-surface border-line";
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-5 mb-7 border-b border-line">
-      <div className="flex flex-col gap-2 min-w-0">
+    <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 mb-7 border-b border-line">
+      <div className="flex flex-col gap-2.5 min-w-0">
         {overline && (
           <div>
             <span
               className={[
-                "inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.05em] border",
+                "inline-flex items-center gap-1.5 px-2.5 py-[3px] text-[11px] font-semibold uppercase tracking-[0.06em] border",
                 pillStyle,
               ].join(" ")}
               style={{ borderRadius: 999 }}
@@ -61,11 +61,11 @@ export default function PageHeader({
             </span>
           </div>
         )}
-        <h1 className="text-[25px] sm:text-[30px] leading-[1.22] font-bold font-display text-fg tracking-tight break-words">
+        <h1 className="vela-display text-[26px] sm:text-[32px] leading-[1.16] font-bold text-fg break-words">
           {title}
         </h1>
         {lead && (
-          <p className="text-[14.5px] leading-relaxed text-fg-2 max-w-2xl">
+          <p className="text-[14.5px] leading-[1.6] text-fg-2 max-w-[66ch]">
             {lead}
           </p>
         )}
@@ -80,6 +80,6 @@ export default function PageHeader({
           {actions}
         </div>
       )}
-    </div>
+    </header>
   );
 }

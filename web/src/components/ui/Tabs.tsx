@@ -16,8 +16,8 @@ interface TabsProps {
 }
 
 /**
- * Tab navigasi VELA dengan garis indikator aktif Dual-Compass dan dukungan badge jumlah.
- * Di bawah 768px (<md) berubah menjadi <select>.
+ * Tab navigasi VELA dengan garis indikator aktif hardware-accelerated (transform translate3d)
+ * dan dukungan badge jumlah. Di bawah 768px (<md) berubah menjadi <select>.
  */
 export default function Tabs({
   items,
@@ -56,6 +56,13 @@ export default function Tabs({
         ? "bg-empiris-vivid"
         : "bg-line-strong";
 
+  const activeBadgeTone =
+    compass === "literatur"
+      ? "group-data-[state=active]:bg-literatur-bg group-data-[state=active]:text-literatur group-data-[state=active]:border-literatur-border"
+      : compass === "empiris"
+        ? "group-data-[state=active]:bg-empiris-bg group-data-[state=active]:text-empiris group-data-[state=active]:border-empiris-border"
+        : "group-data-[state=active]:bg-subtle group-data-[state=active]:text-fg";
+
   return (
     <RadixTabs.Root value={value} onValueChange={onValueChange}>
       {/* Mobile & tablet kecil (<768px): select */}
@@ -63,7 +70,7 @@ export default function Tabs({
         <select
           value={value}
           onChange={(e) => onValueChange(e.target.value)}
-          className="w-full border border-line bg-surface text-fg text-sm px-3 py-2.5 focus:outline-none focus:border-empiris"
+          className="w-full border border-line bg-surface text-fg text-sm px-3 py-2.5 focus:outline-none focus:border-empiris-vivid focus:shadow-[var(--focus-ring)] transition-[border-color,box-shadow] duration-[130ms]"
           style={{ borderRadius: "var(--radius-sm)" }}
           aria-label="Pilih tab"
         >
@@ -87,7 +94,7 @@ export default function Tabs({
             key={t.value}
             value={t.value}
             className={[
-              "relative inline-flex items-center gap-1.5 px-3.5 py-2.5 text-[13px] font-medium transition-colors duration-[120ms] ease-out cursor-pointer whitespace-nowrap shrink-0",
+              "group relative inline-flex items-center gap-1.5 px-3.5 py-2.5 text-[13px] font-medium transition-colors duration-[120ms] ease-out cursor-pointer whitespace-nowrap shrink-0",
               "text-muted hover:text-fg",
               "data-[state=active]:text-fg data-[state=active]:font-semibold",
             ].join(" ")}
@@ -95,7 +102,7 @@ export default function Tabs({
             <span>{t.label}</span>
             {t.badge !== undefined && (
               <span
-                className="text-[11px] tabular-nums px-1.5 py-0.5 bg-subtle border border-line text-fg-2 leading-none"
+                className={`text-[10.5px] font-semibold tabular-nums px-1.5 py-[2px] bg-subtle border border-line text-muted leading-none transition-colors duration-[120ms] ${activeBadgeTone}`}
                 style={{ borderRadius: 999 }}
               >
                 {t.badge}
@@ -107,11 +114,10 @@ export default function Tabs({
         {indicator && (
           <span
             aria-hidden
-            className={`pointer-events-none absolute h-[2px] rounded-full transition-all duration-[180ms] ease-out ${indicatorColor}`}
+            className={`pointer-events-none absolute top-0 left-0 h-[2px] rounded-full transition-[transform,width] duration-[200ms] ease-out ${indicatorColor}`}
             style={{
-              left: indicator.left,
+              transform: `translate3d(${indicator.left}px, ${indicator.top}px, 0)`,
               width: indicator.width,
-              top: indicator.top,
             }}
           />
         )}

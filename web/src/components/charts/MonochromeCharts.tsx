@@ -22,6 +22,25 @@ import { downloadChartAsPng, downloadChartAsSvg } from "../../lib/exportChart";
 import { formatInt, formatNumber, formatPercent } from "../../lib/format";
 import type { BoxStats } from "../../lib/api/analysis";
 
+type ChartTone = "empiris" | "literatur" | "neutral";
+
+function resolveSeriesColor(tone: ChartTone = "empiris"): string {
+  if (tone === "literatur") return "var(--literatur-vivid)";
+  if (tone === "neutral") return "var(--fg)";
+  return "var(--empiris-vivid)";
+}
+
+const TOOLTIP_STYLE: React.CSSProperties = {
+  background: "var(--surface)",
+  border: "1px solid var(--line)",
+  borderRadius: "10px",
+  boxShadow: "var(--popover-shadow)",
+  fontSize: "12px",
+  color: "var(--fg)",
+  fontVariantNumeric: "tabular-nums",
+  padding: "8px 12px",
+};
+
 interface BarPoint {
   label: string;
   value: number;
@@ -34,9 +53,9 @@ interface MonochromeBarChartProps {
   horizontal?: boolean;
   exportName?: string;
   exportTitle?: string;
-  /** Garis ambang putus-putus (mis. [5, 20] untuk tab Nilai kosong — design.md §8.4) */
   thresholds?: number[];
   interactiveControls?: boolean;
+  tone?: ChartTone;
   onBarClick?: (point: BarPoint) => void;
 }
 
@@ -70,11 +89,11 @@ function ChartExportButtons({
         type="button"
         disabled={disabled || busy}
         onClick={() => void handlePng()}
-        className="inline-flex items-center gap-1 px-2 py-1 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-strong transition-colors duration-[120ms] ease-out disabled:opacity-40 cursor-pointer"
-        style={{ borderRadius: "var(--radius-sm)" }}
+        className="vela-pressable inline-flex items-center gap-1 px-2.5 py-1 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/30 disabled:opacity-40 cursor-pointer"
+        style={{ borderRadius: "var(--radius-xs)" }}
         title="Unduh grafik sebagai PNG"
       >
-        <ImageIcon size={12} strokeWidth={1.5} />
+        <ImageIcon size={12} strokeWidth={1.6} />
         <span>{busy ? "Menyiapkan…" : "PNG"}</span>
       </button>
       {allowSvg && (
@@ -82,11 +101,11 @@ function ChartExportButtons({
           type="button"
           disabled={disabled}
           onClick={() => downloadChartAsSvg(chartRef.current, filename)}
-          className="inline-flex items-center gap-1 px-2 py-1 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-strong transition-colors duration-[120ms] ease-out disabled:opacity-40 cursor-pointer"
-          style={{ borderRadius: "var(--radius-sm)" }}
+          className="vela-pressable inline-flex items-center gap-1 px-2.5 py-1 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/30 disabled:opacity-40 cursor-pointer"
+          style={{ borderRadius: "var(--radius-xs)" }}
           title="Unduh grafik vektor sebagai SVG"
         >
-          <Download size={12} strokeWidth={1.5} />
+          <Download size={12} strokeWidth={1.6} />
           <span>SVG</span>
         </button>
       )}
@@ -95,11 +114,8 @@ function ChartExportButtons({
 }
 
 /**
- * Grafik batang monokrom sesuai design.md §10:
- * - Seri tunggal memakai --fg (hitam/putih), tanpa warna lain
- * - Grid horizontal saja (--line), tanpa garis sumbu tebal
- * - Label nilai langsung jika <= 12 batang
- * - Toggle "Lihat sebagai tabel", filter Top-N, toggle %, dan klik batang untuk ringkasan awam
+ * Grafik batang presisi VELA dengan palet Dual-Compass, garis ambang,
+ * label langsung <= 12 batang, tooltip mengambang, dan toggle "Lihat sebagai tabel".
  */
 export function MonochromeBarChart({
   data,
@@ -110,6 +126,7 @@ export function MonochromeBarChart({
   exportTitle,
   thresholds,
   interactiveControls = true,
+  tone = "empiris",
   onBarClick,
 }: MonochromeBarChartProps) {
   const [asTable, setAsTable] = useState(false);
@@ -118,11 +135,15 @@ export function MonochromeBarChart({
   const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
   const chartRef = useRef<HTMLDivElement>(null);
 
+  const seriesColor = resolveSeriesColor(tone);
+
   const safeData = useMemo(
     () =>
-      (Array.isArray(data) ? data : []).filter(
-        (d) => d && typeof d.label === "string" && Number.isFinite(Number(d.value))
-      ).map((d) => ({ label: d.label, value: Number(d.value) })),
+      (Array.isArray(data) ? data : [])
+        .filter(
+          (d) => d && typeof d.label === "string" && Number.isFinite(Number(d.value))
+        )
+        .map((d) => ({ label: d.label, value: Number(d.value) })),
     [data]
   );
 
@@ -172,10 +193,15 @@ export function MonochromeBarChart({
                     type="button"
                     onClick={() => setTopN(n)}
                     className={[
-                      "px-2 py-0.5 text-xs transition-colors duration-[120ms] cursor-pointer",
-                      active ? "bg-surface text-fg font-semibold" : "text-muted hover:text-fg",
+                      "px-2.5 py-0.5 text-xs transition-colors duration-[120ms] cursor-pointer",
+                      active
+                        ? "bg-surface text-fg font-semibold border border-line"
+                        : "text-muted hover:text-fg border border-transparent",
                     ].join(" ")}
-                    style={{ borderRadius: 4 }}
+                    style={{
+                      borderRadius: "var(--radius-xs)",
+                      boxShadow: active ? "var(--card-shadow)" : undefined,
+                    }}
                   >
                     {n === "all" ? `Semua (${safeData.length})` : `Top ${n}`}
                   </button>
@@ -193,10 +219,15 @@ export function MonochromeBarChart({
                 type="button"
                 onClick={() => setAsPercent(false)}
                 className={[
-                  "px-2 py-0.5 text-xs transition-colors duration-[120ms] cursor-pointer",
-                  !asPercent ? "bg-surface text-fg font-semibold" : "text-muted hover:text-fg",
+                  "px-2.5 py-0.5 text-xs transition-colors duration-[120ms] cursor-pointer",
+                  !asPercent
+                    ? "bg-surface text-fg font-semibold border border-line"
+                    : "text-muted hover:text-fg border border-transparent",
                 ].join(" ")}
-                style={{ borderRadius: 4 }}
+                style={{
+                  borderRadius: "var(--radius-xs)",
+                  boxShadow: !asPercent ? "var(--card-shadow)" : undefined,
+                }}
               >
                 Jumlah
               </button>
@@ -204,10 +235,15 @@ export function MonochromeBarChart({
                 type="button"
                 onClick={() => setAsPercent(true)}
                 className={[
-                  "px-2 py-0.5 text-xs transition-colors duration-[120ms] cursor-pointer",
-                  asPercent ? "bg-surface text-fg font-semibold" : "text-muted hover:text-fg",
+                  "px-2.5 py-0.5 text-xs transition-colors duration-[120ms] cursor-pointer",
+                  asPercent
+                    ? "bg-surface text-fg font-semibold border border-line"
+                    : "text-muted hover:text-fg border border-transparent",
                 ].join(" ")}
-                style={{ borderRadius: 4 }}
+                style={{
+                  borderRadius: "var(--radius-xs)",
+                  boxShadow: asPercent ? "var(--card-shadow)" : undefined,
+                }}
               >
                 Persen (%)
               </button>
@@ -215,18 +251,18 @@ export function MonochromeBarChart({
           )}
         </div>
 
-        <div className="flex items-center gap-2 ml-auto">
+        <div className="flex items-center gap-1.5 ml-auto">
           {!asTable && (
             <ChartExportButtons chartRef={chartRef} filename={exportName} title={exportTitle} />
           )}
           <button
             type="button"
             onClick={() => setAsTable((v) => !v)}
-            className="inline-flex items-center gap-1 px-2 py-1 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-strong transition-colors duration-[120ms] ease-out cursor-pointer"
-            style={{ borderRadius: "var(--radius-sm)" }}
+            className="vela-pressable inline-flex items-center gap-1 px-2.5 py-1 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/30 cursor-pointer"
+            style={{ borderRadius: "var(--radius-xs)" }}
           >
-            {asTable ? <BarChart3 size={12} strokeWidth={1.5} /> : <TableIcon size={12} strokeWidth={1.5} />}
-            <span>{asTable ? "Lihat sebagai grafik" : "Lihat sebagai tabel"}</span>
+            {asTable ? <BarChart3 size={12} strokeWidth={1.6} /> : <TableIcon size={12} strokeWidth={1.6} />}
+            <span>{asTable ? "Grafik" : "Tabel"}</span>
           </button>
         </div>
       </div>
@@ -239,20 +275,20 @@ export function MonochromeBarChart({
           <table className="w-full text-[13px] border-collapse">
             <thead className="bg-subtle border-b border-line">
               <tr>
-                <th className="px-3 py-2 text-left font-medium text-fg-2">Label</th>
-                <th className="px-3 py-2 text-right font-medium text-fg-2">{activeUnitLabel}</th>
+                <th className="px-3 py-2 text-left font-semibold text-xs text-fg-2">Label</th>
+                <th className="px-3 py-2 text-right font-semibold text-xs text-fg-2">{activeUnitLabel}</th>
                 {!isAlreadyPercent && totalSum > 0 && (
-                  <th className="px-3 py-2 text-right font-medium text-fg-2">Porsi</th>
+                  <th className="px-3 py-2 text-right font-semibold text-xs text-fg-2">Porsi</th>
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="divide-y divide-line-subtle">
               {displayData.map((row) => {
                 const orig = safeData.find((d) => d.label === row.label)?.value ?? row.value;
                 return (
-                  <tr key={row.label} className="hover:bg-subtle">
+                  <tr key={row.label} className="hover:bg-subtle/60">
                     <td className="px-3 py-2 text-fg">{row.label}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-fg">
+                    <td className="px-3 py-2 text-right tabular-nums text-fg font-medium">
                       {asPercent && !isAlreadyPercent
                         ? `${formatNumber(row.value, 1)}%`
                         : formatNumber(row.value, 2)}
@@ -275,13 +311,13 @@ export function MonochromeBarChart({
               data={displayData}
               layout={horizontal ? "vertical" : "horizontal"}
               margin={{
-                top: showDirectLabels && !horizontal ? 20 : 8,
-                right: showDirectLabels && horizontal ? 44 : 16,
+                top: showDirectLabels && !horizontal ? 22 : 8,
+                right: showDirectLabels && horizontal ? 48 : 16,
                 left: horizontal ? 12 : 0,
                 bottom: 8,
               }}
             >
-              <CartesianGrid stroke="var(--line)" vertical={false} />
+              <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
               {horizontal ? (
                 <>
                   <XAxis
@@ -330,27 +366,21 @@ export function MonochromeBarChart({
                   key={t}
                   x={horizontal ? t : undefined}
                   y={!horizontal ? t : undefined}
-                  stroke="var(--muted)"
+                  stroke="var(--literatur-vivid)"
                   strokeDasharray="4 4"
+                  strokeOpacity={0.75}
                   label={{
                     value: `${t}%`,
                     position: horizontal ? "top" : "right",
-                    fill: "var(--muted)",
+                    fill: "var(--literatur)",
                     fontSize: 10,
                   }}
                 />
               ))}
 
               <Tooltip
-                cursor={{ fill: "var(--subtle)" }}
-                contentStyle={{
-                  background: "var(--surface)",
-                  border: "1px solid var(--line)",
-                  borderRadius: "6px",
-                  fontSize: "12px",
-                  color: "var(--fg)",
-                  fontVariantNumeric: "tabular-nums",
-                }}
+                cursor={{ fill: "var(--subtle)", fillOpacity: 0.65 }}
+                contentStyle={TOOLTIP_STYLE}
                 formatter={(v) => [
                   asPercent || isAlreadyPercent
                     ? `${formatNumber(Number(v), 2)}%`
@@ -361,8 +391,9 @@ export function MonochromeBarChart({
 
               <Bar
                 dataKey="value"
-                fill="var(--fg)"
-                radius={horizontal ? [0, 3, 3, 0] : [3, 3, 0, 0]}
+                fill={seriesColor}
+                radius={horizontal ? [0, 5, 5, 0] : [5, 5, 0, 0]}
+                maxBarSize={44}
                 className="cursor-pointer"
                 onClick={(entry) => {
                   const lbl = String((entry as { label?: string })?.label ?? "");
@@ -377,8 +408,8 @@ export function MonochromeBarChart({
                   return (
                     <Cell
                       key={entry.label}
-                      fill="var(--fg)"
-                      fillOpacity={selectedLabel && !isPicked ? 0.35 : 1}
+                      fill={seriesColor}
+                      fillOpacity={selectedLabel && !isPicked ? 0.3 : 0.92}
                     />
                   );
                 })}
@@ -388,6 +419,7 @@ export function MonochromeBarChart({
                     position={horizontal ? "right" : "top"}
                     fill="var(--fg-2)"
                     fontSize={11}
+                    fontWeight={500}
                     formatter={(v: unknown) =>
                       asPercent || isAlreadyPercent
                         ? `${formatNumber(Number(v), 1)}%`
@@ -403,11 +435,11 @@ export function MonochromeBarChart({
 
       {selectedItem && !asTable && (
         <div
-          className="flex items-start justify-between gap-3 px-3.5 py-2.5 bg-subtle border border-line text-xs"
+          className="flex items-start justify-between gap-3 px-3.5 py-2.5 bg-empiris-bg/60 border border-empiris-border text-xs vela-panel-enter"
           style={{ borderRadius: "var(--radius-sm)" }}
         >
           <div className="flex items-start gap-2 min-w-0">
-            <Info size={14} strokeWidth={1.5} className="text-fg shrink-0 mt-0.5" />
+            <Info size={14} strokeWidth={1.7} className="text-empiris shrink-0 mt-0.5" />
             <p className="text-fg-2 leading-relaxed">
               <strong className="text-fg">{selectedItem.label}</strong> bernilai{" "}
               <strong className="text-fg tabular-nums">
@@ -433,7 +465,7 @@ export function MonochromeBarChart({
             className="text-muted hover:text-fg p-0.5 cursor-pointer shrink-0"
             aria-label="Tutup ringkasan"
           >
-            <X size={13} strokeWidth={1.5} />
+            <X size={13} strokeWidth={1.6} />
           </button>
         </div>
       )}
@@ -446,22 +478,25 @@ interface LinePoint {
   value: number;
 }
 
-/** Grafik garis monokrom untuk tren publikasi atau ECDF (design.md §10) */
+/** Grafik garis presisi untuk tren publikasi (Literatur) atau ECDF (Empiris) */
 export function MonochromeLineChart({
   data,
   valueLabel = "Jumlah",
   height = 240,
   exportName = "grafik_garis",
   exportTitle,
+  tone = "literatur",
 }: {
   data: LinePoint[];
   valueLabel?: string;
   height?: number;
   exportName?: string;
   exportTitle?: string;
+  tone?: ChartTone;
 }) {
   const [asTable, setAsTable] = useState(false);
   const chartRef = useRef<HTMLDivElement>(null);
+  const seriesColor = resolveSeriesColor(tone);
 
   const safeData = useMemo(
     () =>
@@ -477,18 +512,18 @@ export function MonochromeLineChart({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-1.5">
         {!asTable && (
           <ChartExportButtons chartRef={chartRef} filename={exportName} title={exportTitle} />
         )}
         <button
           type="button"
           onClick={() => setAsTable((v) => !v)}
-          className="inline-flex items-center gap-1 px-2 py-1 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-strong transition-colors duration-[120ms] ease-out cursor-pointer"
-          style={{ borderRadius: "var(--radius-sm)" }}
+          className="vela-pressable inline-flex items-center gap-1 px-2.5 py-1 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/30 cursor-pointer"
+          style={{ borderRadius: "var(--radius-xs)" }}
         >
-          {asTable ? <BarChart3 size={12} strokeWidth={1.5} /> : <TableIcon size={12} strokeWidth={1.5} />}
-          <span>{asTable ? "Lihat sebagai grafik" : "Lihat sebagai tabel"}</span>
+          {asTable ? <BarChart3 size={12} strokeWidth={1.6} /> : <TableIcon size={12} strokeWidth={1.6} />}
+          <span>{asTable ? "Grafik" : "Tabel"}</span>
         </button>
       </div>
 
@@ -500,15 +535,15 @@ export function MonochromeLineChart({
           <table className="w-full text-[13px] border-collapse">
             <thead className="bg-subtle border-b border-line">
               <tr>
-                <th className="px-3 py-2 text-left font-medium text-fg-2">X</th>
-                <th className="px-3 py-2 text-right font-medium text-fg-2">{valueLabel}</th>
+                <th className="px-3 py-2 text-left font-semibold text-xs text-fg-2">X</th>
+                <th className="px-3 py-2 text-right font-semibold text-xs text-fg-2">{valueLabel}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="divide-y divide-line-subtle">
               {safeData.map((row, idx) => (
-                <tr key={`${row.label}-${idx}`} className="hover:bg-subtle">
+                <tr key={`${row.label}-${idx}`} className="hover:bg-subtle/60">
                   <td className="px-3 py-2 text-fg">{row.label}</td>
-                  <td className="px-3 py-2 text-right tabular-nums text-fg">
+                  <td className="px-3 py-2 text-right tabular-nums text-fg font-medium">
                     {formatNumber(row.value, 3)}
                   </td>
                 </tr>
@@ -519,29 +554,22 @@ export function MonochromeLineChart({
       ) : (
         <div ref={chartRef} style={{ width: "100%", height }}>
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={safeData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-              <CartesianGrid stroke="var(--line)" vertical={false} />
+            <LineChart data={safeData} margin={{ top: 10, right: 18, left: 0, bottom: 8 }}>
+              <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "var(--muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
               <Tooltip
                 cursor={{ stroke: "var(--muted)", strokeWidth: 1, strokeDasharray: "3 3" }}
-                contentStyle={{
-                  background: "var(--surface)",
-                  border: "1px solid var(--line)",
-                  borderRadius: "6px",
-                  fontSize: "12px",
-                  color: "var(--fg)",
-                  fontVariantNumeric: "tabular-nums",
-                }}
+                contentStyle={TOOLTIP_STYLE}
                 formatter={(v) => [formatNumber(Number(v), 3), valueLabel]}
               />
               <Line
                 type="monotone"
                 dataKey="value"
-                stroke="var(--fg)"
-                strokeWidth={2}
-                dot={safeData.length <= 30 ? { r: 2.5, fill: "var(--fg)" } : false}
-                activeDot={{ r: 4, fill: "var(--fg)" }}
+                stroke={seriesColor}
+                strokeWidth={2.25}
+                dot={safeData.length <= 30 ? { r: 3, fill: "var(--surface)", stroke: seriesColor, strokeWidth: 2 } : false}
+                activeDot={{ r: 5, fill: seriesColor, stroke: "var(--surface)", strokeWidth: 2 }}
               />
             </LineChart>
           </ResponsiveContainer>
@@ -551,22 +579,25 @@ export function MonochromeLineChart({
   );
 }
 
-/** Grafik kurva densitas (KDE) monokrom tanpa gradasi (design.md §1.2 & §10) */
+/** Grafik kurva densitas (KDE) presisi VELA */
 export function MonochromeDensityChart({
   points,
   xLabel = "Nilai",
   height = 260,
   exportName = "grafik_densitas",
   exportTitle,
+  tone = "empiris",
 }: {
   points: Array<{ x: number; y: number }>;
   xLabel?: string;
   height?: number;
   exportName?: string;
   exportTitle?: string;
+  tone?: ChartTone;
 }) {
   const [asTable, setAsTable] = useState(false);
   const chartRef = useRef<HTMLDivElement>(null);
+  const seriesColor = resolveSeriesColor(tone);
 
   const safePoints = useMemo(
     () =>
@@ -582,18 +613,18 @@ export function MonochromeDensityChart({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-1.5">
         {!asTable && (
           <ChartExportButtons chartRef={chartRef} filename={exportName} title={exportTitle} />
         )}
         <button
           type="button"
           onClick={() => setAsTable((v) => !v)}
-          className="inline-flex items-center gap-1 px-2 py-1 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-strong transition-colors duration-[120ms] ease-out cursor-pointer"
-          style={{ borderRadius: "var(--radius-sm)" }}
+          className="vela-pressable inline-flex items-center gap-1 px-2.5 py-1 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/30 cursor-pointer"
+          style={{ borderRadius: "var(--radius-xs)" }}
         >
-          {asTable ? <BarChart3 size={12} strokeWidth={1.5} /> : <TableIcon size={12} strokeWidth={1.5} />}
-          <span>{asTable ? "Lihat sebagai grafik" : "Lihat sebagai tabel"}</span>
+          {asTable ? <BarChart3 size={12} strokeWidth={1.6} /> : <TableIcon size={12} strokeWidth={1.6} />}
+          <span>{asTable ? "Grafik" : "Tabel"}</span>
         </button>
       </div>
 
@@ -605,11 +636,11 @@ export function MonochromeDensityChart({
           <table className="w-full text-[13px] border-collapse">
             <thead className="bg-subtle border-b border-line">
               <tr>
-                <th className="px-3 py-2 text-left font-medium text-fg-2">{xLabel}</th>
-                <th className="px-3 py-2 text-right font-medium text-fg-2">Densitas</th>
+                <th className="px-3 py-2 text-left font-semibold text-xs text-fg-2">{xLabel}</th>
+                <th className="px-3 py-2 text-right font-semibold text-xs text-fg-2">Densitas</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line tabular-nums">
+            <tbody className="divide-y divide-line-subtle tabular-nums">
               {safePoints.slice(0, 60).map((p, idx) => (
                 <tr key={idx}>
                   <td className="px-3 py-1.5 text-fg">{formatNumber(p.x, 3)}</td>
@@ -622,37 +653,30 @@ export function MonochromeDensityChart({
       ) : (
         <div ref={chartRef} style={{ width: "100%", height }}>
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={safePoints} margin={{ top: 8, right: 16, left: 4, bottom: 16 }}>
-              <CartesianGrid stroke="var(--line)" vertical={false} />
+            <AreaChart data={safePoints} margin={{ top: 10, right: 16, left: 4, bottom: 18 }}>
+              <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="x"
                 tick={{ fill: "var(--muted)", fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(v) => formatNumber(Number(v), 1)}
-                label={{ value: xLabel, position: "insideBottom", offset: -8, fill: "var(--muted)", fontSize: 11 }}
+                label={{ value: xLabel, position: "insideBottom", offset: -10, fill: "var(--muted)", fontSize: 11 }}
               />
               <YAxis tick={{ fill: "var(--muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
               <Tooltip
                 cursor={{ stroke: "var(--muted)", strokeWidth: 1, strokeDasharray: "3 3" }}
-                contentStyle={{
-                  background: "var(--surface)",
-                  border: "1px solid var(--line)",
-                  borderRadius: "6px",
-                  fontSize: "12px",
-                  color: "var(--fg)",
-                  fontVariantNumeric: "tabular-nums",
-                }}
+                contentStyle={TOOLTIP_STYLE}
                 formatter={(v) => [formatNumber(Number(v), 4), "Densitas"]}
                 labelFormatter={(l) => `${xLabel}: ${formatNumber(Number(l), 3)}`}
               />
               <Area
                 type="monotone"
                 dataKey="y"
-                stroke="var(--fg)"
-                strokeWidth={2}
-                fill="var(--fg)"
-                fillOpacity={0.1}
+                stroke={seriesColor}
+                strokeWidth={2.2}
+                fill={seriesColor}
+                fillOpacity={0.14}
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -662,7 +686,7 @@ export function MonochromeDensityChart({
   );
 }
 
-/** Scatter Plot & Q-Q Plot monokrom dengan garis referensi putus-putus (design.md §10) */
+/** Scatter Plot & Q-Q Plot presisi VELA dengan garis referensi regresi putus-putus */
 export function MonochromeScatterChart({
   points,
   xLabel = "X",
@@ -671,6 +695,7 @@ export function MonochromeScatterChart({
   height = 280,
   exportName = "grafik_scatter",
   exportTitle,
+  tone = "empiris",
 }: {
   points: Array<{ x: number; y: number }>;
   xLabel?: string;
@@ -679,9 +704,11 @@ export function MonochromeScatterChart({
   height?: number;
   exportName?: string;
   exportTitle?: string;
+  tone?: ChartTone;
 }) {
   const [asTable, setAsTable] = useState(false);
   const chartRef = useRef<HTMLDivElement>(null);
+  const seriesColor = resolveSeriesColor(tone);
 
   const safePoints = useMemo(
     () =>
@@ -701,19 +728,19 @@ export function MonochromeScatterChart({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2 text-xs text-muted">
-        <span className="tabular-nums">{formatInt(safePoints.length)} titik sampel</span>
-        <div className="flex items-center gap-2">
+        <span className="tabular-nums font-medium">{formatInt(safePoints.length)} titik sampel</span>
+        <div className="flex items-center gap-1.5">
           {!asTable && (
             <ChartExportButtons chartRef={chartRef} filename={exportName} title={exportTitle} />
           )}
           <button
             type="button"
             onClick={() => setAsTable((v) => !v)}
-            className="inline-flex items-center gap-1 px-2 py-1 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-strong transition-colors duration-[120ms] ease-out cursor-pointer"
-            style={{ borderRadius: "var(--radius-sm)" }}
+            className="vela-pressable inline-flex items-center gap-1 px-2.5 py-1 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/30 cursor-pointer"
+            style={{ borderRadius: "var(--radius-xs)" }}
           >
-            {asTable ? <BarChart3 size={12} strokeWidth={1.5} /> : <TableIcon size={12} strokeWidth={1.5} />}
-            <span>{asTable ? "Lihat sebagai grafik" : "Lihat sebagai tabel"}</span>
+            {asTable ? <BarChart3 size={12} strokeWidth={1.6} /> : <TableIcon size={12} strokeWidth={1.6} />}
+            <span>{asTable ? "Grafik" : "Tabel"}</span>
           </button>
         </div>
       </div>
@@ -726,11 +753,11 @@ export function MonochromeScatterChart({
           <table className="w-full text-[13px] border-collapse">
             <thead className="bg-subtle border-b border-line">
               <tr>
-                <th className="px-3 py-2 text-left font-medium text-fg-2">{xLabel}</th>
-                <th className="px-3 py-2 text-right font-medium text-fg-2">{yLabel}</th>
+                <th className="px-3 py-2 text-left font-semibold text-xs text-fg-2">{xLabel}</th>
+                <th className="px-3 py-2 text-right font-semibold text-xs text-fg-2">{yLabel}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line tabular-nums">
+            <tbody className="divide-y divide-line-subtle tabular-nums">
               {safePoints.slice(0, 80).map((p, idx) => (
                 <tr key={idx}>
                   <td className="px-3 py-1.5 text-fg">{formatNumber(p.x, 3)}</td>
@@ -744,7 +771,7 @@ export function MonochromeScatterChart({
         <div ref={chartRef} style={{ width: "100%", height }}>
           <ResponsiveContainer width="100%" height="100%">
             <ScatterChart margin={{ top: 12, right: 18, left: 4, bottom: 20 }}>
-              <CartesianGrid stroke="var(--line)" vertical={false} />
+              <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
               <XAxis
                 type="number"
                 dataKey="x"
@@ -764,14 +791,7 @@ export function MonochromeScatterChart({
               />
               <Tooltip
                 cursor={{ stroke: "var(--muted)", strokeDasharray: "3 3" }}
-                contentStyle={{
-                  background: "var(--surface)",
-                  border: "1px solid var(--line)",
-                  borderRadius: "6px",
-                  fontSize: "12px",
-                  color: "var(--fg)",
-                  fontVariantNumeric: "tabular-nums",
-                }}
+                contentStyle={TOOLTIP_STYLE}
               />
               {referenceFit &&
                 Number.isFinite(referenceFit.slope) &&
@@ -781,12 +801,12 @@ export function MonochromeScatterChart({
                       { x: minX, y: referenceFit.slope * minX + referenceFit.intercept },
                       { x: maxX, y: referenceFit.slope * maxX + referenceFit.intercept },
                     ]}
-                    stroke="var(--muted)"
-                    strokeWidth={1.5}
+                    stroke="var(--literatur-vivid)"
+                    strokeWidth={1.6}
                     strokeDasharray="4 4"
                   />
                 )}
-              <Scatter data={safePoints} fill="var(--fg)" fillOpacity={0.68} />
+              <Scatter data={safePoints} fill={seriesColor} fillOpacity={0.72} />
             </ScatterChart>
           </ResponsiveContainer>
         </div>
@@ -795,7 +815,7 @@ export function MonochromeScatterChart({
   );
 }
 
-/** Box Plot horizontal SVG monokrom dengan penjelasan klik (design.md §10) */
+/** Box Plot horizontal SVG presisi VELA dengan penjelasan klik */
 export function MonochromeBoxPlotChart({
   boxes,
   exportName = "grafik_boxplot",
@@ -842,7 +862,7 @@ export function MonochromeBoxPlotChart({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-1.5">
         {!asTable && (
           <ChartExportButtons
             chartRef={chartRef}
@@ -854,11 +874,11 @@ export function MonochromeBoxPlotChart({
         <button
           type="button"
           onClick={() => setAsTable((v) => !v)}
-          className="inline-flex items-center gap-1 px-2 py-1 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-strong transition-colors duration-[120ms] ease-out cursor-pointer"
-          style={{ borderRadius: "var(--radius-sm)" }}
+          className="vela-pressable inline-flex items-center gap-1 px-2.5 py-1 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/30 cursor-pointer"
+          style={{ borderRadius: "var(--radius-xs)" }}
         >
-          {asTable ? <BarChart3 size={12} strokeWidth={1.5} /> : <TableIcon size={12} strokeWidth={1.5} />}
-          <span>{asTable ? "Lihat sebagai grafik" : "Lihat sebagai tabel"}</span>
+          {asTable ? <BarChart3 size={12} strokeWidth={1.6} /> : <TableIcon size={12} strokeWidth={1.6} />}
+          <span>{asTable ? "Grafik" : "Tabel"}</span>
         </button>
       </div>
 
@@ -870,19 +890,19 @@ export function MonochromeBoxPlotChart({
           <table className="w-full text-[13px] border-collapse">
             <thead className="bg-subtle border-b border-line">
               <tr>
-                <th className="px-3 py-2 text-left">Kelompok / Kolom</th>
-                <th className="px-3 py-2 text-right">N</th>
-                <th className="px-3 py-2 text-right">Min</th>
-                <th className="px-3 py-2 text-right">Q1</th>
-                <th className="px-3 py-2 text-right">Median</th>
-                <th className="px-3 py-2 text-right">Q3</th>
-                <th className="px-3 py-2 text-right">Max</th>
-                <th className="px-3 py-2 text-right">Outlier</th>
+                <th className="px-3 py-2 text-left text-xs font-semibold text-fg-2">Kelompok / Kolom</th>
+                <th className="px-3 py-2 text-right text-xs font-semibold text-fg-2">N</th>
+                <th className="px-3 py-2 text-right text-xs font-semibold text-fg-2">Min</th>
+                <th className="px-3 py-2 text-right text-xs font-semibold text-fg-2">Q1</th>
+                <th className="px-3 py-2 text-right text-xs font-semibold text-fg-2">Median</th>
+                <th className="px-3 py-2 text-right text-xs font-semibold text-fg-2">Q3</th>
+                <th className="px-3 py-2 text-right text-xs font-semibold text-fg-2">Max</th>
+                <th className="px-3 py-2 text-right text-xs font-semibold text-fg-2">Outlier</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line tabular-nums">
+            <tbody className="divide-y divide-line-subtle tabular-nums">
               {safeBoxes.map((b) => (
-                <tr key={b.label} className="hover:bg-subtle">
+                <tr key={b.label} className="hover:bg-subtle/60">
                   <td className="px-3 py-2 font-medium text-fg">{b.label}</td>
                   <td className="px-3 py-2 text-right">{formatInt(b.count)}</td>
                   <td className="px-3 py-2 text-right">{formatNumber(b.min)}</td>
@@ -897,7 +917,7 @@ export function MonochromeBoxPlotChart({
           </table>
         </div>
       ) : (
-        <div ref={chartRef} className="space-y-3">
+        <div ref={chartRef} className="space-y-2.5">
           {safeBoxes.map((b) => {
             const leftMin = toPct(b.min);
             const leftQ1 = toPct(b.q1);
@@ -911,10 +931,10 @@ export function MonochromeBoxPlotChart({
                 data-boxplot-row
                 onClick={() => setFocused((cur) => (cur === b.label ? null : b.label))}
                 className={[
-                  "space-y-1.5 p-2.5 border transition-colors duration-[120ms] cursor-pointer",
+                  "space-y-1.5 p-3 border transition-[border-color,background-color] duration-[130ms] cursor-pointer",
                   isFocused
-                    ? "border-line-strong bg-subtle"
-                    : "border-transparent hover:border-line hover:bg-subtle/50",
+                    ? "border-empiris-border bg-empiris-bg/40"
+                    : "border-line/70 hover:border-line bg-surface",
                 ].join(" ")}
                 style={{ borderRadius: "var(--radius-sm)" }}
               >
@@ -930,31 +950,32 @@ export function MonochromeBoxPlotChart({
                 </div>
                 <svg
                   viewBox="0 0 100 12"
-                  className="w-full h-9 border border-line bg-surface"
-                  style={{ borderRadius: "var(--radius-sm)" }}
+                  className="w-full h-9 border border-line bg-bg/60"
+                  style={{ borderRadius: "var(--radius-xs)" }}
                 >
-                  <line x1={leftMin} y1="6" x2={leftMax} y2="6" stroke="var(--fg-2)" strokeWidth="0.55" />
-                  <line x1={leftMin} y1="3.5" x2={leftMin} y2="8.5" stroke="var(--fg-2)" strokeWidth="0.65" />
-                  <line x1={leftMax} y1="3.5" x2={leftMax} y2="8.5" stroke="var(--fg-2)" strokeWidth="0.65" />
+                  <line x1={leftMin} y1="6" x2={leftMax} y2="6" stroke="var(--fg-2)" strokeWidth="0.5" />
+                  <line x1={leftMin} y1="3.5" x2={leftMin} y2="8.5" stroke="var(--fg-2)" strokeWidth="0.6" />
+                  <line x1={leftMax} y1="3.5" x2={leftMax} y2="8.5" stroke="var(--fg-2)" strokeWidth="0.6" />
                   <rect
                     x={leftQ1}
                     y="2.2"
                     width={Math.max(0.8, leftQ3 - leftQ1)}
                     height="7.6"
-                    fill="var(--subtle)"
-                    stroke="var(--fg)"
-                    strokeWidth="0.7"
+                    rx="0.6"
+                    fill="var(--empiris-bg)"
+                    stroke="var(--empiris-vivid)"
+                    strokeWidth="0.65"
                   />
-                  <line x1={leftMed} y1="2.2" x2={leftMed} y2="9.8" stroke="var(--fg)" strokeWidth="1.3" />
+                  <line x1={leftMed} y1="2.2" x2={leftMed} y2="9.8" stroke="var(--empiris)" strokeWidth="1.25" />
                   {b.outliers.slice(0, 20).map((ov, oIdx) => (
                     <circle
                       key={oIdx}
                       cx={toPct(ov)}
                       cy="6"
-                      r="0.9"
+                      r="0.95"
                       fill="var(--surface)"
-                      stroke="var(--fg)"
-                      strokeWidth="0.5"
+                      stroke="var(--literatur-vivid)"
+                      strokeWidth="0.55"
                     />
                   ))}
                 </svg>
@@ -966,7 +987,7 @@ export function MonochromeBoxPlotChart({
                     {formatNumber(b.q3 - b.q1)}), dengan median{" "}
                     <strong className="text-fg">{formatNumber(b.median)}</strong>
                     {b.outliers.length > 0
-                      ? ` serta ${formatInt(b.outliers.length)} outlier (lingkaran terbuka).`
+                      ? ` serta ${formatInt(b.outliers.length)} outlier (lingkaran coral).`
                       : " tanpa outlier."}
                   </p>
                 )}
@@ -1003,17 +1024,16 @@ function describeCorrelation(rowCol: string, col: string, val: number): string {
 }
 
 /**
- * Heatmap korelasi monokrom sesuai design.md §10:
- * - Skala opasitas --fg berdasarkan |r|
- * - Tanda negatif ditunjukkan dengan arsir diagonal (.dora-hatch-negative) + teks nilai
- * - Legenda "Lemah ↔ Kuat" dan "+ searah / − berlawanan"
- * - Klik sel menampilkan penjelasan awam
+ * Heatmap korelasi Dual-Compass presisi VELA:
+ * - Korelasi positif (+) memakai skala intensitas Empiris Cerulean
+ * - Korelasi negatif (−) memakai skala Literatur Coral + arsir diagonal (.vela-hatch-negative) agar tetap colorblind-safe
+ * - Crosshair highlight baris & kolom saat hover + penjelasan awam saat diklik
  */
 export function CorrelationHeatmap({
   columns,
   values,
   legendText = "Lemah ↔ Kuat (semakin pekat berarti |nilai| semakin besar)",
-  directionHint = "+ searah · − berlawanan (arsir diagonal)",
+  directionHint = "+ searah (biru) · − berlawanan (coral arsir)",
   exportName = "heatmap_matriks",
   exportTitle,
   onCellClick,
@@ -1068,20 +1088,25 @@ export function CorrelationHeatmap({
       <div
         ref={chartRef}
         className="border border-line overflow-auto bg-surface"
-        style={{ borderRadius: "var(--radius-md)" }}
+        style={{
+          borderRadius: "var(--radius-md)",
+          boxShadow: "var(--card-shadow)",
+        }}
       >
         <table className="border-collapse text-xs w-full">
           <thead>
             <tr className="bg-subtle border-b border-line">
-              <th className="px-3 py-2 text-left font-medium text-fg-2 sticky left-0 bg-subtle z-10">
+              <th className="px-3 py-2.5 text-left font-semibold text-fg-2 sticky left-0 bg-subtle z-10">
                 Kolom
               </th>
               {safeCols.map((col, cIdx) => (
                 <th
                   key={col}
                   className={[
-                    "px-2.5 py-2 text-right font-mono font-medium whitespace-nowrap",
-                    hoverPos?.c === cIdx ? "text-fg font-semibold" : "text-fg-2",
+                    "px-2.5 py-2.5 text-right font-mono font-medium whitespace-nowrap transition-colors",
+                    hoverPos?.c === cIdx
+                      ? "text-empiris font-semibold bg-empiris-bg/50"
+                      : "text-fg-2",
                   ].join(" ")}
                 >
                   {col}
@@ -1089,25 +1114,33 @@ export function CorrelationHeatmap({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody className="divide-y divide-line-subtle">
             {safeCols.map((rowCol, rIdx) => (
               <tr key={rowCol}>
                 <th
                   className={[
-                    "px-3 py-2 text-left font-mono font-medium whitespace-nowrap sticky left-0 border-r border-line",
-                    hoverPos?.r === rIdx ? "bg-subtle text-fg font-semibold" : "bg-surface text-fg-2",
+                    "px-3 py-2 text-left font-mono font-medium whitespace-nowrap sticky left-0 border-r border-line transition-colors",
+                    hoverPos?.r === rIdx
+                      ? "bg-empiris-bg/50 text-empiris font-semibold"
+                      : "bg-surface text-fg-2",
                   ].join(" ")}
                 >
                   {rowCol}
                 </th>
                 {safeCols.map((col, cIdx) => {
                   const rawVal = safeVals[rIdx]?.[cIdx] ?? null;
-                  const val = rawVal !== null && Number.isFinite(Number(rawVal)) ? Number(rawVal) : null;
+                  const val =
+                    rawVal !== null && Number.isFinite(Number(rawVal))
+                      ? Number(rawVal)
+                      : null;
                   const mag = val === null ? 0 : Math.min(1, Math.abs(val) / maxAbs);
-                  const isStrong = mag >= 0.62;
+                  const isStrong = mag >= 0.64;
                   const isNegative = val !== null && val < 0;
                   const isSelected =
                     selectedCell?.row === rowCol && selectedCell?.col === col;
+                  const tintBase = isNegative
+                    ? "var(--literatur-vivid)"
+                    : "var(--empiris-vivid)";
 
                   return (
                     <td
@@ -1119,16 +1152,18 @@ export function CorrelationHeatmap({
                         onCellClick?.(rowCol, col, val);
                       }}
                       className={[
-                        "px-2.5 py-2 text-right tabular-nums whitespace-nowrap border-l border-line cursor-pointer",
-                        isNegative ? "dora-hatch-negative" : "",
-                        isSelected ? "ring-2 ring-inset ring-line-strong font-semibold" : "",
+                        "px-2.5 py-2 text-right tabular-nums whitespace-nowrap border-l border-line-subtle cursor-pointer transition-opacity",
+                        isNegative ? "vela-hatch-negative" : "",
+                        isSelected
+                          ? "ring-2 ring-inset ring-line-strong font-bold"
+                          : "",
                       ].join(" ")}
                       style={{
                         backgroundColor:
                           val === null
                             ? "var(--subtle)"
-                            : `color-mix(in srgb, var(--fg) ${Math.round(mag * 76)}%, var(--surface))`,
-                        color: isStrong ? "var(--inverse-fg)" : "var(--fg)",
+                            : `color-mix(in srgb, ${tintBase} ${Math.round(mag * 72)}%, var(--surface))`,
+                        color: isStrong ? "#ffffff" : "var(--fg)",
                       }}
                       title={`${rowCol} × ${col}: ${val === null ? "—" : formatNumber(val, 3)}`}
                     >
@@ -1144,11 +1179,11 @@ export function CorrelationHeatmap({
 
       {selectedCell && (
         <div
-          className="flex items-start justify-between gap-3 px-3.5 py-2.5 bg-subtle border border-line text-xs"
+          className="flex items-start justify-between gap-3 px-3.5 py-2.5 bg-subtle/80 border border-line text-xs vela-panel-enter"
           style={{ borderRadius: "var(--radius-sm)" }}
         >
           <div className="flex items-start gap-2 min-w-0">
-            <Info size={14} strokeWidth={1.5} className="text-fg shrink-0 mt-0.5" />
+            <Info size={14} strokeWidth={1.7} className="text-empiris shrink-0 mt-0.5" />
             <div className="space-y-0.5">
               <p className="font-semibold text-fg font-mono">
                 {selectedCell.row} ↔ {selectedCell.col} (
@@ -1157,7 +1192,11 @@ export function CorrelationHeatmap({
               <p className="text-fg-2 leading-relaxed">
                 {selectedCell.val === null
                   ? "Nilai hubungan tidak dapat dihitung untuk pasangan kolom ini."
-                  : describeCorrelation(selectedCell.row, selectedCell.col, selectedCell.val)}
+                  : describeCorrelation(
+                      selectedCell.row,
+                      selectedCell.col,
+                      selectedCell.val
+                    )}
               </p>
             </div>
           </div>
@@ -1167,7 +1206,7 @@ export function CorrelationHeatmap({
             className="text-muted hover:text-fg p-0.5 cursor-pointer shrink-0"
             aria-label="Tutup penjelasan sel"
           >
-            <X size={13} strokeWidth={1.5} />
+            <X size={13} strokeWidth={1.6} />
           </button>
         </div>
       )}

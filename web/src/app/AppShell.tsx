@@ -63,17 +63,17 @@ export default function AppShell() {
         />
 
         {apiStatus === "down" && (
-          <div className="border-b border-line bg-surface/80 px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-3 text-xs text-fg-2 print:hidden">
+          <div className="border-b border-line bg-warning-bg/65 px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-3 text-xs text-fg-2 print:hidden">
             <span className="inline-flex items-center gap-2">
               <AlertCircle
                 size={14}
-                strokeWidth={1.6}
+                strokeWidth={1.7}
                 className="text-warning shrink-0"
                 aria-hidden
               />
               <span>
                 Backend API belum aktif di port 8000 (atau server sedang bangun).{" "}
-                <strong className="text-fg font-medium">
+                <strong className="text-fg font-semibold">
                   Data contoh pratinjau &amp; Editor Analisis lokal
                 </strong>{" "}
                 tetap dapat langsung digunakan.
@@ -82,10 +82,10 @@ export default function AppShell() {
             <button
               type="button"
               onClick={probe}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-line bg-surface text-fg hover:border-fg/40 transition-colors duration-[120ms] ease-out cursor-pointer"
-              style={{ borderRadius: "var(--radius-sm)" }}
+              className="vela-pressable inline-flex items-center gap-1.5 px-2.5 py-1 border border-line bg-surface text-fg font-medium hover:border-fg/35 cursor-pointer"
+              style={{ borderRadius: "var(--radius-xs)" }}
             >
-              <RefreshCw size={12} strokeWidth={1.5} />
+              <RefreshCw size={12} strokeWidth={1.6} />
               Periksa ulang
             </button>
           </div>
@@ -94,8 +94,8 @@ export default function AppShell() {
         <main
           id="main-content"
           className={[
-            "flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 print:max-w-none print:px-0 print:py-0",
-            isStudioWide ? "max-w-[1600px]" : "max-w-[1280px]",
+            "flex-1 w-full mx-auto px-4 sm:px-6 lg:px-9 py-6 sm:py-9 print:max-w-none print:px-0 print:py-0",
+            isStudioWide ? "max-w-[1600px]" : "max-w-[1260px]",
           ].join(" ")}
           tabIndex={-1}
         >

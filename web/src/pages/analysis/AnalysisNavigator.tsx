@@ -78,7 +78,7 @@ export default function AnalysisNavigator({
       id: "health",
       title: "Kesehatan Data",
       subtitle: "Diagnosis, kosong, duplikat, outlier",
-      icon: <ShieldAlert size={16} strokeWidth={1.6} />,
+      icon: <ShieldAlert size={16} strokeWidth={1.7} />,
       badge: counts.qualityFindings > 0 ? counts.qualityFindings : undefined,
       tabs: [
         {
@@ -107,7 +107,7 @@ export default function AnalysisNavigator({
       id: "profile",
       title: "Profil & Sebaran",
       subtitle: "Statistik deskriptif & fingerprint",
-      icon: <Table2 size={16} strokeWidth={1.6} />,
+      icon: <Table2 size={16} strokeWidth={1.7} />,
       badge: counts.totalCols,
       tabs: [
         { key: "statistik", label: "Statistik Deskriptif" },
@@ -119,7 +119,7 @@ export default function AnalysisNavigator({
       id: "visual",
       title: "Visualisasi & Relasi",
       subtitle: "10 jenis grafik & matriks korelasi",
-      icon: <BarChart3 size={16} strokeWidth={1.6} />,
+      icon: <BarChart3 size={16} strokeWidth={1.7} />,
       tabs: [
         { key: "visualisasi", label: "Eksplorasi Grafik" },
         { key: "korelasi", label: "Korelasi & Asosiasi" },
@@ -129,7 +129,7 @@ export default function AnalysisNavigator({
       id: "inferential",
       title: "Uji Hipotesis",
       subtitle: "16 uji inferensial & audit asumsi",
-      icon: <FlaskConical size={16} strokeWidth={1.6} />,
+      icon: <FlaskConical size={16} strokeWidth={1.7} />,
       tabs: [{ key: "inferensial", label: "Uji Inferensial" }],
     },
   ];
@@ -142,7 +142,7 @@ export default function AnalysisNavigator({
     <div className="space-y-4">
       {/* Baris 1: 4 Kartu Pilar Utama */}
       <div
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
         role="tablist"
         aria-label="Pilar analisis data"
       >
@@ -160,22 +160,28 @@ export default function AnalysisNavigator({
                 }
               }}
               className={[
-                "text-left p-3.5 border transition-all duration-[140ms] ease-out cursor-pointer flex items-start justify-between gap-2.5",
+                "relative overflow-hidden vela-pressable text-left p-3.5 border cursor-pointer flex items-start justify-between gap-2.5",
                 isActive
-                  ? "bg-empiris-bg/80 border-empiris-vivid text-fg"
-                  : "bg-surface border-line hover:border-fg/30 text-fg-2 hover:text-fg",
+                  ? "bg-surface border-empiris-border text-fg"
+                  : "bg-surface/75 border-line [@media(hover:hover)]:hover:bg-surface [@media(hover:hover)]:hover:border-fg/25 text-fg-2 [@media(hover:hover)]:hover:text-fg",
               ].join(" ")}
               style={{
                 borderRadius: "var(--radius-md)",
                 boxShadow: isActive ? "var(--card-shadow)" : undefined,
               }}
             >
+              {isActive && (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-empiris-vivid"
+                />
+              )}
               <div className="flex items-start gap-2.5 min-w-0">
                 <span
                   className={[
-                    "p-1.5 shrink-0 mt-0.5 border",
+                    "p-2 shrink-0 border transition-colors duration-[140ms]",
                     isActive
-                      ? "bg-surface text-empiris border-empiris-border"
+                      ? "bg-empiris-bg text-empiris border-empiris-border"
                       : "bg-subtle text-muted border-line",
                   ].join(" ")}
                   style={{ borderRadius: "var(--radius-sm)" }}
@@ -195,9 +201,9 @@ export default function AnalysisNavigator({
               {pillar.badge !== undefined && (
                 <span
                   className={[
-                    "text-[11px] font-semibold tabular-nums px-1.5 py-0.5 leading-none shrink-0 border",
+                    "text-[10.5px] font-semibold tabular-nums px-1.5 py-[2px] leading-none shrink-0 border",
                     isActive
-                      ? "bg-surface text-empiris border-empiris-border"
+                      ? "bg-empiris-bg text-empiris border-empiris-border"
                       : "bg-subtle text-muted border-line",
                   ].join(" ")}
                   style={{ borderRadius: 999 }}
@@ -210,7 +216,7 @@ export default function AnalysisNavigator({
         })}
       </div>
 
-      {/* Baris 2: Segmented Pill Sub-Tab (hanya muncul bila pilar punya >1 sub-tab) */}
+      {/* Baris 2: Segmented Pill Sub-Tab */}
       {currentPillar.tabs.length > 1 && (
         <div
           className="inline-flex flex-wrap items-center gap-1 p-1 bg-subtle border border-line w-full sm:w-auto"
@@ -228,7 +234,7 @@ export default function AnalysisNavigator({
                 aria-selected={subActive}
                 onClick={() => onSelectTab(sub.key)}
                 className={[
-                  "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs transition-all duration-[120ms] cursor-pointer",
+                  "vela-pressable inline-flex items-center gap-1.5 px-3 py-1.5 text-xs cursor-pointer",
                   subActive
                     ? "bg-surface text-fg font-semibold border border-line"
                     : "text-fg-2 hover:text-fg border border-transparent",
@@ -242,10 +248,10 @@ export default function AnalysisNavigator({
                 {sub.badge !== undefined && (
                   <span
                     className={[
-                      "text-[10.5px] tabular-nums px-1.5 py-0.5 leading-none",
+                      "text-[10.5px] tabular-nums px-1.5 py-[2px] leading-none",
                       subActive
                         ? "bg-empiris-bg text-empiris font-semibold"
-                        : "bg-surface text-muted",
+                        : "bg-surface/80 text-muted",
                     ].join(" ")}
                     style={{ borderRadius: 999 }}
                   >

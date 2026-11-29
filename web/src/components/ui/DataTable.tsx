@@ -195,7 +195,7 @@ export default function DataTable<TData extends object>({
   if (!safeData.length) {
     return (
       <p
-        className="text-[13px] text-muted py-6 border border-line bg-surface px-4"
+        className="text-[13px] text-muted py-8 text-center border border-dashed border-line bg-surface px-4"
         style={{ borderRadius: "var(--radius-md)" }}
       >
         {emptyText}
@@ -204,16 +204,16 @@ export default function DataTable<TData extends object>({
   }
 
   return (
-    <div className="space-y-2.5 min-w-0">
+    <div className="space-y-3 min-w-0">
       {showToolbar && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
             {searchable && (
               <>
                 <div className="relative flex-1 min-w-[180px] max-w-xs">
                   <Search
                     size={13}
-                    strokeWidth={1.5}
+                    strokeWidth={1.6}
                     className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
                   />
                   <input
@@ -221,7 +221,7 @@ export default function DataTable<TData extends object>({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={searchPlaceholder}
-                    className="w-full pl-8 pr-7 py-1.5 text-[13px] bg-surface border border-line text-fg placeholder:text-muted focus:outline-none focus:border-empiris transition-colors duration-[120ms] ease-out"
+                    className="w-full pl-8 pr-7 py-1.5 text-[13px] bg-surface border border-line text-fg placeholder:text-muted focus:outline-none focus:border-empiris-vivid focus:shadow-[var(--focus-ring)] transition-[border-color,box-shadow] duration-[130ms]"
                     style={{ borderRadius: "var(--radius-sm)" }}
                     aria-label={searchPlaceholder}
                   />
@@ -232,16 +232,16 @@ export default function DataTable<TData extends object>({
                       className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-fg cursor-pointer"
                       aria-label="Hapus pencarian"
                     >
-                      <X size={12} strokeWidth={1.5} />
+                      <X size={12} strokeWidth={1.6} />
                     </button>
                   )}
                 </div>
 
                 <div
-                  className="inline-flex items-center gap-1.5 bg-surface border border-line px-2 py-1.5 text-xs text-muted"
+                  className="inline-flex items-center gap-1.5 bg-surface border border-line px-2.5 py-1.5 text-xs text-muted"
                   style={{ borderRadius: "var(--radius-sm)" }}
                 >
-                  <Filter size={12} strokeWidth={1.5} />
+                  <Filter size={12} strokeWidth={1.6} />
                   <select
                     value={filterCol}
                     onChange={(e) => setFilterCol(e.target.value)}
@@ -261,7 +261,7 @@ export default function DataTable<TData extends object>({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 ml-auto">
-            <span className="text-xs text-muted tabular-nums">
+            <span className="text-xs text-muted tabular-nums font-medium">
               {sortedData.length.toLocaleString("id-ID")}
               {sortedData.length !== safeData.length
                 ? ` / ${safeData.length.toLocaleString("id-ID")}`
@@ -273,7 +273,7 @@ export default function DataTable<TData extends object>({
               <button
                 type="button"
                 onClick={handleCopyTsvPage}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/35 transition-colors cursor-pointer"
+                className="vela-pressable inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/30 cursor-pointer"
                 style={{ borderRadius: "var(--radius-sm)" }}
                 title="Salin halaman tabel ke clipboard (siap tempel ke Excel)"
               >
@@ -293,12 +293,12 @@ export default function DataTable<TData extends object>({
                 <Popover.Trigger asChild>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/35 transition-colors duration-[120ms] ease-out cursor-pointer"
+                    className="vela-pressable inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/30 cursor-pointer"
                     style={{ borderRadius: "var(--radius-sm)" }}
                   >
                     <Columns3
                       size={13}
-                      strokeWidth={1.5}
+                      strokeWidth={1.6}
                       className="text-muted"
                     />
                     <span>Kolom</span>
@@ -311,21 +311,21 @@ export default function DataTable<TData extends object>({
                   <Popover.Content
                     align="end"
                     sideOffset={6}
-                    className="z-50 w-56 max-h-72 overflow-y-auto bg-surface border border-line p-2 vela-panel-enter"
+                    className="z-50 w-56 max-h-72 overflow-y-auto bg-surface border border-line p-2 vela-popover-content"
                     style={{
                       borderRadius: "var(--radius-md)",
                       boxShadow: "var(--popover-shadow)",
                     }}
                   >
-                    <div className="flex items-center justify-between px-2 py-1 mb-1 border-b border-line">
-                      <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
+                    <div className="flex items-center justify-between px-2 py-1.5 mb-1 border-b border-line">
+                      <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted">
                         Tampilkan kolom
                       </span>
                       {hiddenCols.length > 0 && (
                         <button
                           type="button"
                           onClick={() => setHiddenCols([])}
-                          className="text-xs text-empiris hover:underline cursor-pointer"
+                          className="text-xs font-medium text-empiris hover:underline cursor-pointer"
                         >
                           Semua
                         </button>
@@ -338,7 +338,7 @@ export default function DataTable<TData extends object>({
                           <label
                             key={col.id}
                             className="flex items-center gap-2 px-2 py-1.5 text-xs text-fg-2 hover:bg-subtle cursor-pointer select-none"
-                            style={{ borderRadius: "var(--radius-sm)" }}
+                            style={{ borderRadius: "var(--radius-xs)" }}
                           >
                             <input
                               type="checkbox"
@@ -371,10 +371,10 @@ export default function DataTable<TData extends object>({
         }}
       >
         <table className="w-full border-collapse text-left text-[13px]">
-          <thead className="sticky top-0 z-20 bg-subtle border-b border-line">
+          <thead className="sticky top-0 z-20 bg-subtle/95 backdrop-blur-sm border-b border-line">
             <tr>
               {inspectable && (
-                <th className="w-9 px-2 py-2.5 text-center text-xs font-medium text-muted bg-subtle">
+                <th className="w-9 px-2 py-2.5 text-center text-[11px] font-semibold text-muted bg-subtle">
                   #
                 </th>
               )}
@@ -386,10 +386,10 @@ export default function DataTable<TData extends object>({
                   <th
                     key={col.id}
                     className={[
-                      "px-3.5 py-2.5 text-xs font-medium text-fg-2 whitespace-nowrap select-none bg-subtle",
+                      "px-3.5 py-2.5 text-[11.5px] font-semibold text-fg-2 whitespace-nowrap select-none bg-subtle/95",
                       col.numeric ? "text-right" : "text-left",
                       isSticky
-                        ? "sticky left-0 z-30 border-r border-line"
+                        ? "sticky left-0 z-30 border-r border-line bg-subtle"
                         : "",
                     ].join(" ")}
                   >
@@ -408,13 +408,13 @@ export default function DataTable<TData extends object>({
                           sortDir === "asc" ? (
                             <ArrowUp
                               size={11}
-                              strokeWidth={1.6}
+                              strokeWidth={1.8}
                               className="text-empiris shrink-0"
                             />
                           ) : (
                             <ArrowDown
                               size={11}
-                              strokeWidth={1.6}
+                              strokeWidth={1.8}
                               className="text-empiris shrink-0"
                             />
                           )
@@ -422,7 +422,7 @@ export default function DataTable<TData extends object>({
                           <ArrowUpDown
                             size={11}
                             strokeWidth={1.5}
-                            className="text-muted shrink-0"
+                            className="text-muted/70 shrink-0"
                           />
                         )}
                       </button>
@@ -438,12 +438,12 @@ export default function DataTable<TData extends object>({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-line">
+          <tbody className="divide-y divide-line-subtle">
             {pagedData.length === 0 ? (
               <tr>
                 <td
                   colSpan={visibleColumns.length + (inspectable ? 1 : 0)}
-                  className="px-4 py-8 text-center text-[13px] text-muted"
+                  className="px-4 py-10 text-center text-[13px] text-muted"
                 >
                   Tidak ada baris yang cocok dengan “{searchQuery}”.
                 </td>
@@ -454,10 +454,10 @@ export default function DataTable<TData extends object>({
                   key={rIdx}
                   onClick={() => onRowClick?.(row)}
                   className={[
-                    "transition-colors duration-[120ms] ease-out group/row",
+                    "transition-colors duration-[110ms] ease-out group/row",
                     onRowClick
-                      ? "cursor-pointer hover:bg-subtle"
-                      : "hover:bg-subtle/70",
+                      ? "cursor-pointer [@media(hover:hover)]:hover:bg-empiris-bg/45"
+                      : "[@media(hover:hover)]:hover:bg-subtle/60",
                   ].join(" ")}
                 >
                   {inspectable && (
@@ -469,11 +469,11 @@ export default function DataTable<TData extends object>({
                           setInspectedRow(row);
                         }}
                         className="text-muted hover:text-fg p-1 hover:bg-subtle transition-colors cursor-pointer"
-                        style={{ borderRadius: "var(--radius-sm)" }}
+                        style={{ borderRadius: "var(--radius-xs)" }}
                         title="Lihat detail baris"
                         aria-label="Lihat detail baris"
                       >
-                        <Eye size={13} strokeWidth={1.5} />
+                        <Eye size={13} strokeWidth={1.6} />
                       </button>
                     </td>
                   )}
@@ -510,7 +510,7 @@ export default function DataTable<TData extends object>({
                             : "text-left",
                           canCopy ? "cursor-copy group/cell" : "",
                           isSticky
-                            ? "sticky left-0 z-10 bg-surface group-hover/row:bg-subtle border-r border-line"
+                            ? "sticky left-0 z-10 bg-surface group-hover/row:bg-subtle/70 border-r border-line"
                             : "",
                         ].join(" ")}
                       >
@@ -533,9 +533,9 @@ export default function DataTable<TData extends object>({
                               aria-hidden
                             >
                               {isCopied ? (
-                                <Check size={11} strokeWidth={1.5} />
+                                <Check size={11} strokeWidth={1.8} />
                               ) : (
-                                <Copy size={10} strokeWidth={1.5} />
+                                <Copy size={10} strokeWidth={1.6} />
                               )}
                             </span>
                           )}
@@ -566,19 +566,19 @@ export default function DataTable<TData extends object>({
               type="button"
               disabled={safePage === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-surface border border-line text-fg disabled:opacity-40 hover:border-fg/35 cursor-pointer disabled:cursor-not-allowed"
+              className="vela-pressable inline-flex items-center gap-1 px-2.5 py-1 bg-surface border border-line text-fg disabled:opacity-40 hover:border-fg/30 cursor-pointer disabled:cursor-not-allowed"
               style={{ borderRadius: "var(--radius-sm)" }}
             >
               <ChevronLeft size={13} /> Sebelumnya
             </button>
-            <span className="px-2 tabular-nums font-medium text-fg">
+            <span className="px-2 tabular-nums font-semibold text-fg">
               Hal. {safePage + 1} / {totalPages}
             </span>
             <button
               type="button"
               disabled={safePage >= totalPages - 1}
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-surface border border-line text-fg disabled:opacity-40 hover:border-fg/35 cursor-pointer disabled:cursor-not-allowed"
+              className="vela-pressable inline-flex items-center gap-1 px-2.5 py-1 bg-surface border border-line text-fg disabled:opacity-40 hover:border-fg/30 cursor-pointer disabled:cursor-not-allowed"
               style={{ borderRadius: "var(--radius-sm)" }}
             >
               Berikutnya <ChevronRight size={13} />
@@ -622,13 +622,13 @@ export default function DataTable<TData extends object>({
                       {isCopied ? (
                         <Check
                           size={12}
-                          strokeWidth={1.5}
+                          strokeWidth={1.8}
                           className="text-good shrink-0"
                         />
                       ) : (
                         <Copy
                           size={11}
-                          strokeWidth={1.5}
+                          strokeWidth={1.6}
                           className="text-muted shrink-0"
                         />
                       )}

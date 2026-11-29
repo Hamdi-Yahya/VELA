@@ -11,7 +11,7 @@ interface ErrorStateProps {
   };
 }
 
-/** State error sesuai design.md §7.5 — kartu garis kiri 3px merah + penyebab + tombol coba lagi */
+/** State error VELA — permukaan alert presisi dengan opsi pemulihan jelas */
 export default function ErrorState({
   title = "Terjadi kesalahan",
   reason,
@@ -20,14 +20,25 @@ export default function ErrorState({
 }: ErrorStateProps) {
   return (
     <div
-      className="border border-line border-l-[3px] border-l-critical bg-critical-bg px-4 py-3.5 flex items-start gap-3"
+      className="relative overflow-hidden border border-critical/30 bg-critical-bg px-4 py-3.5 flex items-start gap-3 vela-panel-enter"
       style={{ borderRadius: "var(--radius-md)" }}
       role="alert"
     >
-      <AlertCircle size={16} strokeWidth={1.5} className="text-critical shrink-0 mt-0.5" aria-hidden />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-critical"
+      />
+      <div
+        className="w-7 h-7 flex items-center justify-center bg-surface border border-critical/25 text-critical shrink-0 mt-0.5"
+        style={{ borderRadius: "var(--radius-xs)" }}
+      >
+        <AlertCircle size={15} strokeWidth={1.7} aria-hidden />
+      </div>
       <div className="flex flex-col gap-1.5 min-w-0 flex-1">
-        <p className="font-semibold text-sm text-fg">{title}</p>
-        {reason && <p className="text-[13px] text-fg-2 leading-relaxed">{reason}</p>}
+        <p className="font-semibold text-[13.5px] text-fg">{title}</p>
+        {reason && (
+          <p className="text-[13px] text-fg-2 leading-relaxed">{reason}</p>
+        )}
         {(onRetry || altAction) && (
           <div className="flex flex-wrap gap-2 mt-1">
             {onRetry && (

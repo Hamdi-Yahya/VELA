@@ -90,13 +90,18 @@ export default function About() {
       {/* Showcase Brand & Filosofi Logo VELA */}
       <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-6 items-stretch">
         <div
-          className="flex flex-col items-center justify-center p-7 border border-line text-center"
+          className="relative overflow-hidden flex flex-col items-center justify-center p-7 border border-line text-center"
           style={{
-            backgroundColor: "#0c0a1d",
+            backgroundColor: "#080a12",
             borderRadius: "var(--radius-lg)",
-            boxShadow: "var(--card-shadow)",
+            boxShadow:
+              "inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--card-shadow)",
           }}
         >
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-empiris-vivid opacity-90"
+          />
           <img
             src="/vela-brand-dark.png"
             alt="Logo VELA — Visual Exploration & Literature Assistant"
@@ -110,7 +115,7 @@ export default function About() {
         <Card padding="lg" className="flex flex-col justify-between gap-5">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-semibold text-fg">
+              <h2 className="vela-heading text-base font-semibold text-fg">
                 Filosofi Brand &amp; Logo VELA
               </h2>
               <div className="flex items-center gap-1.5">
@@ -266,9 +271,10 @@ export default function About() {
               key={item.id}
               id={`glosarium-${item.id}`}
               padding="md"
+              interactive
               className="space-y-2.5 scroll-mt-20"
             >
-              <h3 className="text-sm font-semibold text-fg">{item.term}</h3>
+              <h3 className="vela-heading text-sm font-semibold text-fg">{item.term}</h3>
               <p className="text-xs text-fg-2 leading-relaxed">
                 {item.definition}
               </p>

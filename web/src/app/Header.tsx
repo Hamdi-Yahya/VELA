@@ -116,7 +116,7 @@ function resolveBreadcrumb(pathname: string, search: string): {
   return { group: "Kompas Utama", title: "VELA", compass: "neutral" };
 }
 
-/** Header atas VELA 56px — Breadcrumb Dual-Compass, Pencarian Cepat, & Status Engine */
+/** Header atas VELA 56px — permukaan transparan presisi, Breadcrumb Dual-Compass, Command Bar, & Status Engine */
 export default function Header({
   onOpenMobileMenu,
   apiStatus,
@@ -142,21 +142,21 @@ export default function Header({
         : "bg-muted";
 
   return (
-    <header className="h-14 flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 lg:px-8 border-b border-line bg-surface shrink-0 sticky top-0 z-30 print:hidden overflow-x-clip">
+    <header className="h-14 flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 lg:px-9 border-b border-line bg-surface/85 backdrop-blur-md shrink-0 sticky top-0 z-30 print:hidden overflow-x-clip">
       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          className="lg:hidden shrink-0 text-fg-2 hover:text-fg hover:bg-subtle p-1.5 border border-line transition-colors duration-[120ms] ease-out cursor-pointer"
+          className="vela-pressable lg:hidden shrink-0 text-fg-2 hover:text-fg hover:bg-subtle p-1.5 border border-line cursor-pointer"
           style={{ borderRadius: "var(--radius-sm)" }}
           aria-label="Buka menu navigasi"
         >
-          <Menu size={16} strokeWidth={1.5} />
+          <Menu size={16} strokeWidth={1.6} />
         </button>
 
         <nav
           aria-label="Breadcrumb"
-          className="hidden sm:flex items-center gap-1.5 text-xs min-w-0"
+          className="hidden sm:flex items-center gap-1.5 text-[12.5px] min-w-0"
         >
           <span className="inline-flex items-center gap-1.5 text-muted shrink-0">
             <span
@@ -167,8 +167,8 @@ export default function Header({
           </span>
           <ChevronRight
             size={13}
-            strokeWidth={1.5}
-            className="text-muted shrink-0"
+            strokeWidth={1.6}
+            className="text-muted/70 shrink-0"
             aria-hidden
           />
           <span className="font-semibold text-fg truncate">{crumb.title}</span>
@@ -176,8 +176,8 @@ export default function Header({
             <>
               <ChevronRight
                 size={13}
-                strokeWidth={1.5}
-                className="text-muted shrink-0"
+                strokeWidth={1.6}
+                className="text-muted/70 shrink-0"
                 aria-hidden
               />
               <span className="text-fg-2 truncate">{crumb.sub}</span>
@@ -204,30 +204,25 @@ export default function Header({
           type="button"
           data-tour="quick-search"
           onClick={() => openPalette(true)}
-          className="inline-flex items-center gap-2 px-2 sm:px-2.5 py-1.5 text-xs text-muted hover:text-fg bg-subtle/60 hover:bg-subtle border border-line transition-colors duration-[120ms] ease-out cursor-pointer"
+          className="vela-pressable inline-flex items-center gap-2 px-2 sm:px-2.5 py-1.5 text-xs text-muted hover:text-fg bg-subtle/70 hover:bg-subtle border border-line cursor-pointer"
           style={{ borderRadius: "var(--radius-sm)" }}
           aria-label="Buka pencarian cepat (Ctrl+K)"
           title="Cari halaman atau aksi (Ctrl+K)"
         >
-          <Search size={13} strokeWidth={1.5} className="shrink-0" />
+          <Search size={13} strokeWidth={1.6} className="shrink-0" />
           <span className="hidden md:inline">Cari cepat…</span>
-          <kbd
-            className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono bg-surface border border-line text-muted leading-none"
-            style={{ borderRadius: 5 }}
-          >
-            Ctrl K
-          </kbd>
+          <kbd className="hidden md:inline-flex vela-kbd ml-0.5">Ctrl K</kbd>
         </button>
 
         <button
           type="button"
           onClick={toggleCopilot}
-          className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs font-medium text-empiris bg-empiris-bg hover:border-empiris border border-empiris-border transition-colors duration-[120ms] ease-out cursor-pointer"
+          className="vela-pressable inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-empiris bg-empiris-bg hover:border-empiris border border-empiris-border cursor-pointer"
           style={{ borderRadius: "var(--radius-sm)" }}
           aria-label="Buka panel asisten Tanya VELA (Ctrl+J)"
           title="Tanya VELA Copilot (Ctrl+J)"
         >
-          <Sparkles size={13} strokeWidth={1.7} className="shrink-0" />
+          <Sparkles size={13} strokeWidth={1.8} className="shrink-0" />
           <span className="hidden xl:inline">Tanya VELA</span>
         </button>
 
@@ -235,24 +230,28 @@ export default function Header({
           type="button"
           onClick={onCheckApi}
           disabled={apiStatus === "checking"}
-          className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/35 transition-colors duration-[120ms] ease-out cursor-pointer disabled:cursor-wait"
+          className="vela-pressable inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/30 cursor-pointer disabled:cursor-wait"
           style={{ borderRadius: "var(--radius-sm)" }}
           title="Status koneksi backend API VELA. Klik untuk periksa ulang."
           aria-label={`Status server: ${statusText}. Klik untuk periksa ulang.`}
         >
-          <span
-            className={[
-              "w-2 h-2 rounded-full shrink-0",
-              apiStatus === "ok"
-                ? "bg-good"
-                : apiStatus === "down"
-                  ? "bg-warning"
-                  : "bg-muted",
-            ].join(" ")}
-            aria-hidden
-          />
+          <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
+            {apiStatus === "ok" && (
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-good opacity-40" />
+            )}
+            <span
+              className={[
+                "relative inline-flex rounded-full h-2 w-2",
+                apiStatus === "ok"
+                  ? "bg-good"
+                  : apiStatus === "down"
+                    ? "bg-warning"
+                    : "bg-muted",
+              ].join(" ")}
+            />
+          </span>
           <span className="hidden md:inline">{statusText}</span>
-          {apiStatus === "down" && <RefreshCw size={11} strokeWidth={1.5} />}
+          {apiStatus === "down" && <RefreshCw size={11} strokeWidth={1.6} />}
         </button>
 
         <ThemeToggle />
