@@ -19,6 +19,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import {
+  Archive,
   Check,
   CheckCircle2,
   Code2,
@@ -29,6 +30,7 @@ import {
   History,
   LayoutTemplate,
   Network,
+  Package,
   Pencil,
   Play,
   Plus,
@@ -43,12 +45,14 @@ import PageHeader from "../../components/ui/PageHeader";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import { Checkbox, Input, Select } from "../../components/ui/Input";
-import { ConfirmDialog } from "../../components/ui/Dialog";
+import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
 import StatusBadge from "../../components/ui/StatusBadge";
 import ErrorState from "../../components/ui/ErrorState";
 import {
   exportGraph,
+  exportGraphArtifact,
   fetchGraphNodes,
+  fetchGraphPlugins,
   runGraphPipeline,
   validateGraph,
 } from "../../lib/api/graph";
@@ -204,6 +208,12 @@ export default function NodeEditor() {
     staleTime: 5 * 60 * 1000,
   });
 
+  const pluginsQuery = useQuery({
+    queryKey: ["graph-plugins"],
+    queryFn: fetchGraphPlugins,
+    staleTime: 5 * 60 * 1000,
+  });
+
   const specMap = useMemo(() => {
     const map = new Map<string, GraphNodeSpec>();
     (nodesQuery.data?.nodes ?? []).forEach((n) => map.set(n.id, n));
@@ -247,6 +257,9 @@ export default function NodeEditor() {
   const [runHistory, setRunHistory] = useState<PipelineRunRecord[]>([]);
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pluginsDialogOpen, setPluginsDialogOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState<string | null>(null);
 
   const activeWorkspace = useMemo(
     () => graphWorkspaces.find((w) => w.id === activeGraphId) ?? null,
@@ -795,6 +808,58 @@ export default function NodeEditor() {
     URL.revokeObjectURL(url);
   };
 
+  const handleExportArtifact = async (
+    fmt: "py" | "ipynb" | "csv" | "pkl" | "zip"
+  ) => {
+    if (!nodes.length) return;
+    if (fmt === "pkl" && !sourceFile) {
+      addToast(
+        "Unggah dataset CSV di Overview terlebih dahulu untuk mengekspor model .pkl terlatih.",
+        "warning"
+      );
+      return;
+    }
+    setExportingFormat(fmt);
+    try {
+      const csvText = sourceFile ? await sourceFile.text() : undefined;
+      const primaryTask = analysis?.ml_intelligence?.task_detection?.primary_task;
+      const runsPayload = runHistory.map((run) => {
+        const metricNode = run.nodes.find((n) => n.metrics);
+        return {
+          id: run.id,
+          status: "completed",
+          created_at: run.ranAt,
+          notes: `${run.nodeCount} node`,
+          metrics: metricNode?.metrics ?? {},
+        };
+      });
+      const { blob, filename } = await exportGraphArtifact({
+        format: fmt,
+        graph: toPayload(),
+        target: primaryTask?.target || "target",
+        task: primaryTask?.task || selectedPreset,
+        datasetName: analysis?.filename || sourceFile?.name || "dataset.csv",
+        csvText,
+        runs: runsPayload,
+        projectName: activeWorkspace?.name || "VELA ML Experiment",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      addToast(`Berhasil mengekspor artefak ${filename}.`, "success");
+    } catch (err) {
+      addToast(
+        err instanceof Error ? err.message : `Gagal mengekspor format .${fmt}.`,
+        "error"
+      );
+    } finally {
+      setExportingFormat(null);
+    }
+  };
+
   const importGraphJson = async (file: File) => {
     try {
       const parsed = JSON.parse(await file.text()) as GraphPayload;
@@ -910,6 +975,23 @@ export default function NodeEditor() {
               disabled={!nodes.length}
             >
               Validasi
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Package size={13} />}
+              onClick={() => setPluginsDialogOpen(true)}
+            >
+              Plugin ML
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Archive size={13} />}
+              onClick={() => setExportDialogOpen(true)}
+              disabled={!nodes.length}
+            >
+              Ekspor Artefak
             </Button>
             <Button
               variant="secondary"
@@ -1685,6 +1767,124 @@ export default function NodeEditor() {
         </kbd>{" "}
         Duplikasi node.
       </p>
+
+      <Dialog
+        open={pluginsDialogOpen}
+        onClose={() => setPluginsDialogOpen(false)}
+        title="Ekstensi & Plugin ML Opsional (Paritas Desktop)"
+        description="Status paket XGBoost, LightGBM, dan imbalanced-learn di lingkungan backend Python."
+        size="md"
+      >
+        <div className="space-y-3 text-xs">
+          {pluginsQuery.isLoading ? (
+            <p className="text-muted">Memeriksa plugin di server...</p>
+          ) : pluginsQuery.isError ? (
+            <p className="text-warning">
+              Gagal mengambil daftar plugin dari backend FastAPI.
+            </p>
+          ) : (
+            (pluginsQuery.data?.plugins ?? []).map((plugin) => (
+              <div
+                key={plugin.name}
+                className="p-3 border border-line bg-subtle/50 space-y-2"
+                style={{ borderRadius: "var(--radius-sm)" }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="font-semibold text-fg">
+                      {plugin.name}{" "}
+                      <span className="font-mono text-muted font-normal">
+                        ({plugin.package} &gt;= {plugin.min_version})
+                      </span>
+                    </p>
+                    <p className="text-muted">{plugin.description}</p>
+                  </div>
+                  <StatusBadge
+                    kind={plugin.installed ? "good" : "warning"}
+                    label={
+                      plugin.installed
+                        ? `Terpasang v${plugin.version || "ok"}`
+                        : "Belum terpasang"
+                    }
+                  />
+                </div>
+                {plugin.estimators.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {plugin.estimators.map((est) => (
+                      <StatusBadge
+                        key={est.id}
+                        kind="info"
+                        label={`${est.name} (${est.category})`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={exportDialogOpen}
+        onClose={() => setExportDialogOpen(false)}
+        title="Ekspor Artefak Pipeline Reproducible (5 Format Desktop)"
+        description="Ekspor pipeline ke Python script, Jupyter Notebook, ringkasan eksperimen CSV, model Pickle terlatih, atau bundel proyek ZIP lengkap."
+        size="md"
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          {(
+            [
+              {
+                fmt: "py" as const,
+                title: "Script Python (.py)",
+                desc: "Kode scikit-learn mandiri siap jalankan.",
+              },
+              {
+                fmt: "ipynb" as const,
+                title: "Jupyter Notebook (.ipynb)",
+                desc: "Notebook terstruktur lengkap dengan sel markdown.",
+              },
+              {
+                fmt: "csv" as const,
+                title: "Ringkasan Run (.csv)",
+                desc: "Tabel hasil metrik eksperimen pipeline.",
+              },
+              {
+                fmt: "pkl" as const,
+                title: "Model Terlatih (.pkl)",
+                desc: "Latih pipeline pada dataset aktif & simpan Pickle.",
+              },
+              {
+                fmt: "zip" as const,
+                title: "Bundel Proyek Lengkap (.zip)",
+                desc: "Berisi pipeline.py, notebook.ipynb, graph.json, project.json, runs.csv & model.pkl.",
+              },
+            ] as const
+          ).map((item) => (
+            <div
+              key={item.fmt}
+              className="p-3 border border-line bg-subtle/40 flex flex-col justify-between gap-2.5"
+              style={{ borderRadius: "var(--radius-sm)" }}
+            >
+              <div>
+                <p className="font-semibold text-fg">{item.title}</p>
+                <p className="text-muted mt-0.5">{item.desc}</p>
+              </div>
+              <Button
+                variant={item.fmt === "zip" ? "empiris" : "secondary"}
+                size="sm"
+                loading={exportingFormat === item.fmt}
+                disabled={exportingFormat !== null}
+                icon={<Download size={12} />}
+                onClick={() => void handleExportArtifact(item.fmt)}
+              >
+                Unduh .{item.fmt}
+              </Button>
+            </div>
+          ))}
+        </div>
+      </Dialog>
 
       <ConfirmDialog
         open={confirmDeleteGraph}

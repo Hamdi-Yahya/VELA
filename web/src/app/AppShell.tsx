@@ -6,6 +6,7 @@ import { ToastContainer } from "../components/ui/Toast";
 import CommandPalette from "../components/ui/CommandPalette";
 import ProjectManagerDialog from "../components/ui/ProjectManagerDialog";
 import CopilotDrawer from "../components/ui/CopilotDrawer";
+import AccessibilityRuntime from "../components/ui/AccessibilityRuntime";
 import Tour from "./Tour";
 import { checkHealth } from "../lib/api/client";
 import { RefreshCw, AlertCircle } from "lucide-react";
@@ -106,6 +107,7 @@ export default function AppShell() {
       <CommandPalette onCheckApi={probe} />
       <ProjectManagerDialog />
       <CopilotDrawer />
+      <AccessibilityRuntime />
       <Tour />
       <ToastContainer />
     </div>
