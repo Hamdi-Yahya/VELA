@@ -1,5 +1,19 @@
 import type { ResearchPaper } from "./types";
 
+/** Bersihkan prefix https://doi.org/ agar DOI murni tidak pernah terduplikasi */
+export function normalizeDoi(raw?: string | null): string {
+  if (!raw) return "";
+  return raw
+    .trim()
+    .replace(/^https?:\/\/(dx\.)?doi\.org\//i, "")
+    .replace(/^doi:\s*/i, "");
+}
+
+export function formatDoiUrl(raw?: string | null): string | null {
+  const clean = normalizeDoi(raw);
+  return clean ? `https://doi.org/${clean}` : null;
+}
+
 export function formatCitationApa(p: ResearchPaper): string {
   const authors = p.authors?.length
     ? p.authors.length > 3
@@ -8,8 +22,9 @@ export function formatCitationApa(p: ResearchPaper): string {
     : "Anonim";
   const year = p.year ? `(${p.year})` : "(n.d.)";
   const venue = p.venue ? ` ${p.venue}.` : "";
-  const doi = p.doi ? ` https://doi.org/${p.doi}` : p.url ? ` ${p.url}` : "";
-  return `${authors} ${year}. ${p.title}.${venue}${doi}`;
+  const doiUrl = formatDoiUrl(p.doi);
+  const link = doiUrl ? ` ${doiUrl}` : p.url ? ` ${p.url}` : "";
+  return `${authors} ${year}. ${p.title}.${venue}${link}`;
 }
 
 export function formatCitationBibtex(p: ResearchPaper, index = 0): string {
@@ -25,7 +40,7 @@ export function formatCitationBibtex(p: ResearchPaper, index = 0): string {
   author = {${(p.authors ?? ["Unknown"]).join(" and ")}},
   year = {${p.year ?? ""}},
   journal = {${p.venue ?? ""}},
-  doi = {${p.doi ?? ""}},
+  doi = {${normalizeDoi(p.doi)}},
   url = {${p.url ?? ""}}
 }`;
 }
@@ -39,7 +54,8 @@ export function formatCitationRis(p: ResearchPaper): string {
   }
   if (p.year) lines.push(`PY  - ${p.year}`);
   if (p.venue) lines.push(`JO  - ${p.venue}`);
-  if (p.doi) lines.push(`DO  - ${p.doi}`);
+  const cleanDoi = normalizeDoi(p.doi);
+  if (cleanDoi) lines.push(`DO  - ${cleanDoi}`);
   if (p.url) lines.push(`UR  - ${p.url}`);
   if (p.abstract) {
     lines.push(`AB  - ${p.abstract.replace(/[\r\n]+/g, " ")}`);

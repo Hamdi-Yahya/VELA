@@ -80,6 +80,11 @@ export const router = createBrowserRouter([
         element: <Navigate to="/riset?tab=gap" replace />,
       },
       {
+        // Alias /pustaka → /riset agar tidak mental ke Overview
+        path: "pustaka",
+        element: <Navigate to="/riset" replace />,
+      },
+      {
         path: "laporan",
         element: (
           <Suspense fallback={<PageLoader />}>

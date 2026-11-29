@@ -142,12 +142,12 @@ export default function Header({
         : "bg-muted";
 
   return (
-    <header className="h-14 flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 border-b border-line bg-surface shrink-0 sticky top-0 z-30 print:hidden">
-      <div className="flex items-center gap-2.5 min-w-0">
+    <header className="h-14 flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 lg:px-8 border-b border-line bg-surface shrink-0 sticky top-0 z-30 print:hidden overflow-x-clip">
+      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          className="lg:hidden text-fg-2 hover:text-fg hover:bg-subtle p-1.5 border border-line transition-colors duration-[120ms] ease-out cursor-pointer"
+          className="lg:hidden shrink-0 text-fg-2 hover:text-fg hover:bg-subtle p-1.5 border border-line transition-colors duration-[120ms] ease-out cursor-pointer"
           style={{ borderRadius: "var(--radius-sm)" }}
           aria-label="Buka menu navigasi"
         >
@@ -185,20 +185,26 @@ export default function Header({
           )}
         </nav>
 
-        <span className="sm:hidden flex items-center gap-1.5 text-sm font-semibold text-fg tracking-tight truncate">
-          <img src="/vela-mark.png" alt="" className="w-4 h-4 object-contain" />
-          {crumb.title}
+        <span className="sm:hidden flex items-center gap-1.5 text-xs font-semibold text-fg tracking-tight min-w-0">
+          <img
+            src="/vela-mark.png"
+            alt=""
+            className="w-4 h-4 object-contain shrink-0"
+          />
+          <span className="truncate hidden min-[440px]:inline">
+            {crumb.title}
+          </span>
         </span>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
         <DatasetSwitcher />
 
         <button
           type="button"
           data-tour="quick-search"
           onClick={() => openPalette(true)}
-          className="inline-flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted hover:text-fg bg-subtle/60 hover:bg-subtle border border-line transition-colors duration-[120ms] ease-out cursor-pointer"
+          className="inline-flex items-center gap-2 px-2 sm:px-2.5 py-1.5 text-xs text-muted hover:text-fg bg-subtle/60 hover:bg-subtle border border-line transition-colors duration-[120ms] ease-out cursor-pointer"
           style={{ borderRadius: "var(--radius-sm)" }}
           aria-label="Buka pencarian cepat (Ctrl+K)"
           title="Cari halaman atau aksi (Ctrl+K)"
@@ -206,7 +212,7 @@ export default function Header({
           <Search size={13} strokeWidth={1.5} className="shrink-0" />
           <span className="hidden md:inline">Cari cepat…</span>
           <kbd
-            className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono bg-surface border border-line text-muted leading-none"
+            className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono bg-surface border border-line text-muted leading-none"
             style={{ borderRadius: 5 }}
           >
             Ctrl K
@@ -216,7 +222,7 @@ export default function Header({
         <button
           type="button"
           onClick={toggleCopilot}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-empiris bg-empiris-bg hover:border-empiris border border-empiris-border transition-colors duration-[120ms] ease-out cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs font-medium text-empiris bg-empiris-bg hover:border-empiris border border-empiris-border transition-colors duration-[120ms] ease-out cursor-pointer"
           style={{ borderRadius: "var(--radius-sm)" }}
           aria-label="Buka panel asisten Tanya VELA (Ctrl+J)"
           title="Tanya VELA Copilot (Ctrl+J)"
@@ -229,7 +235,7 @@ export default function Header({
           type="button"
           onClick={onCheckApi}
           disabled={apiStatus === "checking"}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/35 transition-colors duration-[120ms] ease-out cursor-pointer disabled:cursor-wait"
+          className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/35 transition-colors duration-[120ms] ease-out cursor-pointer disabled:cursor-wait"
           style={{ borderRadius: "var(--radius-sm)" }}
           title="Status koneksi backend API VELA. Klik untuk periksa ulang."
           aria-label={`Status server: ${statusText}. Klik untuk periksa ulang.`}

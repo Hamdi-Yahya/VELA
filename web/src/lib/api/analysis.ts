@@ -119,7 +119,12 @@ export type MlReadinessResult = {
     summary: string;
     status: string;
     imbalance_ratio?: number | null;
-    classes: Array<{ label: string; count: number; percentage: number }>;
+    classes: Array<{
+      class?: string;
+      label?: string;
+      count: number;
+      percentage: number;
+    }>;
   };
   leakage: {
     summary: string;

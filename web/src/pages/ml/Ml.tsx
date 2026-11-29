@@ -55,6 +55,58 @@ const METRIC_LABELS: Record<string, string> = {
   davies_bouldin_score: "Davies-Bouldin",
 };
 
+/** Terjemahkan pesan ringkasan Inggris bawaan dari engine ml_readiness.py agar UI konsisten Bahasa Indonesia */
+function localizeReadinessText(raw?: string | null): string {
+  if (!raw) return "";
+  let text = raw.trim();
+  text = text.replace(
+    /Recommendations are analytical suggestions, not decisions\.?/gi,
+    "Rekomendasi ini bersifat saran analitis untuk membantu keputusan eksperimen, bukan keputusan mutlak."
+  );
+  text = text.replace(
+    /(\d+)\s+suspicious feature\(s\) detected\.?/gi,
+    "Terdeteksi $1 fitur yang berpotensi menyebabkan kebocoran data (data leakage)."
+  );
+  text = text.replace(
+    /No obvious leakage features detected\.?/gi,
+    "Tidak terdeteksi fitur dengan indikasi kebocoran data yang mencolok."
+  );
+  text = text.replace(
+    /Reviewed\s+(\d+)\s+columns?\s+across\s+(\d[\d,]*)\s+rows?\.?/gi,
+    "Memeriksa $1 kolom pada $2 baris data."
+  );
+  text = text.replace(
+    /(\d+)\s+classes?\s+detected\s+for\s+target\s+'([^']+)'\.?/gi,
+    "Terdeteksi $1 kelas pada kolom target '$2'."
+  );
+  text = text.replace(/Target not detected\.?/gi, "Kolom target belum terdeteksi.");
+  text = text.replace(
+    /Not applicable for this dataset\.?/gi,
+    "Tidak berlaku untuk jenis tugas dataset ini."
+  );
+  text = text.replace(
+    /Binary Classification target '([^']+)' detected\.?/gi,
+    "Terdeteksi target klasifikasi biner '$1'."
+  );
+  text = text.replace(
+    /Multiclass Classification target '([^']+)' detected\.?/gi,
+    "Terdeteksi target klasifikasi multi-kelas '$1'."
+  );
+  text = text.replace(
+    /Regression target '([^']+)' detected\.?/gi,
+    "Terdeteksi target regresi '$1'."
+  );
+  text = text.replace(
+    /Recommended\s+(\d+\/\d+)\s+split:\s*(\d[\d,]*)\s+train,\s*(\d[\d,]*)\s+test rows\.?/gi,
+    "Rekomendasi pembagian data $1: $2 baris latih, $3 baris uji."
+  );
+  text = text.replace(
+    /(\d+)\s+categorical column\(s\) need encoding;\s*(\d+)\s+numeric group\(s\) have scaling guidance\.?/gi,
+    "$1 kolom kategori memerlukan encoding; $2 kelompok numerik memiliki panduan penskalaan."
+  );
+  return text;
+}
+
 function explainMetricPlain(metricKey: string, val: number): string {
   if (!Number.isFinite(val)) return "";
   switch (metricKey) {
@@ -551,7 +603,9 @@ export default function Ml() {
               <h2 className="text-base font-semibold text-fg">
                 Audit kesiapan ML (sebelum melatih model)
               </h2>
-              <p className="text-xs text-fg-2 mt-0.5">{readiness.summary_note}</p>
+              <p className="text-xs text-fg-2 mt-0.5">
+                {localizeReadinessText(readiness.summary_note)}
+              </p>
             </div>
             <StatusBadge
               kind={
@@ -561,7 +615,10 @@ export default function Ml() {
                     ? "warning"
                     : "good"
               }
-              label={readiness.problem_definition?.summary ?? "Audit selesai"}
+              label={
+                localizeReadinessText(readiness.problem_definition?.summary) ||
+                "Audit selesai"
+              }
             />
           </div>
 
@@ -570,12 +627,15 @@ export default function Ml() {
               <h3 className="text-sm font-semibold text-fg">
                 Kebocoran data (data leakage)
               </h3>
-              <p className="text-fg-2">{readiness.leakage?.summary}</p>
+              <p className="text-fg-2">
+                {localizeReadinessText(readiness.leakage?.summary)}
+              </p>
               {(readiness.leakage?.items?.length ?? 0) > 0 && (
                 <ul className="space-y-1 text-critical">
                   {readiness.leakage.items.map((item, i) => (
-                    <li key={i}>
-                      • <span className="font-mono">{item.column}</span>: {item.reason}
+                    <li key={`${item.column}-${i}`}>
+                      • <span className="font-mono">{item.column}</span>:{" "}
+                      {item.reason}
                     </li>
                   ))}
                 </ul>
@@ -583,29 +643,43 @@ export default function Ml() {
             </Card>
 
             <Card padding="md" className="space-y-2 text-xs">
-              <h3 className="text-sm font-semibold text-fg">Keseimbangan kelas</h3>
-              <p className="text-fg-2">{readiness.class_balance?.summary}</p>
+              <h3 className="text-sm font-semibold text-fg">
+                Keseimbangan kelas
+              </h3>
+              <p className="text-fg-2">
+                {localizeReadinessText(readiness.class_balance?.summary)}
+              </p>
               {readiness.class_balance?.applicable &&
                 (readiness.class_balance.classes?.length ?? 0) > 0 && (
                   <ul className="space-y-2 pt-1">
-                    {readiness.class_balance.classes.slice(0, 6).map((c) => (
-                      <li key={c.label}>
-                        <ScoreBar
-                          label={`${c.label} (${formatInt(c.count)})`}
-                          value={c.percentage}
-                        />
-                      </li>
-                    ))}
+                    {readiness.class_balance.classes
+                      .slice(0, 6)
+                      .map((c, idx) => {
+                        const clsLabel =
+                          c.class ?? c.label ?? `Kelas ${idx + 1}`;
+                        return (
+                          <li key={`${clsLabel}-${idx}`}>
+                            <ScoreBar
+                              label={`${clsLabel} (${formatInt(c.count)})`}
+                              value={c.percentage}
+                            />
+                          </li>
+                        );
+                      })}
                   </ul>
                 )}
             </Card>
 
             <Card padding="md" className="space-y-2 text-xs">
               <h3 className="text-sm font-semibold text-fg">
-                Saran pembagian data & preprocessing
+                Saran pembagian data &amp; preprocessing
               </h3>
-              <p className="text-fg-2">{readiness.split?.summary}</p>
-              <p className="text-fg-2">{readiness.preprocessing?.summary}</p>
+              <p className="text-fg-2">
+                {localizeReadinessText(readiness.split?.summary)}
+              </p>
+              <p className="text-fg-2">
+                {localizeReadinessText(readiness.preprocessing?.summary)}
+              </p>
               {(readiness.preprocessing?.recommendations ?? [])
                 .slice(0, 4)
                 .map((rec, i) => (
@@ -616,8 +690,12 @@ export default function Ml() {
             </Card>
 
             <Card padding="md" className="space-y-2 text-xs">
-              <h3 className="text-sm font-semibold text-fg">Tipe kolom & fitur</h3>
-              <p className="text-fg-2">{readiness.data_types?.summary}</p>
+              <h3 className="text-sm font-semibold text-fg">
+                Tipe kolom &amp; fitur
+              </h3>
+              <p className="text-fg-2">
+                {localizeReadinessText(readiness.data_types?.summary)}
+              </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {(readiness.data_types?.columns ?? []).slice(0, 12).map((col) => (
                   <span
@@ -727,6 +805,14 @@ export default function Ml() {
               {explainMetricPlain(activeEvalMetric, bestMetricValue)}
             </Card>
           )}
+
+          {selectedMethods.length > evalResults.length &&
+            evalResults.length > 0 && (
+              <Card padding="sm" tone="empiris" className="text-xs text-fg-2">
+                <strong className="text-fg">Catatan metode:</strong>{" "}
+                {evalResults.length} dari {selectedMethods.length} metode terpilih berhasil dievaluasi. Metode opsional (seperti XGBoost/CatBoost/LightGBM) dilewati otomatis apabila pustakanya belum terpasang di server Python atau tidak sesuai dengan karakteristik target.
+              </Card>
+            )}
 
           {evalChartData.length > 0 && (
             <Card padding="lg" className="space-y-4">
@@ -1217,9 +1303,9 @@ export default function Ml() {
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => navigate("/pustaka")}
+            onClick={() => navigate("/riset")}
           >
-            Cari pustaka & gap
+            Cari pustaka &amp; gap
           </Button>
           <Button
             variant="primary"

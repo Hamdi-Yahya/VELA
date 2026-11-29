@@ -8,7 +8,10 @@ import {
   Upload,
   FolderKanban,
 } from "lucide-react";
-import { useDatasetStore } from "../../lib/store/useDatasetStore";
+import {
+  ACTIVE_SESSION_ID,
+  useDatasetStore,
+} from "../../lib/store/useDatasetStore";
 import { useUiStore } from "../../lib/store/useUiStore";
 import { localDb, useLiveQuery } from "../../lib/local/db";
 import { formatInt } from "../../lib/format";
@@ -21,7 +24,14 @@ export default function DatasetSwitcher() {
   const openProjects = useUiStore((s) => s.setProjectModalOpen);
   const navigate = useNavigate();
 
-  const projectCount = useLiveQuery(() => localDb.projects.count(), [], 0);
+  const projectCount = useLiveQuery(
+    async () => {
+      const all = await localDb.projects.toArray();
+      return all.filter((p) => p.id !== ACTIVE_SESSION_ID).length;
+    },
+    [],
+    0
+  );
 
   if (!analysis) {
     return (
@@ -53,7 +63,7 @@ export default function DatasetSwitcher() {
         <button
           type="button"
           data-tour="project-switcher"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg bg-surface border border-line hover:border-empiris/60 transition-colors duration-[120ms] ease-out max-w-[240px] cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs text-fg bg-surface border border-line hover:border-empiris/60 transition-colors duration-[120ms] ease-out max-w-[118px] sm:max-w-[190px] lg:max-w-[240px] min-w-0 cursor-pointer"
           style={{ borderRadius: "var(--radius-sm)" }}
           aria-label="Menu dataset & proyek aktif"
         >

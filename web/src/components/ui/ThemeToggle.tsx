@@ -28,13 +28,13 @@ export default function ThemeToggle() {
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-strong transition-colors duration-[120ms] ease-out cursor-pointer"
+          className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-strong transition-colors duration-[120ms] ease-out cursor-pointer"
           style={{ borderRadius: "var(--radius-sm)" }}
           aria-label="Ganti tema tampilan"
         >
           {current.icon}
           <span className="hidden sm:inline">{current.label}</span>
-          <ChevronDown size={12} strokeWidth={1.5} />
+          <ChevronDown size={12} strokeWidth={1.5} className="hidden sm:inline" />
         </button>
       </DropdownMenu.Trigger>
 

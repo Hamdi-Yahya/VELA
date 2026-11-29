@@ -44,6 +44,7 @@ import {
   formatCitationApa,
   formatCitationBibtex,
   formatCitationRis,
+  formatDoiUrl,
 } from "../../lib/citations";
 import { generateLocalResearchGapSynthesis } from "../../lib/academicExplainer";
 import { useDatasetStore } from "../../lib/store/useDatasetStore";
@@ -440,7 +441,12 @@ export default function Research() {
               {providerEntries
                 .map(([name, rawStatus]) => {
                   const s = String(rawStatus ?? "").toLowerCase();
-                  if (s === "ok" || s === "success" || s.startsWith("ok")) {
+                  if (
+                    s === "ok" ||
+                    s === "success" ||
+                    s === "enabled" ||
+                    s.startsWith("ok")
+                  ) {
                     return `${name} ✓`;
                   }
                   const friendly =
@@ -448,8 +454,12 @@ export default function Research() {
                       ? "sibuk"
                       : s.includes("time")
                         ? "lambat"
-                        : s || "tidak tersedia";
-                  return `${name} — (${friendly})`;
+                        : s === "not_configured"
+                          ? "belum dikonfigurasi"
+                          : s === "disabled"
+                            ? "nonaktif"
+                            : s || "tidak tersedia";
+                  return `${name} (${friendly})`;
                 })
                 .join(" · ")}
             </p>
@@ -486,7 +496,7 @@ export default function Research() {
                   onClick={verifyAllSinta}
                   disabled={!!sintaJobId || !papers.length}
                 >
-                  Cek <Term id="sinta">SINTA</Term> semua
+                  Cek SINTA semua
                 </Button>
                 <Button
                   variant="secondary"
@@ -595,9 +605,7 @@ export default function Research() {
                 const sinta = sintaMap[key];
                 const idxInfo = indexMap[key];
                 const isSaved = savedKeySet.has(key);
-                const paperUrl =
-                  paper.url ||
-                  (paper.doi ? `https://doi.org/${paper.doi}` : null);
+                const paperUrl = paper.url || formatDoiUrl(paper.doi);
 
                 return (
                   <Card
@@ -607,7 +615,7 @@ export default function Research() {
                     tone={isSaved ? "literatur" : "default"}
                     className="space-y-2.5"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                       <div className="space-y-1.5 min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           {paper.source && (
@@ -747,13 +755,19 @@ export default function Research() {
                   <span>
                     Arah:{" "}
                     <strong className="text-fg">
-                      {result.trend.recent_direction === "RISING"
+                      {result.trend.recent_direction === "RISING" ||
+                      result.trend.recent_direction === "INCREASING"
                         ? "Naik"
-                        : result.trend.recent_direction === "FALLING"
+                        : result.trend.recent_direction === "FALLING" ||
+                            result.trend.recent_direction === "DECREASING"
                           ? "Turun"
-                          : result.trend.recent_direction === "STABLE"
+                          : result.trend.recent_direction === "STABLE" ||
+                              result.trend.recent_direction === "FLAT"
                             ? "Stabil"
-                            : result.trend.recent_direction}
+                            : result.trend.recent_direction ===
+                                "INSUFFICIENT_DATA"
+                              ? "Data terbatas"
+                              : result.trend.recent_direction}
                     </strong>
                   </span>
                 )}
