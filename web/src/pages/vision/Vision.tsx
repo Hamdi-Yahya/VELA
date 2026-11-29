@@ -18,9 +18,11 @@ import Metric from "../../components/ui/Metric";
 import StatusBadge from "../../components/ui/StatusBadge";
 import ErrorState from "../../components/ui/ErrorState";
 import ScoreBar from "../../components/ui/ScoreBar";
+import Tabs from "../../components/ui/Tabs";
 import { Dialog } from "../../components/ui/Dialog";
 import { Select } from "../../components/ui/Input";
 import { MonochromeBarChart } from "../../components/charts/MonochromeCharts";
+import VideoAuditTab from "./VideoAuditTab";
 import { analyzeVisionDataset } from "../../lib/api/vision";
 import { formatBytes, formatInt, formatNumber } from "../../lib/format";
 import type { VisionAnalysisResponse } from "../../lib/types.extra";
@@ -38,6 +40,7 @@ export default function Vision() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
 
+  const [activeTab, setActiveTab] = useState<"image" | "video">("image");
   const [files, setFiles] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
   const [task, setTask] = useState("classification");
@@ -120,11 +123,23 @@ export default function Vision() {
   return (
     <div className="space-y-8">
       <PageHeader
-        overline="Alat"
+        overline="Kompas Empiris · Computer Vision"
+        compass="empiris"
         title="Vision Intelligence"
-        lead="Unggah koleksi gambar, folder berlabel, atau arsip ZIP untuk inspeksi resolusi, kecerahan, keseimbangan kelas, dan saran model CV."
+        lead="Audit kualitas koleksi gambar (resolusi, kecerahan, keseimbangan kelas) maupun koleksi klip video (durasi, keyframe, rasio aspek) beserta saran arsitektur model."
       />
 
+      <Tabs
+        value={activeTab}
+        onValueChange={(id) => setActiveTab(id as "image" | "video")}
+        compass="empiris"
+        items={[
+          {
+            value: "image",
+            label: "Audit Dataset Gambar",
+            badge: files.length > 0 ? files.length : undefined,
+            content: (
+              <div className="space-y-8">
       {/* Area Upload & Kontrol */}
       <Card padding="lg" className="space-y-5">
         <div
@@ -586,6 +601,17 @@ export default function Vision() {
           </div>
         )}
       </Dialog>
+              </div>
+            ),
+          },
+          {
+            value: "video",
+            label: "Audit Dataset Video",
+            badge: "Lokal",
+            content: <VideoAuditTab />,
+          },
+        ]}
+      />
     </div>
   );
 }

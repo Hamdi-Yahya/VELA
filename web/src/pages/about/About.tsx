@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BookOpen,
   Compass,
+  Film,
   HardDrive,
   Info,
   Layers,
@@ -20,13 +21,16 @@ import StatusBadge from "../../components/ui/StatusBadge";
 import { GLOSSARY } from "../../content/glossary";
 import { clearAllLocalData, localDb, useLiveQuery } from "../../lib/local/db";
 import { useUiStore } from "../../lib/store/useUiStore";
+import CinematicCreditsModal from "./CinematicCreditsModal";
 
 /** Halaman Tentang VELA, Filosofi Brand, Glosarium Istilah, & Penyimpanan Lokal */
 export default function About() {
   const navigate = useNavigate();
   const addToast = useUiStore((s) => s.addToast);
+  const startTour = useUiStore((s) => s.startTour);
   const [glossarySearch, setGlossarySearch] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
+  const [creditsOpen, setCreditsOpen] = useState(false);
 
   const wsCount = useLiveQuery(() => localDb.workspaces.count(), [], 0);
   const verCount = useLiveQuery(() => localDb.datasetVersions.count(), [], 0);
@@ -58,6 +62,29 @@ export default function About() {
         compass="empiris"
         title="Tentang VELA"
         lead="Visual Exploration & Literature Assistant — platform riset SaaS modern yang menyatukan eksplorasi data empiris, pemodelan machine learning berbasis visual, dan navigasi literatur akademik."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Film size={13} strokeWidth={1.6} />}
+              onClick={() => setCreditsOpen(true)}
+            >
+              Kredit Sinematik
+            </Button>
+            <Button
+              variant="empiris"
+              size="sm"
+              icon={<Compass size={13} strokeWidth={1.6} />}
+              onClick={() => {
+                navigate("/");
+                startTour();
+              }}
+            >
+              Ulangi Tur Panduan
+            </Button>
+          </div>
+        }
       />
 
       {/* Showcase Brand & Filosofi Logo VELA */}
@@ -301,6 +328,11 @@ export default function About() {
         title="Hapus seluruh data lokal?"
         description="Semua notebook Editor Analisis, pipeline Node Editor, dan riwayat dataset bersih di browser ini akan terhapus permanen."
         confirmLabel="Ya, hapus semua"
+      />
+
+      <CinematicCreditsModal
+        open={creditsOpen}
+        onClose={() => setCreditsOpen(false)}
       />
     </div>
   );

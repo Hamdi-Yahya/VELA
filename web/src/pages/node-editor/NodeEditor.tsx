@@ -19,22 +19,31 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import {
+  Check,
   CheckCircle2,
   Code2,
+  Copy,
+  CopyPlus,
   Download,
+  Eraser,
+  History,
   LayoutTemplate,
   Network,
+  Pencil,
   Play,
   Plus,
+  Redo2,
   SlidersHorizontal,
   Trash2,
+  Undo2,
   Upload,
   X,
 } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
-import { Input, Select } from "../../components/ui/Input";
+import { Checkbox, Input, Select } from "../../components/ui/Input";
+import { ConfirmDialog } from "../../components/ui/Dialog";
 import StatusBadge from "../../components/ui/StatusBadge";
 import ErrorState from "../../components/ui/ErrorState";
 import {
@@ -45,7 +54,7 @@ import {
 } from "../../lib/api/graph";
 import { useDatasetStore } from "../../lib/store/useDatasetStore";
 import { useUiStore } from "../../lib/store/useUiStore";
-import { localDb } from "../../lib/local/db";
+import { localDb, useLiveQuery } from "../../lib/local/db";
 import type { GraphNodeSpec, GraphPayload } from "../../lib/types.extra";
 
 type FlowNodeData = {
@@ -56,18 +65,38 @@ type FlowNodeData = {
 
 type DoraFlowNode = Node<FlowNodeData, "dora">;
 
-/** Node monokrom patuh design.md §8.11: kotak putih/hitam border 1px, port bulat kecil, error border merah tipis + pesan */
+interface GraphSnapshot {
+  nodes: DoraFlowNode[];
+  edges: Edge[];
+}
+
+interface PipelineRunRecord {
+  id: string;
+  ranAt: string;
+  nodeCount: number;
+  warnings: string[];
+  nodes: Array<{
+    node_id: string;
+    name: string;
+    category: string;
+    status: string;
+    metrics?: Record<string, unknown>;
+    shape?: [number, number];
+  }>;
+}
+
+/** Node VELA dengan indikator kategori & error jelas */
 function DoraNode({ data, selected }: NodeProps<DoraFlowNode>) {
   const { spec, errorMsg } = data;
 
   return (
     <div
       className={[
-        "bg-surface border min-w-[192px] max-w-[236px] overflow-hidden",
+        "bg-surface border min-w-[196px] max-w-[244px] overflow-hidden transition-colors",
         errorMsg
           ? "border-critical"
           : selected
-            ? "border-line-strong"
+            ? "border-empiris shadow-sm"
             : "border-line hover:border-line-strong",
       ].join(" ")}
       style={{ borderRadius: "var(--radius-sm)" }}
@@ -111,7 +140,7 @@ function DoraNode({ data, selected }: NodeProps<DoraFlowNode>) {
             width: 8,
             height: 8,
             background: "var(--surface)",
-            border: `1.5px solid ${errorMsg ? "var(--critical)" : "var(--line-strong)"}`,
+            border: `1.5px solid ${errorMsg ? "var(--critical)" : "var(--empiris)"}`,
           }}
           title={`Input: ${inp.name} (${inp.type})`}
         />
@@ -127,7 +156,7 @@ function DoraNode({ data, selected }: NodeProps<DoraFlowNode>) {
             top: `${32 + ((idx + 1) / (spec.outputs.length + 1)) * 62}%`,
             width: 8,
             height: 8,
-            background: errorMsg ? "var(--critical)" : "var(--fg)",
+            background: errorMsg ? "var(--critical)" : "var(--empiris)",
             border: "1.5px solid var(--surface)",
           }}
           title={`Output: ${out.name} (${out.type})`}
@@ -138,14 +167,28 @@ function DoraNode({ data, selected }: NodeProps<DoraFlowNode>) {
 }
 
 const NODE_TYPES = { dora: DoraNode };
-const LOCAL_GRAPH_ID = "default-graph";
+const LEGACY_GRAPH_ID = "default-graph";
 
 const DEFAULT_EDGE_STYLE = {
   stroke: "var(--muted)",
   strokeWidth: 1.5,
 };
 
-/** Halaman Node Editor visual — patuh pada design.md §8.11, §6.2 & §12.1 */
+function cloneSnapshot(nodes: DoraFlowNode[], edges: Edge[]): GraphSnapshot {
+  return {
+    nodes: nodes.map((n) => ({
+      ...n,
+      position: { ...n.position },
+      data: {
+        ...n.data,
+        parameters: { ...n.data.parameters },
+      },
+    })),
+    edges: edges.map((e) => ({ ...e })),
+  };
+}
+
+/** Halaman Node Editor visual Studio Pro — Undo/Redo, Multi-Pipeline, Preset, Smart Form & Run History */
 export default function NodeEditor() {
   const navigate = useNavigate();
   const analysis = useDatasetStore((s) => s.analysis);
@@ -165,36 +208,119 @@ export default function NodeEditor() {
     return map;
   }, [nodesQuery.data]);
 
+  const graphWorkspaces = useLiveQuery(
+    () =>
+      localDb.workspaces
+        .where("kind")
+        .equals("graph")
+        .reverse()
+        .sortBy("updatedAt"),
+    [],
+    []
+  );
+
+  const [activeGraphId, setActiveGraphId] = useState<string>("");
+  const [renamingGraph, setRenamingGraph] = useState(false);
+  const [renameDraft, setRenameDraft] = useState("");
+  const [confirmDeleteGraph, setConfirmDeleteGraph] = useState(false);
+
   const [nodes, setNodes, onNodesChange] = useNodesState<DoraFlowNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [paletteFilter, setPaletteFilter] = useState("");
+  const [selectedPreset, setSelectedPreset] = useState<
+    "classification" | "regression" | "clustering"
+  >("classification");
+
+  // Undo / Redo stacks
+  const [past, setPast] = useState<GraphSnapshot[]>([]);
+  const [future, setFuture] = useState<GraphSnapshot[]>([]);
+
   const [validationRes, setValidationRes] = useState<{
     valid: boolean;
     errors: string[];
     warnings: string[];
   } | null>(null);
   const [exportedCode, setExportedCode] = useState<string | null>(null);
-  const [runResult, setRunResult] = useState<{
-    warnings: string[];
-    nodes: Array<{
-      node_id: string;
-      name: string;
-      category: string;
-      status: string;
-      metrics?: Record<string, unknown>;
-      shape?: [number, number];
-    }>;
-  } | null>(null);
+  const [runHistory, setRunHistory] = useState<PipelineRunRecord[]>([]);
+  const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Muat graph terakhir dari IndexedDB setelah specMap siap
-  const initializedRef = useRef(false);
+  const activeWorkspace = useMemo(
+    () => graphWorkspaces.find((w) => w.id === activeGraphId) ?? null,
+    [graphWorkspaces, activeGraphId]
+  );
+
+  const pushHistory = useCallback(() => {
+    setPast((prev) => [...prev.slice(-29), cloneSnapshot(nodes, edges)]);
+    setFuture([]);
+  }, [nodes, edges]);
+
+  const handleUndo = useCallback(() => {
+    setPast((prev) => {
+      if (!prev.length) return prev;
+      const last = prev[prev.length - 1];
+      setFuture((f) => [cloneSnapshot(nodes, edges), ...f.slice(0, 29)]);
+      setNodes(last.nodes);
+      setEdges(last.edges);
+      return prev.slice(0, -1);
+    });
+  }, [nodes, edges, setNodes, setEdges]);
+
+  const handleRedo = useCallback(() => {
+    setFuture((prev) => {
+      if (!prev.length) return prev;
+      const next = prev[0];
+      setPast((p) => [...p.slice(-29), cloneSnapshot(nodes, edges)]);
+      setNodes(next.nodes);
+      setEdges(next.edges);
+      return prev.slice(1);
+    });
+  }, [nodes, edges, setNodes, setEdges]);
+
+  // Inisialisasi workspace graph awal (migrasi dari default-graph bila ada)
+  const wsBootstrappedRef = useRef(false);
   useEffect(() => {
-    if (!specMap.size || initializedRef.current) return;
-    initializedRef.current = true;
+    if (wsBootstrappedRef.current) return;
+    if (graphWorkspaces.length > 0) {
+      wsBootstrappedRef.current = true;
+      if (!activeGraphId) setActiveGraphId(graphWorkspaces[0].id);
+      return;
+    }
     void (async () => {
-      const saved = await localDb.graphs.get(LOCAL_GRAPH_ID);
+      const count = await localDb.workspaces
+        .where("kind")
+        .equals("graph")
+        .count();
+      if (count > 0) return;
+      wsBootstrappedRef.current = true;
+      const now = new Date().toISOString();
+      const legacy = await localDb.graphs.get(LEGACY_GRAPH_ID);
+      const id = legacy ? LEGACY_GRAPH_ID : crypto.randomUUID();
+      await localDb.workspaces.put({
+        id,
+        name: "Pipeline Utama",
+        kind: "graph",
+        createdAt: now,
+        updatedAt: now,
+      });
+      setActiveGraphId(id);
+    })();
+  }, [graphWorkspaces, activeGraphId]);
+
+  // Muat payload graph saat activeGraphId atau specMap siap
+  const loadedGraphIdRef = useRef<string>("");
+  useEffect(() => {
+    if (!specMap.size || !activeGraphId) return;
+    if (loadedGraphIdRef.current === activeGraphId) return;
+    loadedGraphIdRef.current = activeGraphId;
+
+    void (async () => {
+      const saved = await localDb.graphs.get(activeGraphId);
+      setPast([]);
+      setFuture([]);
+      setSelectedNodeId(null);
+      setValidationRes(null);
       if (saved && saved.payload.nodes.length > 0) {
         const loadedNodes: DoraFlowNode[] = [];
         saved.payload.nodes.forEach((n) => {
@@ -217,9 +343,12 @@ export default function NodeEditor() {
         }));
         setNodes(loadedNodes);
         setEdges(loadedEdges);
+      } else {
+        setNodes([]);
+        setEdges([]);
       }
     })();
-  }, [specMap, setNodes, setEdges]);
+  }, [specMap, activeGraphId, setNodes, setEdges]);
 
   const toPayload = useCallback((): GraphPayload => {
     return {
@@ -239,39 +368,88 @@ export default function NodeEditor() {
     };
   }, [nodes, edges]);
 
-  // Autosave ke IndexedDB
+  // Autosave ke IndexedDB untuk workspace graph aktif
   useEffect(() => {
-    if (!initializedRef.current) return;
+    if (!activeGraphId || loadedGraphIdRef.current !== activeGraphId) return;
     const t = setTimeout(() => {
+      const now = new Date().toISOString();
       void localDb.graphs.put({
-        workspaceId: LOCAL_GRAPH_ID,
+        workspaceId: activeGraphId,
         payload: toPayload(),
-        updatedAt: new Date().toISOString(),
+        updatedAt: now,
       });
     }, 500);
     return () => clearTimeout(t);
-  }, [nodes, edges, toPayload]);
+  }, [nodes, edges, toPayload, activeGraphId]);
+
+  const duplicateSelectedNode = useCallback(() => {
+    const source = nodes.find((n) => n.id === selectedNodeId);
+    if (!source) return;
+    pushHistory();
+    const id = `n${Date.now().toString(36).slice(-4)}${nodes.length + 1}`;
+    const copy: DoraFlowNode = {
+      id,
+      type: "dora",
+      position: { x: source.position.x + 36, y: source.position.y + 36 },
+      data: {
+        spec: source.data.spec,
+        parameters: { ...source.data.parameters },
+      },
+    };
+    setNodes((nds) => [...nds, copy]);
+    setSelectedNodeId(id);
+    addToast(`Node “${source.data.spec.name}” diduplikasi.`, "info");
+  }, [nodes, selectedNodeId, pushHistory, setNodes, addToast]);
+
+  // Pintasan keyboard Undo / Redo / Duplicate Node
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        handleRedo();
+      } else if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "d" &&
+        selectedNodeId
+      ) {
+        e.preventDefault();
+        duplicateSelectedNode();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleUndo, handleRedo, selectedNodeId, duplicateSelectedNode]);
 
   const onConnect = useCallback(
     (conn: Connection) => {
+      pushHistory();
       setEdges((eds) => addEdge({ ...conn, style: DEFAULT_EDGE_STYLE }, eds));
     },
-    [setEdges]
+    [setEdges, pushHistory]
   );
 
-  // Edge berwarna abu default, menjadi hitam (var(--fg)) saat dipilih
   const styledEdges = useMemo(
     () =>
       edges.map((e) => ({
         ...e,
         style: e.selected
-          ? { stroke: "var(--fg)", strokeWidth: 2 }
+          ? { stroke: "var(--empiris)", strokeWidth: 2 }
           : DEFAULT_EDGE_STYLE,
       })),
     [edges]
   );
 
-  const addNodeToCanvas = (spec: GraphNodeSpec, pos?: { x: number; y: number }) => {
+  const addNodeToCanvas = (
+    spec: GraphNodeSpec,
+    pos?: { x: number; y: number }
+  ) => {
+    pushHistory();
     const id = `n${Date.now().toString(36).slice(-4)}${nodes.length + 1}`;
     const newNode: DoraFlowNode = {
       id,
@@ -286,31 +464,96 @@ export default function NodeEditor() {
     setSelectedNodeId(id);
   };
 
-  const loadStarterTemplate = () => {
+  const loadTemplatePreset = (
+    preset: "classification" | "regression" | "clustering"
+  ) => {
     const loadSpec = specMap.get("load_dataset");
     const splitSpec = specMap.get("split");
     const prepSpec = specMap.get("preprocess");
-    const modelSpec =
-      specMap.get("model:random_forest_classifier") ||
-      Array.from(specMap.values()).find(
-        (s) => s.category === "Classification" || s.category === "Ensemble"
-      );
     const trainSpec = specMap.get("train");
     const evalSpec = specMap.get("evaluate");
 
-    if (!loadSpec || !splitSpec || !prepSpec || !modelSpec || !trainSpec || !evalSpec) {
-      addToast("Beberapa node template belum tersedia di registry.", "warning");
+    if (!loadSpec || !prepSpec || !trainSpec || !evalSpec) {
+      addToast("Beberapa node dasar belum tersedia di registry.", "warning");
       return;
     }
 
+    const allSpecs = Array.from(specMap.values());
     const targetCol =
-      analysis?.ml_intelligence?.task_detection?.primary_task?.target || "target";
+      analysis?.ml_intelligence?.task_detection?.primary_task?.target ||
+      analysis?.column_names?.[analysis.column_names.length - 1] ||
+      "target";
+
+    if (preset === "clustering") {
+      const clusterModel =
+        specMap.get("model:kmeans") ||
+        allSpecs.find(
+          (s) =>
+            s.category.toLowerCase().includes("cluster") ||
+            s.id.toLowerCase().includes("kmeans") ||
+            (s.task_types ?? []).includes("clustering")
+        );
+      if (!clusterModel) {
+        addToast("Node algoritma clustering belum tersedia di registry.", "warning");
+        return;
+      }
+      pushHistory();
+      const templateNodes: DoraFlowNode[] = [
+        { id: "n1", type: "dora", position: { x: 40, y: 140 }, data: { spec: loadSpec, parameters: { ...loadSpec.default_params } } },
+        { id: "n2", type: "dora", position: { x: 300, y: 110 }, data: { spec: prepSpec, parameters: { ...prepSpec.default_params, target: "" } } },
+        { id: "n3", type: "dora", position: { x: 300, y: 270 }, data: { spec: clusterModel, parameters: { ...clusterModel.default_params } } },
+        { id: "n4", type: "dora", position: { x: 580, y: 170 }, data: { spec: trainSpec, parameters: { ...trainSpec.default_params, task: "clustering", target: "" } } },
+        { id: "n5", type: "dora", position: { x: 840, y: 170 }, data: { spec: evalSpec, parameters: { ...evalSpec.default_params, target: "" } } },
+      ];
+      const templateEdges: Edge[] = [
+        { id: "e1", source: "n1", sourceHandle: "table", target: "n2", targetHandle: "train", style: DEFAULT_EDGE_STYLE },
+        { id: "e2", source: "n2", sourceHandle: "train", target: "n4", targetHandle: "train", style: DEFAULT_EDGE_STYLE },
+        { id: "e3", source: "n3", sourceHandle: "estimator", target: "n4", targetHandle: "estimator", style: DEFAULT_EDGE_STYLE },
+        { id: "e4", source: "n4", sourceHandle: "model", target: "n5", targetHandle: "model", style: DEFAULT_EDGE_STYLE },
+        { id: "e5", source: "n2", sourceHandle: "train", target: "n5", targetHandle: "test", style: DEFAULT_EDGE_STYLE },
+      ];
+      setNodes(templateNodes);
+      setEdges(templateEdges);
+      setValidationRes(null);
+      addToast("Template pipeline Clustering dimuat.", "success");
+      return;
+    }
+
+    if (!splitSpec) {
+      addToast("Node split tidak ditemukan di registry.", "warning");
+      return;
+    }
+
+    const modelSpec =
+      preset === "regression"
+        ? specMap.get("model:random_forest_regressor") ||
+          specMap.get("model:linear_regression") ||
+          allSpecs.find(
+            (s) =>
+              s.category.toLowerCase().includes("regress") ||
+              (s.task_types ?? []).includes("regression")
+          )
+        : specMap.get("model:random_forest_classifier") ||
+          allSpecs.find(
+            (s) =>
+              s.category === "Classification" ||
+              s.category === "Ensemble" ||
+              (s.task_types ?? []).some((t) => t.includes("classification"))
+          );
+
+    if (!modelSpec) {
+      addToast(`Node model untuk preset ${preset} tidak ditemukan.`, "warning");
+      return;
+    }
+
+    pushHistory();
+    const taskValue = preset === "regression" ? "regression" : "classification";
     const templateNodes: DoraFlowNode[] = [
       { id: "n1", type: "dora", position: { x: 40, y: 120 }, data: { spec: loadSpec, parameters: { ...loadSpec.default_params } } },
       { id: "n2", type: "dora", position: { x: 290, y: 120 }, data: { spec: splitSpec, parameters: { ...splitSpec.default_params, target: targetCol } } },
       { id: "n3", type: "dora", position: { x: 540, y: 100 }, data: { spec: prepSpec, parameters: { ...prepSpec.default_params, target: targetCol } } },
       { id: "n4", type: "dora", position: { x: 540, y: 265 }, data: { spec: modelSpec, parameters: { ...modelSpec.default_params } } },
-      { id: "n5", type: "dora", position: { x: 800, y: 160 }, data: { spec: trainSpec, parameters: { ...trainSpec.default_params, target: targetCol } } },
+      { id: "n5", type: "dora", position: { x: 800, y: 160 }, data: { spec: trainSpec, parameters: { ...trainSpec.default_params, target: targetCol, task: taskValue } } },
       { id: "n6", type: "dora", position: { x: 1050, y: 160 }, data: { spec: evalSpec, parameters: { ...evalSpec.default_params, target: targetCol } } },
     ];
     const templateEdges: Edge[] = [
@@ -325,7 +568,50 @@ export default function NodeEditor() {
     setNodes(templateNodes);
     setEdges(templateEdges);
     setValidationRes(null);
-    addToast("Template pipeline klasifikasi dimuat.", "success");
+    addToast(
+      `Template pipeline ${preset === "regression" ? "Regresi" : "Klasifikasi"} dimuat.`,
+      "success"
+    );
+  };
+
+  const createGraphWorkspace = async () => {
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    await localDb.workspaces.put({
+      id,
+      name: `Pipeline ${graphWorkspaces.length + 1}`,
+      kind: "graph",
+      createdAt: now,
+      updatedAt: now,
+    });
+    setActiveGraphId(id);
+    addToast("Workspace pipeline baru dibuat.", "success");
+  };
+
+  const commitRenameGraph = async () => {
+    const clean = renameDraft.trim();
+    if (!clean || !activeGraphId) {
+      setRenamingGraph(false);
+      return;
+    }
+    await localDb.workspaces.update(activeGraphId, {
+      name: clean,
+      updatedAt: new Date().toISOString(),
+    });
+    setRenamingGraph(false);
+    addToast(`Nama pipeline diubah menjadi “${clean}”.`, "success");
+  };
+
+  const deleteActiveGraph = async () => {
+    if (!activeGraphId || graphWorkspaces.length <= 1) return;
+    const remaining = graphWorkspaces.filter((w) => w.id !== activeGraphId);
+    await localDb.graphs.delete(activeGraphId);
+    await localDb.workspaces.delete(activeGraphId);
+    setConfirmDeleteGraph(false);
+    if (remaining[0]) {
+      setActiveGraphId(remaining[0].id);
+    }
+    addToast("Workspace pipeline dihapus.", "info");
   };
 
   const handleValidate = async () => {
@@ -401,7 +687,7 @@ export default function NodeEditor() {
       const now = new Date().toISOString();
       await localDb.workspaces.put({
         id: wsId,
-        name: "Pipeline dari Node Editor",
+        name: `${activeWorkspace?.name || "Pipeline"} — Editor`,
         kind: "notebook",
         createdAt: now,
         updatedAt: now,
@@ -437,7 +723,19 @@ export default function NodeEditor() {
     try {
       const csvText = await sourceFile.text();
       const res = await runGraphPipeline(toPayload(), csvText);
-      setRunResult({ warnings: res.warnings ?? [], nodes: res.nodes ?? [] });
+      const record: PipelineRunRecord = {
+        id: crypto.randomUUID(),
+        ranAt: new Date().toLocaleTimeString("id-ID", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        }),
+        nodeCount: nodes.length,
+        warnings: res.warnings ?? [],
+        nodes: res.nodes ?? [],
+      };
+      setRunHistory((prev) => [record, ...prev].slice(0, 5));
+      setActiveRunId(record.id);
       addToast("Pipeline berhasil dijalankan pada dataset aktif.", "success");
     } catch (err) {
       addToast(
@@ -450,13 +748,16 @@ export default function NodeEditor() {
   };
 
   const exportGraphJson = () => {
+    const slug = (activeWorkspace?.name || "pipeline")
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "_");
     const blob = new Blob([JSON.stringify(toPayload(), null, 2)], {
       type: "application/json",
     });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "pipeline.vela-graph.json";
+    a.download = `${slug}.vela-graph.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -483,6 +784,7 @@ export default function NodeEditor() {
         targetHandle: c[3],
         style: DEFAULT_EDGE_STYLE,
       }));
+      pushHistory();
       setNodes(loadedNodes);
       setEdges(loadedEdges);
       addToast("Graph berhasil dimuat.", "success");
@@ -491,7 +793,28 @@ export default function NodeEditor() {
     }
   };
 
+  const updateNodeParam = (nodeId: string, key: string, value: unknown) => {
+    setNodes((nds) =>
+      nds.map((n) =>
+        n.id === nodeId
+          ? {
+              ...n,
+              data: {
+                ...n.data,
+                parameters: {
+                  ...n.data.parameters,
+                  [key]: value,
+                },
+              },
+            }
+          : n
+      )
+    );
+  };
+
   const selectedNode = nodes.find((n) => n.id === selectedNodeId) ?? null;
+  const activeRun =
+    runHistory.find((r) => r.id === activeRunId) ?? runHistory[0] ?? null;
 
   const groupedSpecs = useMemo(() => {
     const all = nodesQuery.data?.nodes ?? [];
@@ -514,26 +837,19 @@ export default function NodeEditor() {
   return (
     <div className="space-y-5">
       <PageHeader
-        overline="Alat"
+        overline="Studio Eksplorasi · Visual Pipeline"
+        compass="empiris"
         title="Node Editor"
-        lead="Rangkai alur preprocessing dan machine learning secara visual, validasi koneksi, lalu ekspor ke kode Python."
+        lead="Rangkai alur preprocessing dan machine learning secara visual dengan Undo/Redo, multi-pipeline, preset otomatis, validasi koneksi, dan ekspor kode Python."
         actions={
           <>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<LayoutTemplate size={13} />}
-              onClick={loadStarterTemplate}
-              disabled={!specMap.size}
-            >
-              Template
-            </Button>
             <Button
               variant="secondary"
               size="sm"
               icon={<CheckCircle2 size={13} />}
               loading={busy}
               onClick={handleValidate}
+              disabled={!nodes.length}
             >
               Validasi
             </Button>
@@ -543,11 +859,12 @@ export default function NodeEditor() {
               icon={<Code2 size={13} />}
               loading={busy}
               onClick={handleExportCode}
+              disabled={!nodes.length}
             >
               Kode
             </Button>
             <Button
-              variant="secondary"
+              variant="empiris"
               size="sm"
               icon={<Play size={13} />}
               loading={busy}
@@ -562,6 +879,7 @@ export default function NodeEditor() {
               icon={<Network size={13} />}
               loading={busy}
               onClick={handleOpenInEditor}
+              disabled={!nodes.length}
             >
               Buka di Editor
             </Button>
@@ -569,7 +887,160 @@ export default function NodeEditor() {
         }
       />
 
-      {/* Pesan ramah layar kecil (design.md §6.2) */}
+      {/* Studio Toolbar: Multi-Workspace, Undo/Redo, Preset Template & Clear */}
+      <Card padding="sm" className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {renamingGraph ? (
+            <div className="flex items-center gap-1.5">
+              <div className="w-48">
+                <Input
+                  value={renameDraft}
+                  onChange={(e) => setRenameDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") void commitRenameGraph();
+                    if (e.key === "Escape") setRenamingGraph(false);
+                  }}
+                  aria-label="Nama pipeline baru"
+                />
+              </div>
+              <Button
+                variant="empiris"
+                size="sm"
+                icon={<Check size={12} />}
+                onClick={() => void commitRenameGraph()}
+              >
+                Simpan
+              </Button>
+            </div>
+          ) : (
+            <>
+              <div className="w-48">
+                <Select
+                  aria-label="Pilih workspace pipeline"
+                  value={activeGraphId}
+                  onChange={(e) => setActiveGraphId(e.target.value)}
+                  options={graphWorkspaces.map((w) => ({
+                    value: w.id,
+                    label: w.name,
+                  }))}
+                />
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Plus size={12} />}
+                title="Buat workspace pipeline baru"
+                onClick={() => void createGraphWorkspace()}
+              >
+                Baru
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Pencil size={12} />}
+                title="Ganti nama pipeline"
+                aria-label="Ganti nama pipeline"
+                onClick={() => {
+                  setRenameDraft(activeWorkspace?.name ?? "");
+                  setRenamingGraph(true);
+                }}
+              />
+              {graphWorkspaces.length > 1 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Trash2 size={12} />}
+                  title="Hapus pipeline ini"
+                  aria-label="Hapus pipeline ini"
+                  onClick={() => setConfirmDeleteGraph(true)}
+                />
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Undo / Redo */}
+          <div
+            className="inline-flex items-center border border-line bg-subtle p-0.5"
+            style={{ borderRadius: "var(--radius-sm)" }}
+          >
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Undo2 size={13} />}
+              disabled={!past.length}
+              onClick={handleUndo}
+              title="Batalkan (Ctrl+Z)"
+              aria-label="Batalkan perubahan"
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Redo2 size={13} />}
+              disabled={!future.length}
+              onClick={handleRedo}
+              title="Ulangi (Ctrl+Y)"
+              aria-label="Ulangi perubahan"
+            />
+          </div>
+
+          {/* Preset Pipeline */}
+          <div className="flex items-center gap-1.5">
+            <div className="w-36">
+              <Select
+                aria-label="Pilih preset template pipeline"
+                value={selectedPreset}
+                onChange={(e) =>
+                  setSelectedPreset(
+                    e.target.value as
+                      | "classification"
+                      | "regression"
+                      | "clustering"
+                  )
+                }
+                options={[
+                  { value: "classification", label: "Klasifikasi" },
+                  { value: "regression", label: "Regresi" },
+                  { value: "clustering", label: "Clustering" },
+                ]}
+              />
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<LayoutTemplate size={13} />}
+              onClick={() => loadTemplatePreset(selectedPreset)}
+              disabled={!specMap.size}
+            >
+              Muat Preset
+            </Button>
+          </div>
+
+          {nodes.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Eraser size={13} />}
+              onClick={() => {
+                pushHistory();
+                setNodes([]);
+                setEdges([]);
+                setSelectedNodeId(null);
+                setValidationRes(null);
+                addToast(
+                  "Kanvas dikosongkan. Tekan Ctrl+Z untuk membatalkan.",
+                  "info"
+                );
+              }}
+              title="Kosongkan kanvas"
+            >
+              Bersihkan
+            </Button>
+          )}
+        </div>
+      </Card>
+
       <Card padding="sm" className="md:hidden bg-subtle text-xs text-fg-2">
         Node Editor paling nyaman dipakai di layar laptop. Kamu tetap bisa melihat dan menjalankan alur yang sudah ada di sini.
       </Card>
@@ -640,11 +1111,11 @@ export default function NodeEditor() {
       />
 
       {/* Layout: Palet Kiri + Kanvas + Slide-over Properti */}
-      <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4 items-start">
-        <Card padding="sm" className="space-y-3 max-h-[580px] overflow-y-auto">
+      <div className="grid grid-cols-1 lg:grid-cols-[248px_1fr] gap-4 items-start">
+        <Card padding="sm" className="space-y-3 max-h-[600px] overflow-y-auto">
           <div className="flex items-center justify-between px-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-              Palet node
+              Palet node ({nodesQuery.data?.nodes?.length ?? 0})
             </span>
             <div className="flex items-center gap-1">
               <button
@@ -704,7 +1175,7 @@ export default function NodeEditor() {
 
         {/* Kanvas React Flow */}
         <div
-          className="relative border border-line bg-bg h-[580px] w-full overflow-hidden"
+          className="relative border border-line bg-bg h-[600px] w-full overflow-hidden"
           style={{ borderRadius: "var(--radius-md)" }}
         >
           <ReactFlow
@@ -729,7 +1200,7 @@ export default function NodeEditor() {
               position="bottom-right"
               pannable
               zoomable
-              nodeColor={() => "var(--fg)"}
+              nodeColor={() => "var(--empiris)"}
               maskColor="var(--subtle)"
               style={{
                 background: "var(--surface)",
@@ -742,36 +1213,54 @@ export default function NodeEditor() {
           {nodes.length === 0 && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
               <div
-                className="pointer-events-auto bg-surface border border-line p-5 text-center max-w-sm space-y-3"
+                className="pointer-events-auto bg-surface border border-line p-5 text-center max-w-md space-y-3"
                 style={{
                   borderRadius: "var(--radius-md)",
                   boxShadow: "var(--popover-shadow)",
                 }}
               >
-                <Network size={22} className="text-fg mx-auto" />
+                <Network size={22} className="text-empiris mx-auto" />
                 <p className="text-sm font-semibold text-fg">
                   Kanvas pipeline kosong
                 </p>
                 <p className="text-xs text-muted leading-relaxed">
-                  Klik node di palet kiri untuk menambahkan, atau muat template klasifikasi siap pakai.
+                  Klik node di palet kiri untuk menambahkan manual, atau mulai cepat dari salah satu preset alur ML di bawah:
                 </p>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  icon={<LayoutTemplate size={13} />}
-                  onClick={loadStarterTemplate}
-                  disabled={!specMap.size}
-                >
-                  Muat template pipeline
-                </Button>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Button
+                    variant="empiris"
+                    size="sm"
+                    icon={<LayoutTemplate size={12} />}
+                    onClick={() => loadTemplatePreset("classification")}
+                    disabled={!specMap.size}
+                  >
+                    Preset Klasifikasi
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => loadTemplatePreset("regression")}
+                    disabled={!specMap.size}
+                  >
+                    Preset Regresi
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => loadTemplatePreset("clustering")}
+                    disabled={!specMap.size}
+                  >
+                    Preset Clustering
+                  </Button>
+                </div>
               </div>
             </div>
           )}
 
-          {/* Slide-over Properties Panel */}
+          {/* Slide-over Properties Panel dengan Smart Form */}
           {selectedNode && (
             <aside
-              className="absolute top-3 right-3 bottom-3 w-72 max-w-[calc(100%-1.5rem)] bg-surface border border-line flex flex-col overflow-hidden z-20 dora-panel-enter"
+              className="absolute top-3 right-3 bottom-3 w-76 max-w-[calc(100%-1.5rem)] bg-surface border border-line flex flex-col overflow-hidden z-20 dora-panel-enter"
               style={{
                 borderRadius: "var(--radius-md)",
                 boxShadow: "var(--popover-shadow)",
@@ -780,7 +1269,10 @@ export default function NodeEditor() {
             >
               <div className="px-4 py-3 bg-subtle border-b border-line flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
-                  <SlidersHorizontal size={14} className="text-fg shrink-0" />
+                  <SlidersHorizontal
+                    size={14}
+                    className="text-empiris shrink-0"
+                  />
                   <h2 className="text-xs font-semibold text-fg truncate">
                     {selectedNode.data.spec.name}
                   </h2>
@@ -788,7 +1280,17 @@ export default function NodeEditor() {
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
+                    onClick={duplicateSelectedNode}
+                    className="p-1 text-muted hover:text-empiris transition-colors cursor-pointer"
+                    title="Duplikasi node (Ctrl+D)"
+                    aria-label="Duplikasi node"
+                  >
+                    <CopyPlus size={14} />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => {
+                      pushHistory();
                       setNodes((nds) =>
                         nds.filter((n) => n.id !== selectedNode.id)
                       );
@@ -835,85 +1337,135 @@ export default function NodeEditor() {
                     {Object.entries(selectedNode.data.parameters).map(
                       ([key, val]) => {
                         const def = selectedNode.data.spec.params?.[key];
-                        if (key === "target" && analysis?.column_names?.length) {
+                        const isColumnParam =
+                          (key === "target" ||
+                            key === "column" ||
+                            key.endsWith("_column")) &&
+                          (analysis?.column_names?.length ?? 0) > 0;
+
+                        // 1. Dataset column selector
+                        if (isColumnParam && analysis?.column_names?.length) {
                           return (
-                            <Select
-                              key={key}
-                              label="target"
-                              value={String(val ?? "")}
-                              onChange={(e) =>
-                                setNodes((nds) =>
-                                  nds.map((n) =>
-                                    n.id === selectedNode.id
-                                      ? {
-                                          ...n,
-                                          data: {
-                                            ...n.data,
-                                            parameters: {
-                                              ...n.data.parameters,
-                                              [key]: e.target.value,
-                                            },
-                                          },
-                                        }
-                                      : n
+                            <div key={key} className="space-y-1">
+                              <Select
+                                label={key}
+                                value={String(val ?? "")}
+                                onChange={(e) =>
+                                  updateNodeParam(
+                                    selectedNode.id,
+                                    key,
+                                    e.target.value
                                   )
-                                )
-                              }
-                              options={[
-                                { value: "", label: "Pilih kolom…" },
-                                ...analysis.column_names.map((c) => ({
-                                  value: c,
-                                  label: c,
-                                })),
-                              ]}
-                            />
+                                }
+                                options={[
+                                  { value: "", label: "Pilih kolom…" },
+                                  ...analysis.column_names.map((c) => ({
+                                    value: c,
+                                    label: c,
+                                  })),
+                                ]}
+                              />
+                              {def?.description && (
+                                <p className="text-[10.5px] text-muted">
+                                  {def.description}
+                                </p>
+                              )}
+                            </div>
                           );
                         }
 
+                        // 2. Boolean Checkbox
+                        if (def?.type === "bool" || typeof val === "boolean") {
+                          return (
+                            <div
+                              key={key}
+                              className="p-2.5 bg-subtle/60 border border-line space-y-1"
+                              style={{ borderRadius: "var(--radius-sm)" }}
+                            >
+                              <Checkbox
+                                label={key}
+                                checked={Boolean(val)}
+                                onChange={(e) =>
+                                  updateNodeParam(
+                                    selectedNode.id,
+                                    key,
+                                    e.target.checked
+                                  )
+                                }
+                              />
+                              {def?.description && (
+                                <p className="text-[10.5px] text-muted pl-5">
+                                  {def.description}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        }
+
+                        // 3. Enum options Select
+                        if (def?.options && def.options.length > 0) {
+                          return (
+                            <div key={key} className="space-y-1">
+                              <Select
+                                label={key}
+                                value={String(val ?? "")}
+                                onChange={(e) =>
+                                  updateNodeParam(
+                                    selectedNode.id,
+                                    key,
+                                    e.target.value
+                                  )
+                                }
+                                options={def.options.map((opt) => ({
+                                  value: String(opt),
+                                  label: String(opt),
+                                }))}
+                              />
+                              {def.description && (
+                                <p className="text-[10.5px] text-muted">
+                                  {def.description}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        }
+
+                        // 4. Number / Text input
                         return (
-                          <Input
-                            key={key}
-                            label={key}
-                            type={
-                              def?.type === "int" || def?.type === "float"
-                                ? "number"
-                                : "text"
-                            }
-                            step={def?.type === "float" ? "0.05" : undefined}
-                            value={
-                              val === null || val === undefined
-                                ? ""
-                                : String(val)
-                            }
-                            onChange={(e) => {
-                              const raw = e.target.value;
-                              let parsed: unknown = raw;
-                              if (def?.type === "int")
-                                parsed =
-                                  raw === "" ? null : Number.parseInt(raw, 10);
-                              else if (def?.type === "float")
-                                parsed =
-                                  raw === "" ? null : Number.parseFloat(raw);
-                              else if (def?.type === "bool")
-                                parsed = raw === "true";
-                              setNodes((nds) =>
-                                nds.map((n) =>
-                                  n.id === selectedNode.id
-                                    ? {
-                                        ...n,
-                                        data: {
-                                          ...n.data,
-                                          parameters: {
-                                            ...n.data.parameters,
-                                            [key]: parsed,
-                                          },
-                                        },
-                                      }
-                                    : n
-                                )
-                              );
-                            }}
-                          />
+                          <div key={key} className="space-y-1">
+                            <Input
+                              label={key}
+                              type={
+                                def?.type === "int" || def?.type === "float"
+                                  ? "number"
+                                  : "text"
+                              }
+                              step={def?.type === "float" ? "0.05" : undefined}
+                              value={
+                                val === null || val === undefined
+                                  ? ""
+                                  : String(val)
+                              }
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                let parsed: unknown = raw;
+                                if (def?.type === "int")
+                                  parsed =
+                                    raw === ""
+                                      ? null
+                                      : Number.parseInt(raw, 10);
+                                else if (def?.type === "float")
+                                  parsed =
+                                    raw === "" ? null : Number.parseFloat(raw);
+                                updateNodeParam(selectedNode.id, key, parsed);
+                              }}
+                            />
+                            {def?.description && (
+                              <p className="text-[10.5px] text-muted">
+                                {def.description}
+                              </p>
+                            )}
+                          </div>
                         );
                       }
                     )}
@@ -925,21 +1477,48 @@ export default function NodeEditor() {
         </div>
       </div>
 
-      {runResult && (
+      {/* Hasil Eksekusi & Perbandingan Riwayat Run */}
+      {activeRun && (
         <Card padding="md" tone="good" className="space-y-3 dora-panel-enter">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-fg">
-              Hasil eksekusi pipeline
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <History size={14} className="text-good" />
+              <h2 className="text-sm font-semibold text-fg">
+                Hasil eksekusi pipeline ({activeRun.ranAt})
+              </h2>
+              {runHistory.length > 1 && (
+                <div className="flex flex-wrap items-center gap-1">
+                  {runHistory.map((r, idx) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => setActiveRunId(r.id)}
+                      className={[
+                        "px-2 py-0.5 text-[11px] font-mono border cursor-pointer transition-colors",
+                        r.id === activeRun.id
+                          ? "bg-empiris text-white border-empiris font-semibold"
+                          : "bg-surface text-fg-2 border-line hover:text-fg",
+                      ].join(" ")}
+                      style={{ borderRadius: "var(--radius-sm)" }}
+                    >
+                      Run #{runHistory.length - idx} ({r.ranAt})
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setRunResult(null)}
+              onClick={() => {
+                setRunHistory([]);
+                setActiveRunId(null);
+              }}
             >
               Tutup
             </Button>
           </div>
-          {runResult.warnings.map((w, i) => (
+          {activeRun.warnings.map((w, i) => (
             <p key={i} className="text-xs text-warning">
               • {w}
             </p>
@@ -948,7 +1527,7 @@ export default function NodeEditor() {
             className="divide-y divide-line border border-line text-xs bg-surface"
             style={{ borderRadius: "var(--radius-sm)" }}
           >
-            {runResult.nodes.map((n) => (
+            {activeRun.nodes.map((n) => (
               <div
                 key={n.node_id}
                 className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2"
@@ -983,17 +1562,30 @@ export default function NodeEditor() {
 
       {exportedCode !== null && (
         <Card padding="md" className="space-y-3 dora-panel-enter">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-fg">
               Kode Python hasil ekspor
             </h2>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setExportedCode(null)}
-            >
-              Tutup
-            </Button>
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Copy size={12} />}
+                onClick={() => {
+                  void navigator.clipboard.writeText(exportedCode);
+                  addToast("Kode Python disalin ke clipboard.", "success");
+                }}
+              >
+                Salin kode
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setExportedCode(null)}
+              >
+                Tutup
+              </Button>
+            </div>
           </div>
           <pre
             className="p-4 bg-subtle border border-line text-xs font-mono overflow-x-auto max-h-80"
@@ -1005,8 +1597,30 @@ export default function NodeEditor() {
       )}
 
       <p className="text-xs text-muted">
-        Tersimpan di browser ini. Menghapus data browser akan menghapus susunan pipeline. Ekspor JSON secara berkala untuk cadangan.
+        Tersimpan otomatis di browser ini. Pintasan:{" "}
+        <kbd className="px-1 py-0.5 bg-subtle border border-line font-mono text-[10px]">
+          Ctrl+Z
+        </kbd>{" "}
+        Undo,{" "}
+        <kbd className="px-1 py-0.5 bg-subtle border border-line font-mono text-[10px]">
+          Ctrl+Y
+        </kbd>{" "}
+        Redo,{" "}
+        <kbd className="px-1 py-0.5 bg-subtle border border-line font-mono text-[10px]">
+          Ctrl+D
+        </kbd>{" "}
+        Duplikasi node.
       </p>
+
+      <ConfirmDialog
+        open={confirmDeleteGraph}
+        onClose={() => setConfirmDeleteGraph(false)}
+        onConfirm={() => void deleteActiveGraph()}
+        dangerous
+        title={`Hapus pipeline “${activeWorkspace?.name ?? ""}”?`}
+        description="Susunan node dan koneksi pada workspace pipeline ini akan dihapus permanen."
+        confirmLabel="Ya, hapus pipeline"
+      />
     </div>
   );
 }
