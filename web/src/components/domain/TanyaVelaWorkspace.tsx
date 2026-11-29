@@ -338,13 +338,15 @@ export default function TanyaVelaWorkspace({
   };
 
   const providerLabel =
-    aiMode === "gemini"
-      ? "Gemini API"
-      : aiMode === "ollama"
-        ? "Ollama Lokal"
-        : aiMode === "auto" && getSavedGeminiKey()
-          ? "Otomatis (Gemini + Lokal)"
-          : "Akademik Lokal";
+    aiMode === "backend_rag"
+      ? "Backend RAG + DKB"
+      : aiMode === "gemini"
+        ? "Gemini API"
+        : aiMode === "ollama"
+          ? "Ollama Lokal"
+          : aiMode === "auto" && getSavedGeminiKey()
+            ? "Otomatis (Gemini + Lokal)"
+            : "Akademik Lokal";
 
   return (
     <div
@@ -596,11 +598,13 @@ export default function TanyaVelaWorkspace({
                             VELA{" "}
                             <span className="text-muted font-normal">
                               ·{" "}
-                              {msg.provider === "gemini"
-                                ? "Gemini"
-                                : msg.provider === "ollama"
-                                  ? "Ollama"
-                                  : "Akademik Lokal"}
+                              {msg.provider === "backend_rag"
+                                ? "Backend RAG + DKB"
+                                : msg.provider === "gemini"
+                                  ? "Gemini"
+                                  : msg.provider === "ollama"
+                                    ? "Ollama"
+                                    : "Akademik Lokal"}
                             </span>
                           </span>
                           <button
@@ -735,6 +739,10 @@ export default function TanyaVelaWorkspace({
                   "Otomatis (Pakai Gemini bila key tersedia, fallback Lokal)",
               },
               {
+                value: "backend_rag",
+                label: "Backend RAG + Knowledge Base DKB (Paritas Desktop)",
+              },
+              {
                 value: "local",
                 label: "Mesin Akademik Lokal VELA (100% Offline & Instan)",
               },
@@ -771,7 +779,7 @@ export default function TanyaVelaWorkspace({
             </div>
           )}
 
-          {aiMode === "ollama" && (
+          {(aiMode === "ollama" || aiMode === "backend_rag") && (
             <div
               className="p-3.5 bg-subtle/60 border border-line space-y-3"
               style={{ borderRadius: "var(--radius-sm)" }}
@@ -779,7 +787,9 @@ export default function TanyaVelaWorkspace({
               <div className="flex items-center justify-between">
                 <p className="font-semibold text-fg flex items-center gap-1.5">
                   <BookOpen size={13} className="text-literatur" />
-                  Koneksi Ollama Lokal
+                  {aiMode === "backend_rag"
+                    ? "Koneksi Ollama Backend RAG + DKB (Opsional)"
+                    : "Koneksi Ollama Lokal"}
                 </p>
                 <Button
                   variant="secondary"

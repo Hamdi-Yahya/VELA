@@ -24,6 +24,7 @@ import StatusBadge from "../../components/ui/StatusBadge";
 import ErrorState from "../../components/ui/ErrorState";
 import Term from "../../components/ui/Term";
 import AdvancedCleanDialog from "./AdvancedCleanDialog";
+import ServerVersionsPanel from "./ServerVersionsPanel";
 import { analyzeDataset } from "../../lib/api/upload";
 import { useQuickClean } from "../../lib/hooks/useQuickClean";
 import { useDatasetStore } from "../../lib/store/useDatasetStore";
@@ -944,6 +945,22 @@ export default function Dataset() {
           </Card>
         )}
       </section>
+
+      {/* Versi Dataset Server SQLite (Paritas Desktop DatasetVersionManager) */}
+      <ServerVersionsPanel
+        datasetName={analysis.filename}
+        sourceFile={sourceFile}
+        onRestoreCsv={async (csvText, filename) => {
+          setReanalyzing(true);
+          try {
+            const file = new File([csvText], filename, { type: "text/csv" });
+            const updated = await analyzeDataset<DatasetAnalysis>(file.name, file);
+            setDataset(updated, file);
+          } finally {
+            setReanalyzing(false);
+          }
+        }}
+      />
 
       {/* Langkah berikutnya */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">

@@ -86,7 +86,7 @@ export interface ChatMessageEntry {
   conversationId: string;
   role: "user" | "assistant";
   content: string;
-  provider?: "local" | "gemini" | "ollama";
+  provider?: "local" | "gemini" | "ollama" | "backend_rag";
   sources?: string[];
   createdAt: string;
 }
