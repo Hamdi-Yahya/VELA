@@ -3,12 +3,16 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
+  Copy,
   Cpu,
+  Download,
   Eye,
+  FileSpreadsheet,
   Info,
   LayoutGrid,
   Play,
   ShieldAlert,
+  SlidersHorizontal,
   Table2,
   Target,
   Zap,
@@ -33,6 +37,7 @@ import { useDatasetStore } from "../../lib/store/useDatasetStore";
 import { useUiStore } from "../../lib/store/useUiStore";
 import { confidenceLabel } from "../../lib/summary";
 import { formatInt, formatNumber } from "../../lib/format";
+import { parseDelimitedText, serializeToCsv } from "../../lib/tabularImport";
 import type { MlEvaluationResult } from "../../lib/types.extra";
 import type { MlRecommendation } from "../../lib/types";
 
@@ -149,9 +154,13 @@ export default function Ml() {
   });
 
   const [evalDialogOpen, setEvalDialogOpen] = useState(false);
+  const [evalDialogTab, setEvalDialogTab] = useState<"config" | "features">(
+    "config"
+  );
   const [selectedTask, setSelectedTask] = useState<string>("");
   const [selectedTarget, setSelectedTarget] = useState<string>("");
   const [selectedMethods, setSelectedMethods] = useState<string[]>([]);
+  const [selectedFeatures, setSelectedFeatures] = useState<string[]>([]);
   const [testSize, setTestSize] = useState<string>("0.2");
   const [cvFolds, setCvFolds] = useState<string>("5");
   const [jobId, setJobId] = useState<string | null>(null);
@@ -187,9 +196,17 @@ export default function Ml() {
           .map((r) => r.method_id)
           .filter(Boolean);
 
+    const isUnsup =
+      defaultTask === "clustering" || defaultTask === "anomaly_detection";
+    const defaultFeatures = isUnsup
+      ? cols
+      : cols.filter((c) => c !== defaultTarget);
+
     setSelectedTask(defaultTask);
     setSelectedTarget(defaultTarget);
     setSelectedMethods(recs);
+    setSelectedFeatures(defaultFeatures);
+    setEvalDialogTab("config");
     setEvalError(null);
     setEvalDialogOpen(true);
   };
@@ -200,9 +217,46 @@ export default function Ml() {
     try {
       const isUnsupervised =
         selectedTask === "clustering" || selectedTask === "anomaly_detection";
+      const allCols = analysis.column_names ?? [];
+      const activeFeatures = selectedFeatures.filter(
+        (c) => isUnsupervised || c !== selectedTarget
+      );
+
+      if (activeFeatures.length === 0) {
+        setEvalError(
+          "Pilih minimal 1 kolom fitur pada tab Seleksi Fitur sebelum menjalankan evaluasi."
+        );
+        return;
+      }
+
+      const requiredCols = isUnsupervised
+        ? activeFeatures
+        : [...activeFeatures, selectedTarget];
+
+      let uploadFile = sourceFile;
+      if (requiredCols.length < allCols.length) {
+        const matrix = parseDelimitedText(await sourceFile.text(), ",");
+        if (matrix.length > 0) {
+          const header = matrix[0];
+          const keepIndices = requiredCols
+            .map((col) => header.indexOf(col))
+            .filter((idx) => idx >= 0);
+          if (keepIndices.length > 0) {
+            const subHeader = keepIndices.map((idx) => header[idx] ?? "");
+            const subRows = matrix
+              .slice(1)
+              .map((row) => keepIndices.map((idx) => row[idx] ?? ""));
+            const subCsv = serializeToCsv(subHeader, subRows);
+            uploadFile = new File([subCsv], sourceFile.name, {
+              type: "text/csv;charset=utf-8",
+            });
+          }
+        }
+      }
+
       const res = await startMlEvaluation({
         filename: analysis.filename,
-        file: sourceFile,
+        file: uploadFile,
         task: selectedTask,
         target: isUnsupervised ? undefined : selectedTarget,
         methods: selectedMethods,
@@ -211,6 +265,12 @@ export default function Ml() {
       });
       setEvalDialogOpen(false);
       setJobId(res.job_id);
+      if (requiredCols.length < allCols.length) {
+        addToast(
+          `Evaluasi dimulai menggunakan ${activeFeatures.length} fitur terpilih.`,
+          "info"
+        );
+      }
     } catch (err) {
       setEvalError(
         err instanceof Error ? err.message : "Gagal memulai evaluasi model."
@@ -266,6 +326,99 @@ export default function Ml() {
     evalMetricKey && evalMetricKeys.includes(evalMetricKey)
       ? evalMetricKey
       : evalMetricKeys[0] ?? "";
+
+  const exportEvalCsv = () => {
+    if (!evalResults.length) return;
+    const headers = [
+      "Peringkat",
+      "Metode",
+      ...evalMetricKeys.map((k) => METRIC_LABELS[k] ?? k),
+      "Validasi",
+    ];
+    const rows = evalResults.map((item, idx) => [
+      String(idx + 1),
+      item.method || item.method_id,
+      ...evalMetricKeys.map((k) => {
+        const v = item.metrics?.[k];
+        return typeof v === "number" && Number.isFinite(v) ? v.toFixed(4) : "";
+      }),
+      item.error ? `Error: ${item.error}` : item.validation || "Selesai",
+    ]);
+    const csv = serializeToCsv(headers, rows);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `evaluasi_ml_${(analysis?.filename ?? "dataset").replace(/\.[^.]+$/, "")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    addToast("Tabel evaluasi ML diunduh sebagai CSV.", "success");
+  };
+
+  const copyEvalMarkdown = () => {
+    if (!evalResults.length) return;
+    const headers = [
+      "Peringkat",
+      "Metode",
+      ...evalMetricKeys.map((k) => METRIC_LABELS[k] ?? k),
+      "Validasi",
+    ];
+    const sep = headers.map(() => "---");
+    const rows = evalResults.map((item, idx) => [
+      `#${idx + 1}`,
+      item.method || item.method_id,
+      ...evalMetricKeys.map((k) => {
+        const v = item.metrics?.[k];
+        return typeof v === "number" && Number.isFinite(v) ? v.toFixed(3) : "—";
+      }),
+      item.error ? item.error : item.validation || "Selesai",
+    ]);
+    const md = [
+      `| ${headers.join(" | ")} |`,
+      `| ${sep.join(" | ")} |`,
+      ...rows.map((r) => `| ${r.join(" | ")} |`),
+    ].join("\n");
+    void navigator.clipboard.writeText(md);
+    addToast("Tabel evaluasi ML disalin dalam format Markdown.", "success");
+  };
+
+  const copyEvalLatex = () => {
+    if (!evalResults.length) return;
+    const escapeTex = (s: string) =>
+      s.replace(/([_%&#$])/g, "\\$1");
+    const colSpec = `cl${"r".repeat(evalMetricKeys.length)}`;
+    const headers = [
+      "Peringkat",
+      "Metode",
+      ...evalMetricKeys.map((k) => escapeTex(METRIC_LABELS[k] ?? k)),
+    ];
+    const body = evalResults
+      .map((item, idx) => {
+        const vals = evalMetricKeys.map((k) => {
+          const v = item.metrics?.[k];
+          return typeof v === "number" && Number.isFinite(v)
+            ? v.toFixed(3)
+            : "--";
+        });
+        return `${idx + 1} & ${escapeTex(item.method || item.method_id)} & ${vals.join(" & ")} \\\\`;
+      })
+      .join("\n");
+    const tex = [
+      "\\begin{table}[htbp]",
+      "\\centering",
+      `\\caption{Perbandingan hasil evaluasi model pada dataset ${escapeTex(analysis?.filename ?? "aktif")}}`,
+      `\\begin{tabular}{${colSpec}}`,
+      "\\hline",
+      `${headers.join(" & ")} \\\\`,
+      "\\hline",
+      body,
+      "\\hline",
+      "\\end{tabular}",
+      "\\end{table}",
+    ].join("\n");
+    void navigator.clipboard.writeText(tex);
+    addToast("Tabel evaluasi ML disalin dalam format LaTeX.", "success");
+  };
 
   if (!analysis) {
     return (
@@ -528,14 +681,44 @@ export default function Ml() {
                   `Tugas: ${mlEvaluation.primary_task?.label || mlEvaluation.primary_task?.task || "—"} · Validasi: ${mlEvaluation.evaluation?.validation || "K-Fold"}`}
               </p>
             </div>
-            {mlEvaluation.best_method && (
-              <span
-                className="inline-flex items-center px-2.5 py-1 text-xs font-semibold bg-inverse text-on-inverse"
-                style={{ borderRadius: "var(--radius-sm)" }}
-              >
-                Terbaik: {mlEvaluation.best_method.method}
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {evalResults.length > 0 && (
+                <>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<Download size={12} />}
+                    onClick={exportEvalCsv}
+                  >
+                    CSV
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<Copy size={12} />}
+                    onClick={copyEvalMarkdown}
+                  >
+                    Markdown
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<FileSpreadsheet size={12} />}
+                    onClick={copyEvalLatex}
+                  >
+                    LaTeX
+                  </Button>
+                </>
+              )}
+              {mlEvaluation.best_method && (
+                <span
+                  className="inline-flex items-center px-2.5 py-1 text-xs font-semibold bg-inverse text-on-inverse"
+                  style={{ borderRadius: "var(--radius-sm)" }}
+                >
+                  Terbaik: {mlEvaluation.best_method.method}
+                </span>
+              )}
+            </div>
           </div>
 
           {typeof bestMetricValue === "number" && activeEvalMetric && (
@@ -1109,115 +1292,304 @@ export default function Ml() {
         </div>
       </Dialog>
 
-      {/* Dialog Opsi Uji Model */}
+      {/* Dialog Opsi Uji Model (Konfigurasi & Seleksi Fitur — setara ml_run_options_dialog.py) */}
       <Dialog
         open={evalDialogOpen}
         onClose={() => setEvalDialogOpen(false)}
         title="Uji model pada dataset aktif"
-        description="Pilih jenis tugas, kolom target, dan hingga 5 metode untuk dilatih dengan validasi silang."
-        size="md"
+        description="Atur jenis tugas, kolom target, metode (maks. 5), serta pilih subset fitur prediktor sebelum melatih model."
+        size="lg"
       >
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Select
-              label="Jenis tugas ML"
-              value={selectedTask}
-              onChange={(e) => setSelectedTask(e.target.value)}
-              options={[
-                { value: "binary_classification", label: "Klasifikasi biner" },
-                { value: "multiclass_classification", label: "Klasifikasi multi-kelas" },
-                { value: "regression", label: "Regresi" },
-                { value: "clustering", label: "Clustering (tanpa target)" },
-                { value: "anomaly_detection", label: "Deteksi anomali (tanpa target)" },
-              ]}
-            />
+        {(() => {
+          const isUnsup =
+            selectedTask === "clustering" ||
+            selectedTask === "anomaly_detection";
+          const allCols = analysis.column_names ?? [];
+          const candidateFeatures = isUnsup
+            ? allCols
+            : allCols.filter((c) => c !== selectedTarget);
+          const colMetaMap = new Map(
+            (analysis.statistics ?? []).map((c) => [c.column, c])
+          );
+          const leakageSet = new Set(
+            (readiness?.leakage?.items ?? []).map((i) => i.column)
+          );
+          const activeFeatureCount = selectedFeatures.filter((c) =>
+            candidateFeatures.includes(c)
+          ).length;
 
-            {selectedTask !== "clustering" && selectedTask !== "anomaly_detection" && (
-              <Select
-                label="Kolom target"
-                value={selectedTarget}
-                onChange={(e) => setSelectedTarget(e.target.value)}
-                options={(analysis.column_names ?? []).map((c) => ({
-                  value: c,
-                  label: c,
-                }))}
-              />
-            )}
-          </div>
+          return (
+            <div className="space-y-4">
+              {/* Tab Dialog */}
+              <div
+                className="inline-flex items-center bg-subtle border border-line p-1 text-xs"
+                style={{ borderRadius: "var(--radius-sm)" }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setEvalDialogTab("config")}
+                  className={[
+                    "inline-flex items-center gap-1.5 px-3 py-1 font-medium cursor-pointer transition-colors",
+                    evalDialogTab === "config"
+                      ? "bg-surface text-fg border border-line font-semibold"
+                      : "text-muted hover:text-fg border border-transparent",
+                  ].join(" ")}
+                  style={{ borderRadius: "calc(var(--radius-sm) - 2px)" }}
+                >
+                  <SlidersHorizontal size={12} />
+                  Konfigurasi &amp; Algoritma
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEvalDialogTab("features")}
+                  className={[
+                    "inline-flex items-center gap-1.5 px-3 py-1 font-medium cursor-pointer transition-colors",
+                    evalDialogTab === "features"
+                      ? "bg-surface text-fg border border-line font-semibold"
+                      : "text-muted hover:text-fg border border-transparent",
+                  ].join(" ")}
+                  style={{ borderRadius: "calc(var(--radius-sm) - 2px)" }}
+                >
+                  <Table2 size={12} />
+                  Seleksi Fitur ({activeFeatureCount}/{candidateFeatures.length})
+                </button>
+              </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <Select
-              label="Porsi data uji"
-              value={testSize}
-              onChange={(e) => setTestSize(e.target.value)}
-              options={[
-                { value: "0.15", label: "15%" },
-                { value: "0.2", label: "20% (standar)" },
-                { value: "0.25", label: "25%" },
-                { value: "0.3", label: "30%" },
-              ]}
-            />
-            <Select
-              label="Lipatan K-Fold"
-              value={cvFolds}
-              onChange={(e) => setCvFolds(e.target.value)}
-              options={[
-                { value: "3", label: "3-Fold" },
-                { value: "5", label: "5-Fold (standar)" },
-                { value: "10", label: "10-Fold" },
-              ]}
-            />
-          </div>
+              {evalDialogTab === "config" ? (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Select
+                      label="Jenis tugas ML"
+                      value={selectedTask}
+                      onChange={(e) => setSelectedTask(e.target.value)}
+                      options={[
+                        {
+                          value: "binary_classification",
+                          label: "Klasifikasi biner",
+                        },
+                        {
+                          value: "multiclass_classification",
+                          label: "Klasifikasi multi-kelas",
+                        },
+                        { value: "regression", label: "Regresi" },
+                        {
+                          value: "clustering",
+                          label: "Clustering (tanpa target)",
+                        },
+                        {
+                          value: "anomaly_detection",
+                          label: "Deteksi anomali (tanpa target)",
+                        },
+                      ]}
+                    />
 
-          <div className="space-y-2">
-            <p className="text-xs font-semibold text-fg">
-              Pilih metode ({selectedMethods.length}/5 dipilih, kosongkan untuk otomatis)
-            </p>
-            <div
-              className="max-h-40 overflow-y-auto border border-line p-3 space-y-2 bg-subtle"
-              style={{ borderRadius: "var(--radius-sm)" }}
-            >
-              {recommendations.map((rec) => {
-                const checked = selectedMethods.includes(rec.method_id);
-                return (
-                  <Checkbox
-                    key={rec.method_id}
-                    label={`${rec.method}${rec.category ? ` (${rec.category})` : ""}`}
-                    checked={checked}
-                    disabled={!checked && selectedMethods.length >= 5}
-                    onChange={(e) =>
-                      setSelectedMethods((prev) =>
-                        e.target.checked
-                          ? [...prev, rec.method_id]
-                          : prev.filter((id) => id !== rec.method_id)
-                      )
-                    }
-                  />
-                );
-              })}
+                    {!isUnsup && (
+                      <Select
+                        label="Kolom target"
+                        value={selectedTarget}
+                        onChange={(e) => {
+                          const nextTarget = e.target.value;
+                          setSelectedTarget(nextTarget);
+                          setSelectedFeatures((prev) =>
+                            prev.filter((c) => c !== nextTarget)
+                          );
+                        }}
+                        options={allCols.map((c) => ({
+                          value: c,
+                          label: c,
+                        }))}
+                      />
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <Select
+                      label="Porsi data uji"
+                      value={testSize}
+                      onChange={(e) => setTestSize(e.target.value)}
+                      options={[
+                        { value: "0.15", label: "15%" },
+                        { value: "0.2", label: "20% (standar)" },
+                        { value: "0.25", label: "25%" },
+                        { value: "0.3", label: "30%" },
+                      ]}
+                    />
+                    <Select
+                      label="Lipatan K-Fold"
+                      value={cvFolds}
+                      onChange={(e) => setCvFolds(e.target.value)}
+                      options={[
+                        { value: "3", label: "3-Fold" },
+                        { value: "5", label: "5-Fold (standar)" },
+                        { value: "10", label: "10-Fold" },
+                      ]}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-fg">
+                      Pilih metode ({selectedMethods.length}/5 dipilih, kosongkan
+                      untuk otomatis)
+                    </p>
+                    <div
+                      className="max-h-44 overflow-y-auto border border-line p-3 space-y-2 bg-subtle"
+                      style={{ borderRadius: "var(--radius-sm)" }}
+                    >
+                      {recommendations.map((rec) => {
+                        const checked = selectedMethods.includes(rec.method_id);
+                        return (
+                          <Checkbox
+                            key={rec.method_id}
+                            label={`${rec.method}${rec.category ? ` (${rec.category})` : ""}`}
+                            checked={checked}
+                            disabled={!checked && selectedMethods.length >= 5}
+                            onChange={(e) =>
+                              setSelectedMethods((prev) =>
+                                e.target.checked
+                                  ? [...prev, rec.method_id]
+                                  : prev.filter((id) => id !== rec.method_id)
+                              )
+                            }
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-fg-2">
+                      Hapus centang pada kolom ID, nama unik, atau fitur yang
+                      berpotensi menyebabkan <em>data leakage</em>.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setSelectedFeatures(candidateFeatures)}
+                      >
+                        Pilih semua
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          const numericOnly = candidateFeatures.filter(
+                            (col) => {
+                              const dt = (
+                                colMetaMap.get(col)?.dtype ?? ""
+                              ).toLowerCase();
+                              return (
+                                dt.includes("int") ||
+                                dt.includes("float") ||
+                                dt.includes("num") ||
+                                dt.includes("double")
+                              );
+                            }
+                          );
+                          setSelectedFeatures(numericOnly);
+                        }}
+                      >
+                        Hanya numerik
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          const cleaned = candidateFeatures.filter((col) => {
+                            if (leakageSet.has(col)) return false;
+                            if (/^(id|unnamed|index|no)$/i.test(col))
+                              return false;
+                            if (/_id$/i.test(col)) return false;
+                            return true;
+                          });
+                          setSelectedFeatures(cleaned);
+                        }}
+                      >
+                        Singkirkan ID/Bocor
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div
+                    className="max-h-60 overflow-y-auto border border-line divide-y divide-line bg-surface"
+                    style={{ borderRadius: "var(--radius-sm)" }}
+                  >
+                    {candidateFeatures.map((col) => {
+                      const meta = colMetaMap.get(col);
+                      const checked = selectedFeatures.includes(col);
+                      const isLeaky =
+                        leakageSet.has(col) ||
+                        /^(id|unnamed|index)$/i.test(col) ||
+                        /_id$/i.test(col);
+                      return (
+                        <div
+                          key={col}
+                          className="px-3 py-2 flex items-center justify-between gap-2 hover:bg-subtle/40"
+                        >
+                          <Checkbox
+                            label={col}
+                            checked={checked}
+                            onChange={(e) =>
+                              setSelectedFeatures((prev) =>
+                                e.target.checked
+                                  ? [...prev, col]
+                                  : prev.filter((c) => c !== col)
+                              )
+                            }
+                          />
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {isLeaky && (
+                              <StatusBadge
+                                kind="warning"
+                                label="Potensi ID/Bocor"
+                              />
+                            )}
+                            {meta && (
+                              <span className="px-1.5 py-0.5 text-[10px] font-mono bg-subtle border border-line text-muted">
+                                {meta.dtype}
+                                {meta.missing_percentage > 0
+                                  ? ` · ${formatNumber(meta.missing_percentage, 0)}% kosong`
+                                  : ""}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {evalError && <p className="text-xs text-critical">{evalError}</p>}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
+                <span className="text-[11px] text-muted tabular-nums">
+                  {activeFeatureCount} dari {candidateFeatures.length} fitur
+                  aktif
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEvalDialogOpen(false)}
+                  >
+                    Batal
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    icon={<Play size={12} />}
+                    onClick={handleStartEvaluation}
+                  >
+                    Mulai uji model
+                  </Button>
+                </div>
+              </div>
             </div>
-          </div>
-
-          {evalError && <p className="text-xs text-critical">{evalError}</p>}
-
-          <div className="flex justify-end gap-2 pt-2 border-t border-line">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setEvalDialogOpen(false)}
-            >
-              Batal
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<Play size={12} />}
-              onClick={handleStartEvaluation}
-            >
-              Mulai uji model
-            </Button>
-          </div>
-        </div>
+          );
+        })()}
       </Dialog>
     </div>
   );
