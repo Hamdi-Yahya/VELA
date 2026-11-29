@@ -41,11 +41,14 @@ from app.research.landscape import ResearchLandscapeAnalyzer
 from app.research.ranking import PaperRanker
 from app.research.search import AcademicSearchEngine
 from app.research.trend_analyzer import ResearchTrendAnalyzer
+from backend.routers.ai import router as ai_router
 from backend.routers.analysis import router as analysis_router
 from backend.routers.graph import router as graph_router
 from backend.routers.jobs import router as jobs_router
 from backend.routers.ml import router as ml_router
+from backend.routers.reports import router as reports_router
 from backend.routers.research import router as research_router
+from backend.routers.versions import router as versions_router
 from backend.routers.vision import router as vision_router
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -110,6 +113,9 @@ app.include_router(ml_router)
 app.include_router(research_router)
 app.include_router(vision_router)
 app.include_router(graph_router)
+app.include_router(ai_router)
+app.include_router(reports_router)
+app.include_router(versions_router)
 
 
 def client_key(request: Request) -> str:
