@@ -1,10 +1,13 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCopy,
   Columns3,
   Copy,
   Eye,
@@ -17,6 +20,7 @@ import { Dialog } from "./Dialog";
 export interface DataColumn<TData extends object> {
   id: string;
   header: string;
+  headerBadge?: ReactNode;
   accessorKey?: keyof TData & string;
   accessorFn?: (row: TData) => unknown;
   cell?: (row: TData) => ReactNode;
@@ -35,12 +39,14 @@ interface DataTableProps<TData extends object> {
   columnToggle?: boolean;
   inspectable?: boolean;
   copyable?: boolean;
+  stickyFirstCol?: boolean;
+  pageSize?: number;
 }
 
 /**
- * Tabel data monokrom interaktif (design.md §6.2, §8.3, §9):
- * header sticky, sort klik header, pencarian/filter kolom, visibilitas kolom,
- * salin nilai sel, detail baris, dan scroll horizontal di dalam kartu.
+ * Tabel Data Spreadsheet VELA:
+ * header sticky, opsional sticky kolom pertama, badge tipe kolom, sort, filter,
+ * salin sel / salin seluruh tabel ke TSV (Excel), dan paginasi otomatis untuk ribuan baris.
  */
 export default function DataTable<TData extends object>({
   data,
@@ -53,6 +59,8 @@ export default function DataTable<TData extends object>({
   columnToggle,
   inspectable = false,
   copyable = true,
+  stickyFirstCol = false,
+  pageSize = 100,
 }: DataTableProps<TData>) {
   const [sortCol, setSortCol] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
@@ -60,15 +68,18 @@ export default function DataTable<TData extends object>({
   const [filterCol, setFilterCol] = useState<string>("__all__");
   const [hiddenCols, setHiddenCols] = useState<string[]>([]);
   const [copiedCell, setCopiedCell] = useState<string | null>(null);
+  const [copiedAll, setCopiedAll] = useState(false);
   const [inspectedRow, setInspectedRow] = useState<TData | null>(null);
+  const [page, setPage] = useState(0);
 
   const safeData = Array.isArray(data) ? data : [];
   const showColToggle = columnToggle ?? columns.length > 5;
-  const showToolbar = searchable || showColToggle;
+  const showToolbar = searchable || showColToggle || safeData.length > pageSize;
 
   const getValue = (row: TData, col: DataColumn<TData>): unknown => {
     if (col.accessorFn) return col.accessorFn(row);
-    if (col.accessorKey) return (row as Record<string, unknown>)[col.accessorKey];
+    if (col.accessorKey)
+      return (row as Record<string, unknown>)[col.accessorKey];
     return undefined;
   };
 
@@ -87,7 +98,9 @@ export default function DataTable<TData extends object>({
     return safeData.filter((row) =>
       colsToCheck.some((col) => {
         const v = getValue(row, col);
-        return v !== null && v !== undefined && String(v).toLowerCase().includes(q);
+        return (
+          v !== null && v !== undefined && String(v).toLowerCase().includes(q)
+        );
       })
     );
   }, [safeData, columns, searchQuery, filterCol]);
@@ -108,11 +121,30 @@ export default function DataTable<TData extends object>({
       if (typeof va === "number" && typeof vb === "number") {
         cmp = va - vb;
       } else {
-        cmp = String(va).localeCompare(String(vb), "id-ID");
+        const na = Number(va);
+        const nb = Number(vb);
+        if (Number.isFinite(na) && Number.isFinite(nb)) {
+          cmp = na - nb;
+        } else {
+          cmp = String(va).localeCompare(String(vb), "id-ID");
+        }
       }
       return sortDir === "asc" ? cmp : -cmp;
     });
   }, [filteredData, columns, sortCol, sortDir]);
+
+  const totalPages = Math.max(1, Math.ceil(sortedData.length / pageSize));
+
+  useEffect(() => {
+    setPage(0);
+  }, [searchQuery, filterCol, sortCol, sortDir, safeData.length]);
+
+  const safePage = Math.min(page, totalPages - 1);
+  const pagedData = useMemo(() => {
+    if (sortedData.length <= pageSize) return sortedData;
+    const start = safePage * pageSize;
+    return sortedData.slice(start, start + pageSize);
+  }, [sortedData, safePage, pageSize]);
 
   const toggleSort = (colId: string) => {
     if (sortCol !== colId) {
@@ -127,7 +159,9 @@ export default function DataTable<TData extends object>({
 
   const toggleColVisibility = (colId: string) => {
     setHiddenCols((prev) =>
-      prev.includes(colId) ? prev.filter((id) => id !== colId) : [...prev, colId]
+      prev.includes(colId)
+        ? prev.filter((id) => id !== colId)
+        : [...prev, colId]
     );
   };
 
@@ -135,7 +169,27 @@ export default function DataTable<TData extends object>({
     if (!copyable || val === null || val === undefined || val === "") return;
     void navigator.clipboard?.writeText(String(val));
     setCopiedCell(cellKey);
-    setTimeout(() => setCopiedCell((cur) => (cur === cellKey ? null : cur)), 1300);
+    setTimeout(
+      () => setCopiedCell((cur) => (cur === cellKey ? null : cur)),
+      1300
+    );
+  };
+
+  const handleCopyTsvPage = () => {
+    const headerLine = visibleColumns.map((c) => c.header).join("\t");
+    const lines = pagedData.map((row) =>
+      visibleColumns
+        .map((c) => {
+          const v = getValue(row, c);
+          return v === null || v === undefined
+            ? ""
+            : String(v).replace(/[\t\r\n]+/g, " ");
+        })
+        .join("\t")
+    );
+    void navigator.clipboard?.writeText([headerLine, ...lines].join("\n"));
+    setCopiedAll(true);
+    setTimeout(() => setCopiedAll(false), 1600);
   };
 
   if (!safeData.length) {
@@ -167,7 +221,7 @@ export default function DataTable<TData extends object>({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={searchPlaceholder}
-                    className="w-full pl-8 pr-7 py-1.5 text-[13px] bg-surface border border-line text-fg placeholder:text-muted focus:outline-none focus:border-line-strong transition-colors duration-[120ms] ease-out"
+                    className="w-full pl-8 pr-7 py-1.5 text-[13px] bg-surface border border-line text-fg placeholder:text-muted focus:outline-none focus:border-empiris transition-colors duration-[120ms] ease-out"
                     style={{ borderRadius: "var(--radius-sm)" }}
                     aria-label={searchPlaceholder}
                   />
@@ -206,7 +260,7 @@ export default function DataTable<TData extends object>({
             )}
           </div>
 
-          <div className="flex items-center gap-2 ml-auto">
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
             <span className="text-xs text-muted tabular-nums">
               {sortedData.length.toLocaleString("id-ID")}
               {sortedData.length !== safeData.length
@@ -215,15 +269,38 @@ export default function DataTable<TData extends object>({
               baris
             </span>
 
+            {copyable && (
+              <button
+                type="button"
+                onClick={handleCopyTsvPage}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/35 transition-colors cursor-pointer"
+                style={{ borderRadius: "var(--radius-sm)" }}
+                title="Salin halaman tabel ke clipboard (siap tempel ke Excel)"
+              >
+                {copiedAll ? (
+                  <Check size={12} className="text-good" />
+                ) : (
+                  <ClipboardCopy size={12} className="text-muted" />
+                )}
+                <span className="hidden sm:inline">
+                  {copiedAll ? "Tersalin" : "Salin TSV"}
+                </span>
+              </button>
+            )}
+
             {showColToggle && (
               <Popover.Root>
                 <Popover.Trigger asChild>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-strong transition-colors duration-[120ms] ease-out cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/35 transition-colors duration-[120ms] ease-out cursor-pointer"
                     style={{ borderRadius: "var(--radius-sm)" }}
                   >
-                    <Columns3 size={13} strokeWidth={1.5} className="text-muted" />
+                    <Columns3
+                      size={13}
+                      strokeWidth={1.5}
+                      className="text-muted"
+                    />
                     <span>Kolom</span>
                     <span className="text-[11px] font-mono tabular-nums text-muted">
                       ({visibleColumns.length}/{columns.length})
@@ -234,7 +311,7 @@ export default function DataTable<TData extends object>({
                   <Popover.Content
                     align="end"
                     sideOffset={6}
-                    className="z-50 w-56 max-h-72 overflow-y-auto bg-surface border border-line p-2 dora-panel-enter"
+                    className="z-50 w-56 max-h-72 overflow-y-auto bg-surface border border-line p-2 vela-panel-enter"
                     style={{
                       borderRadius: "var(--radius-md)",
                       boxShadow: "var(--popover-shadow)",
@@ -248,7 +325,7 @@ export default function DataTable<TData extends object>({
                         <button
                           type="button"
                           onClick={() => setHiddenCols([])}
-                          className="text-xs text-fg underline underline-offset-4 cursor-pointer"
+                          className="text-xs text-empiris hover:underline cursor-pointer"
                         >
                           Semua
                         </button>
@@ -268,7 +345,7 @@ export default function DataTable<TData extends object>({
                               checked={visible}
                               disabled={visible && visibleColumns.length <= 1}
                               onChange={() => toggleColVisibility(col.id)}
-                              className="accent-line-strong w-3.5 h-3.5"
+                              className="accent-empiris w-3.5 h-3.5"
                             />
                             <span className="truncate font-mono text-xs">
                               {col.header}
@@ -287,25 +364,33 @@ export default function DataTable<TData extends object>({
 
       <div
         className="border border-line bg-surface overflow-auto max-w-full"
-        style={{ maxHeight, borderRadius: "var(--radius-md)" }}
+        style={{
+          maxHeight,
+          borderRadius: "var(--radius-md)",
+          boxShadow: "var(--card-shadow)",
+        }}
       >
         <table className="w-full border-collapse text-left text-[13px]">
-          <thead className="sticky top-0 z-10 bg-subtle border-b border-line">
+          <thead className="sticky top-0 z-20 bg-subtle border-b border-line">
             <tr>
               {inspectable && (
-                <th className="w-9 px-2 py-2.5 text-center text-xs font-medium text-muted">
+                <th className="w-9 px-2 py-2.5 text-center text-xs font-medium text-muted bg-subtle">
                   #
                 </th>
               )}
-              {visibleColumns.map((col) => {
+              {visibleColumns.map((col, cIdx) => {
                 const canSort = col.sortable !== false;
                 const isSorted = sortCol === col.id;
+                const isSticky = stickyFirstCol && cIdx === 0;
                 return (
                   <th
                     key={col.id}
                     className={[
-                      "px-3.5 py-2.5 text-xs font-medium text-fg-2 whitespace-nowrap select-none",
+                      "px-3.5 py-2.5 text-xs font-medium text-fg-2 whitespace-nowrap select-none bg-subtle",
                       col.numeric ? "text-right" : "text-left",
+                      isSticky
+                        ? "sticky left-0 z-30 border-r border-line"
+                        : "",
                     ].join(" ")}
                   >
                     {canSort ? (
@@ -313,23 +398,39 @@ export default function DataTable<TData extends object>({
                         type="button"
                         onClick={() => toggleSort(col.id)}
                         className={[
-                          "inline-flex items-center gap-1 transition-colors duration-[120ms] ease-out cursor-pointer",
+                          "inline-flex items-center gap-1.5 transition-colors duration-[120ms] ease-out cursor-pointer",
                           isSorted ? "text-fg font-semibold" : "hover:text-fg",
                         ].join(" ")}
                       >
-                        {col.header}
+                        {col.headerBadge}
+                        <span>{col.header}</span>
                         {isSorted ? (
                           sortDir === "asc" ? (
-                            <ArrowUp size={11} strokeWidth={1.5} className="text-fg shrink-0" />
+                            <ArrowUp
+                              size={11}
+                              strokeWidth={1.6}
+                              className="text-empiris shrink-0"
+                            />
                           ) : (
-                            <ArrowDown size={11} strokeWidth={1.5} className="text-fg shrink-0" />
+                            <ArrowDown
+                              size={11}
+                              strokeWidth={1.6}
+                              className="text-empiris shrink-0"
+                            />
                           )
                         ) : (
-                          <ArrowUpDown size={11} strokeWidth={1.5} className="text-muted shrink-0" />
+                          <ArrowUpDown
+                            size={11}
+                            strokeWidth={1.5}
+                            className="text-muted shrink-0"
+                          />
                         )}
                       </button>
                     ) : (
-                      col.header
+                      <span className="inline-flex items-center gap-1.5">
+                        {col.headerBadge}
+                        <span>{col.header}</span>
+                      </span>
                     )}
                   </th>
                 );
@@ -338,7 +439,7 @@ export default function DataTable<TData extends object>({
           </thead>
 
           <tbody className="divide-y divide-line">
-            {sortedData.length === 0 ? (
+            {pagedData.length === 0 ? (
               <tr>
                 <td
                   colSpan={visibleColumns.length + (inspectable ? 1 : 0)}
@@ -348,12 +449,12 @@ export default function DataTable<TData extends object>({
                 </td>
               </tr>
             ) : (
-              sortedData.map((row, rIdx) => (
+              pagedData.map((row, rIdx) => (
                 <tr
                   key={rIdx}
                   onClick={() => onRowClick?.(row)}
                   className={[
-                    "transition-colors duration-[120ms] ease-out",
+                    "transition-colors duration-[120ms] ease-out group/row",
                     onRowClick
                       ? "cursor-pointer hover:bg-subtle"
                       : "hover:bg-subtle/70",
@@ -376,10 +477,11 @@ export default function DataTable<TData extends object>({
                       </button>
                     </td>
                   )}
-                  {visibleColumns.map((col) => {
+                  {visibleColumns.map((col, cIdx) => {
                     const raw = getValue(row, col);
                     const cellKey = `${rIdx}-${col.id}`;
                     const isCopied = copiedCell === cellKey;
+                    const isSticky = stickyFirstCol && cIdx === 0;
                     const canCopy =
                       copyable &&
                       !onRowClick &&
@@ -398,11 +500,18 @@ export default function DataTable<TData extends object>({
                               }
                             : undefined
                         }
-                        title={canCopy ? "Klik untuk menyalin nilai" : undefined}
+                        title={
+                          canCopy ? "Klik untuk menyalin nilai" : undefined
+                        }
                         className={[
                           "px-3.5 py-2.5 text-fg whitespace-nowrap",
-                          col.numeric ? "text-right tabular-nums" : "text-left",
+                          col.numeric
+                            ? "text-right tabular-nums"
+                            : "text-left",
                           canCopy ? "cursor-copy group/cell" : "",
+                          isSticky
+                            ? "sticky left-0 z-10 bg-surface group-hover/row:bg-subtle border-r border-line"
+                            : "",
                         ].join(" ")}
                       >
                         <span className="inline-flex items-center gap-1.5">
@@ -418,7 +527,7 @@ export default function DataTable<TData extends object>({
                               className={[
                                 "transition-opacity duration-[120ms]",
                                 isCopied
-                                  ? "opacity-100 text-fg"
+                                  ? "opacity-100 text-good"
                                   : "opacity-0 group-hover/cell:opacity-70 text-muted",
                               ].join(" ")}
                               aria-hidden
@@ -441,6 +550,43 @@ export default function DataTable<TData extends object>({
         </table>
       </div>
 
+      {/* Paginasi Spreadsheet jika baris > pageSize */}
+      {totalPages > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted pt-1">
+          <span className="tabular-nums">
+            Menampilkan {(safePage * pageSize + 1).toLocaleString("id-ID")}–
+            {Math.min(
+              (safePage + 1) * pageSize,
+              sortedData.length
+            ).toLocaleString("id-ID")}{" "}
+            dari {sortedData.length.toLocaleString("id-ID")} baris
+          </span>
+          <div className="inline-flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage === 0}
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-surface border border-line text-fg disabled:opacity-40 hover:border-fg/35 cursor-pointer disabled:cursor-not-allowed"
+              style={{ borderRadius: "var(--radius-sm)" }}
+            >
+              <ChevronLeft size={13} /> Sebelumnya
+            </button>
+            <span className="px-2 tabular-nums font-medium text-fg">
+              Hal. {safePage + 1} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages - 1}
+              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-surface border border-line text-fg disabled:opacity-40 hover:border-fg/35 cursor-pointer disabled:cursor-not-allowed"
+              style={{ borderRadius: "var(--radius-sm)" }}
+            >
+              Berikutnya <ChevronRight size={13} />
+            </button>
+          </div>
+        </div>
+      )}
+
       <Dialog
         open={!!inspectedRow}
         onClose={() => setInspectedRow(null)}
@@ -453,7 +599,9 @@ export default function DataTable<TData extends object>({
             {columns.map((col) => {
               const raw = getValue(inspectedRow, col);
               const valStr =
-                raw === null || raw === undefined || raw === "" ? "—" : String(raw);
+                raw === null || raw === undefined || raw === ""
+                  ? "—"
+                  : String(raw);
               const key = `inspect-${col.id}`;
               const isCopied = copiedCell === key;
               return (
@@ -461,7 +609,9 @@ export default function DataTable<TData extends object>({
                   key={col.id}
                   className="py-2.5 flex items-start justify-between gap-4"
                 >
-                  <dt className="font-mono text-muted shrink-0">{col.header}</dt>
+                  <dt className="font-mono text-muted shrink-0">
+                    {col.header}
+                  </dt>
                   <dd className="text-right min-w-0">
                     <button
                       type="button"
@@ -470,9 +620,17 @@ export default function DataTable<TData extends object>({
                     >
                       <span>{valStr}</span>
                       {isCopied ? (
-                        <Check size={12} strokeWidth={1.5} className="text-good shrink-0" />
+                        <Check
+                          size={12}
+                          strokeWidth={1.5}
+                          className="text-good shrink-0"
+                        />
                       ) : (
-                        <Copy size={11} strokeWidth={1.5} className="text-muted shrink-0" />
+                        <Copy
+                          size={11}
+                          strokeWidth={1.5}
+                          className="text-muted shrink-0"
+                        />
                       )}
                     </button>
                   </dd>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -8,6 +8,8 @@ import {
   GitCompare,
   History,
   RotateCcw,
+  SlidersHorizontal,
+  Table2,
   Trash2,
 } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
@@ -21,49 +23,99 @@ import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
 import StatusBadge from "../../components/ui/StatusBadge";
 import ErrorState from "../../components/ui/ErrorState";
 import Term from "../../components/ui/Term";
+import AdvancedCleanDialog from "./AdvancedCleanDialog";
 import { analyzeDataset } from "../../lib/api/upload";
 import { useQuickClean } from "../../lib/hooks/useQuickClean";
 import { useDatasetStore } from "../../lib/store/useDatasetStore";
 import { useUiStore } from "../../lib/store/useUiStore";
 import { formatInt, formatNumber, formatPercent } from "../../lib/format";
-import { localDb, useLiveQuery, type DatasetVersionEntry } from "../../lib/local/db";
-import type { ColumnStat, DatasetAnalysis } from "../../lib/types";
+import { parseDelimitedText } from "../../lib/tabularImport";
+import {
+  localDb,
+  useLiveQuery,
+  type DatasetVersionEntry,
+} from "../../lib/local/db";
+import type { CleanReport, ColumnStat, DatasetAnalysis } from "../../lib/types";
 
 function csvCell(value: string | number | null | undefined): string {
   const text = value === null || value === undefined ? "" : String(value);
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-function friendlyDtype(stat: ColumnStat): string {
+function friendlyDtype(stat: ColumnStat): "Angka" | "Kategori" | "Tanggal" | "Teks" {
   const d = (stat.dtype || "").toLowerCase();
   if (d.includes("date") || d.includes("time")) return "Tanggal";
-  if (d.includes("int") || d.includes("float") || stat.mean !== null && stat.mean !== undefined)
+  if (
+    d.includes("int") ||
+    d.includes("float") ||
+    (stat.mean !== null && stat.mean !== undefined)
+  )
     return "Angka";
   if (stat.unique_count > 0 && stat.unique_count <= 30) return "Kategori";
   return "Teks";
 }
 
-function strategyLabel(strategy: string): string {
-  if (strategy === "impute") return "Isi nilai kosong otomatis";
-  if (strategy === "drop_duplicates") return "Hapus baris duplikat";
-  return "Hapus baris yang ada nilai kosongnya";
+function TypeChip({ kind }: { kind: "Angka" | "Kategori" | "Tanggal" | "Teks" }) {
+  const map = {
+    Angka: { sym: "#", cls: "bg-empiris-bg text-empiris border-empiris-border" },
+    Kategori: {
+      sym: "◇",
+      cls: "bg-literatur-bg text-literatur border-literatur-border",
+    },
+    Tanggal: { sym: "◷", cls: "bg-subtle text-fg-2 border-line" },
+    Teks: { sym: "Aa", cls: "bg-subtle text-muted border-line" },
+  }[kind];
+
+  return (
+    <span
+      className={`inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-mono font-semibold border leading-none shrink-0 ${map.cls}`}
+      style={{ borderRadius: 4 }}
+      title={`Tipe kolom: ${kind}`}
+    >
+      {map.sym}
+    </span>
+  );
 }
 
-/** Halaman Dataset sesuai design.md §8.3 — Kamus data, Pratinjau, Pembersihan + dialog pratinjau, & Riwayat versi */
+function strategyLabel(strategy: string): string {
+  if (strategy.startsWith("impute")) {
+    const sub = strategy.replace("impute_", "");
+    return sub && sub !== "impute"
+      ? `Imputasi (${sub})`
+      : "Isi nilai kosong otomatis";
+  }
+  if (strategy === "drop_duplicates") return "Hapus baris duplikat";
+  if (strategy === "drop_cols") return "Hapus kolom kosong berlebih";
+  return "Hapus baris bernilai kosong";
+}
+
+/** Halaman Dataset VELA — Kamus Data, Spreadsheet Explorer Penuh, Studio Pembersihan Lanjutan, & Riwayat Versi */
 export default function Dataset() {
   const navigate = useNavigate();
   const analysis = useDatasetStore((s) => s.analysis);
   const sourceFile = useDatasetStore((s) => s.sourceFile);
   const cleanReport = useDatasetStore((s) => s.cleanReport);
   const setDataset = useDatasetStore((s) => s.setDataset);
+  const setCleanReport = useDatasetStore((s) => s.setCleanReport);
   const addToast = useUiStore((s) => s.addToast);
 
   const [selectedColumn, setSelectedColumn] = useState<ColumnStat | null>(null);
   const [selectedCleanCols, setSelectedCleanCols] = useState<string[]>([]);
   const [reanalyzing, setReanalyzing] = useState(false);
-  const [comparingVersionId, setComparingVersionId] = useState<string | null>(null);
+  const [comparingVersionId, setComparingVersionId] = useState<string | null>(
+    null
+  );
   const [confirmDropRows, setConfirmDropRows] = useState(false);
-  const [pendingDeleteVer, setPendingDeleteVer] = useState<DatasetVersionEntry | null>(null);
+  const [pendingDeleteVer, setPendingDeleteVer] =
+    useState<DatasetVersionEntry | null>(null);
+  const [advancedCleanOpen, setAdvancedCleanOpen] = useState(false);
+
+  // Mode Spreadsheet penuh (membaca semua baris dari sourceFile di memori)
+  const [fullSpreadsheetMode, setFullSpreadsheetMode] = useState(false);
+  const [fullRows, setFullRows] = useState<Record<string, unknown>[] | null>(
+    null
+  );
+  const [loadingFullRows, setLoadingFullRows] = useState(false);
 
   const {
     runQuickClean,
@@ -75,10 +127,51 @@ export default function Dataset() {
   } = useQuickClean();
 
   const versions = useLiveQuery(
-    () => localDb.datasetVersions.orderBy("createdAt").reverse().limit(15).toArray(),
+    () =>
+      localDb.datasetVersions
+        .orderBy("createdAt")
+        .reverse()
+        .limit(15)
+        .toArray(),
     [],
     [] as DatasetVersionEntry[]
   );
+
+  // Reset fullRows saat dataset berganti
+  useEffect(() => {
+    setFullRows(null);
+    setFullSpreadsheetMode(false);
+  }, [analysis?.filename, analysis?.profile.rows, sourceFile]);
+
+  useEffect(() => {
+    if (!fullSpreadsheetMode || !sourceFile || fullRows) return;
+    setLoadingFullRows(true);
+    sourceFile
+      .text()
+      .then((txt) => {
+        const matrix = parseDelimitedText(txt, ",");
+        if (matrix.length < 2) {
+          setFullRows([]);
+          return;
+        }
+        const cols = matrix[0];
+        const parsed = matrix.slice(1).map((r) => {
+          const obj: Record<string, unknown> = {};
+          cols.forEach((c, idx) => {
+            obj[c] = r[idx] ?? "";
+          });
+          return obj;
+        });
+        setFullRows(parsed);
+      })
+      .finally(() => setLoadingFullRows(false));
+  }, [fullSpreadsheetMode, sourceFile, fullRows]);
+
+  const statMap = useMemo(() => {
+    const m = new Map<string, ColumnStat>();
+    analysis?.statistics.forEach((s) => m.set(s.column, s));
+    return m;
+  }, [analysis]);
 
   const columnTableCols = useMemo<DataColumn<ColumnStat>[]>(
     () => [
@@ -87,8 +180,9 @@ export default function Dataset() {
         accessorKey: "column",
         header: "Nama kolom",
         cell: (row) => (
-          <span className="font-mono text-[13px] font-medium text-fg">
-            {row.column}
+          <span className="inline-flex items-center gap-2 font-mono text-[13px] font-medium text-fg">
+            <TypeChip kind={friendlyDtype(row)} />
+            <span>{row.column}</span>
           </span>
         ),
       },
@@ -114,8 +208,14 @@ export default function Dataset() {
             : 0;
           return (
             <div className="inline-flex items-center justify-end gap-2 min-w-[100px]">
-              <div className="w-12 h-1.5 bg-subtle border border-line overflow-hidden" style={{ borderRadius: 2 }}>
-                <div className="h-full bg-fg" style={{ width: `${pct}%` }} />
+              <div
+                className="w-12 h-1.5 bg-subtle border border-line overflow-hidden"
+                style={{ borderRadius: 999 }}
+              >
+                <div
+                  className={pct > 20 ? "h-full bg-warning" : "h-full bg-empiris-vivid"}
+                  style={{ width: `${pct}%` }}
+                />
               </div>
               <span className="tabular-nums text-[13px] text-fg">
                 {formatPercent(pct)}
@@ -139,15 +239,17 @@ export default function Dataset() {
           if (s.mean !== undefined && s.mean !== null) {
             return (
               <span className="text-[13px] text-fg-2 tabular-nums">
-                rata-rata {formatNumber(s.mean)} · rentang {formatNumber(s.min)}–
-                {formatNumber(s.max)}
+                rata-rata {formatNumber(s.mean)} · rentang {formatNumber(s.min)}
+                –{formatNumber(s.max)}
               </span>
             );
           }
           const top = s.top_values?.[0];
           return (
             <span className="text-[13px] text-fg-2">
-              {top ? `terbanyak: “${top.value}” (${formatInt(top.frequency)})` : "—"}
+              {top
+                ? `terbanyak: “${top.value}” (${formatInt(top.frequency)})`
+                : "—"}
             </span>
           );
         },
@@ -158,36 +260,50 @@ export default function Dataset() {
 
   const previewColumns = useMemo<DataColumn<Record<string, unknown>>[]>(() => {
     if (!analysis) return [];
-    return analysis.column_names.map((col) => ({
-      id: col,
-      accessorKey: col,
-      header: col,
-      cell: (row) => {
-        const val = row[col];
-        if (val === null || val === undefined || val === "") {
-          return (
-            <span
-              className="text-muted bg-subtle px-1.5 py-0.5 text-xs"
-              style={{ borderRadius: "var(--radius-sm)" }}
-            >
-              —
-            </span>
-          );
-        }
-        return <span className="text-[13px]">{String(val)}</span>;
-      },
-    }));
-  }, [analysis]);
+    return analysis.column_names.map((col) => {
+      const stat = statMap.get(col);
+      const kind = stat ? friendlyDtype(stat) : "Teks";
+      return {
+        id: col,
+        accessorKey: col,
+        header: col,
+        headerBadge: <TypeChip kind={kind} />,
+        numeric: kind === "Angka",
+        cell: (row) => {
+          const val = row[col];
+          if (val === null || val === undefined || val === "") {
+            return (
+              <span
+                className="text-muted bg-subtle px-1.5 py-0.5 text-xs"
+                style={{ borderRadius: 4 }}
+              >
+                —
+              </span>
+            );
+          }
+          return <span className="text-[13px]">{String(val)}</span>;
+        },
+      };
+    });
+  }, [analysis, statMap]);
 
   const downloadDictionaryCsv = () => {
     if (!analysis) return;
-    const header = ["column", "dtype", "unique_count", "missing_percentage", "sample_or_mean"];
+    const header = [
+      "column",
+      "dtype",
+      "unique_count",
+      "missing_percentage",
+      "sample_or_mean",
+    ];
     const lines = [header.join(",")];
     for (const s of analysis.statistics) {
       const sample =
         s.top_values?.[0]?.value ??
         (s.mean !== undefined && s.mean !== null ? formatNumber(s.mean) : "");
-      const missPct = Number.isFinite(s.missing_percentage) ? s.missing_percentage : 0;
+      const missPct = Number.isFinite(s.missing_percentage)
+        ? s.missing_percentage
+        : 0;
       lines.push(
         [s.column, s.dtype, s.unique_count, missPct.toFixed(2), sample]
           .map(csvCell)
@@ -206,6 +322,43 @@ export default function Dataset() {
     addToast("Kamus data berhasil diunduh.", "success");
   };
 
+  const handleApplyAdvancedClean = async (payload: {
+    file: File;
+    csvText: string;
+    report: CleanReport;
+  }) => {
+    setReanalyzing(true);
+    try {
+      await localDb.datasetVersions.add({
+        id: crypto.randomUUID(),
+        sourceName: payload.file.name,
+        strategy: payload.report.strategy,
+        report: payload.report,
+        csvText: payload.csvText,
+        createdAt: new Date().toISOString(),
+      });
+      const updated = await analyzeDataset<DatasetAnalysis>(
+        payload.file.name,
+        payload.file
+      );
+      setDataset(updated, payload.file);
+      setCleanReport(payload.report);
+      addToast(
+        "Pembersihan lanjutan berhasil diterapkan & dianalisis ulang.",
+        "success"
+      );
+    } catch (err) {
+      addToast(
+        err instanceof Error
+          ? err.message
+          : "Gagal menganalisis ulang dataset hasil pembersihan.",
+        "error"
+      );
+    } finally {
+      setReanalyzing(false);
+    }
+  };
+
   const handleRestoreVersion = async (entry: DatasetVersionEntry) => {
     setReanalyzing(true);
     try {
@@ -216,10 +369,13 @@ export default function Dataset() {
       );
       const updated = await analyzeDataset<DatasetAnalysis>(file.name, file);
       setDataset(updated, file);
+      setCleanReport(entry.report);
       addToast("Versi dataset selesai dimuat dan dianalisis ulang.", "success");
     } catch (err) {
       addToast(
-        err instanceof Error ? err.message : "Gagal memuat ulang versi dataset.",
+        err instanceof Error
+          ? err.message
+          : "Gagal memuat ulang versi dataset.",
         "error"
       );
     } finally {
@@ -245,40 +401,57 @@ export default function Dataset() {
 
   if (!analysis) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 vela-panel-enter">
         <PageHeader
-          overline="Data"
-          title="Apa isi data saya, dan bagaimana membersihkannya?"
-          lead="Periksa kamus kolom, pratinjau 50 baris pertama, bersihkan nilai kosong atau duplikat, dan kelola riwayat versi."
+          overline="Eksplorasi Empiris · Dataset"
+          compass="empiris"
+          title="Kamus Data, Spreadsheet & Pembersihan"
+          lead="Jelajahi struktur kolom, pratinjau seluruh baris bergaya spreadsheet, jalankan studio pembersihan lanjutan, dan kelola riwayat versi."
         />
         <EmptyState
           icon={<Database size={24} strokeWidth={1.5} />}
-          title="Belum ada dataset"
-          description="Unggah file CSV di halaman Overview untuk mulai memeriksa isi data dan membersihkannya."
+          title="Belum ada dataset aktif"
+          description="Unggah file CSV, Excel, TSV, atau JSON di halaman Overview untuk memeriksa isi data."
           action={{ label: "Ke Overview", onClick: () => navigate("/") }}
         />
       </div>
     );
   }
 
+  const activeRows =
+    fullSpreadsheetMode && fullRows
+      ? fullRows
+      : (analysis.preview as Record<string, unknown>[]);
+
   return (
-    <div className="space-y-10">
+    <div className="space-y-10 vela-panel-enter">
       <PageHeader
-        overline="Data"
+        overline="Eksplorasi Empiris · Dataset"
+        compass="empiris"
         title={analysis.filename}
-        lead="Periksa kamus kolom, pratinjau 50 baris pertama, dan bersihkan nilai kosong atau duplikat tanpa mengubah file asli."
+        lead="Periksa kamus kolom, jelajahi data bergaya spreadsheet, dan bersihkan nilai kosong atau duplikat tanpa mengubah file asli."
         meta={`${formatInt(analysis.profile.rows)} baris · ${formatInt(analysis.profile.columns)} kolom · ${formatInt(analysis.profile.missing_values)} sel kosong · ${formatInt(analysis.profile.duplicate_rows)} duplikat`}
         actions={
           <>
             {sourceFile && (
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<Download size={13} strokeWidth={1.5} />}
-                onClick={downloadActiveCsv}
-              >
-                Unduh CSV aktif
-              </Button>
+              <>
+                <Button
+                  variant="empiris"
+                  size="sm"
+                  icon={<SlidersHorizontal size={13} strokeWidth={1.6} />}
+                  onClick={() => setAdvancedCleanOpen(true)}
+                >
+                  Studio Pembersihan Lanjutan
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<Download size={13} strokeWidth={1.5} />}
+                  onClick={downloadActiveCsv}
+                >
+                  Unduh CSV aktif
+                </Button>
+              </>
             )}
             <Button
               variant="primary"
@@ -300,7 +473,8 @@ export default function Dataset() {
               Kamus data
             </h2>
             <p className="text-[13px] text-muted mt-0.5">
-              Klik baris <Term id="kolom">kolom</Term> mana saja untuk membuka detail statistik lengkapnya.
+              Klik baris <Term id="kolom">kolom</Term> mana saja untuk membuka
+              detail statistik kuartil dan frekuensi lengkapnya.
             </p>
           </div>
           <Button
@@ -316,62 +490,100 @@ export default function Dataset() {
         <DataTable
           data={analysis.statistics}
           columns={columnTableCols}
-          maxHeight={360}
+          maxHeight={380}
           searchable
+          stickyFirstCol
           searchPlaceholder="Cari nama kolom…"
           onRowClick={(row) => setSelectedColumn(row)}
         />
       </section>
 
-      {/* Seksi 2: Pratinjau 50 baris */}
+      {/* Seksi 2: Spreadsheet Explorer */}
       <section className="space-y-3">
-        <div>
-          <h2 className="text-[20px] leading-7 font-semibold font-display text-fg">
-            Pratinjau data
-          </h2>
-          <p className="text-[13px] text-muted mt-0.5">
-            Menampilkan {formatInt(analysis.preview.length)} <Term id="baris">baris</Term> pertama. Klik nilai sel untuk menyalin.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-[20px] leading-7 font-semibold font-display text-fg">
+              Spreadsheet pratinjau data
+            </h2>
+            <p className="text-[13px] text-muted mt-0.5">
+              {fullSpreadsheetMode && fullRows
+                ? `Menampilkan seluruh ${formatInt(fullRows.length)} baris dengan paginasi 100 baris/halaman.`
+                : `Menampilkan ${formatInt(analysis.preview.length)} baris pertama.`}{" "}
+              Klik sel untuk menyalin atau gunakan <strong>Salin TSV</strong> untuk Excel.
+            </p>
+          </div>
+
+          {sourceFile && analysis.profile.rows > analysis.preview.length && (
+            <Button
+              variant={fullSpreadsheetMode ? "empiris" : "secondary"}
+              size="sm"
+              loading={loadingFullRows}
+              icon={<Table2 size={13} strokeWidth={1.6} />}
+              onClick={() => setFullSpreadsheetMode((v) => !v)}
+            >
+              {fullSpreadsheetMode
+                ? "Kembali ke 50 Baris Cepat"
+                : `Muat Seluruh ${formatInt(analysis.profile.rows)} Baris`}
+            </Button>
+          )}
         </div>
 
         <DataTable
-          data={analysis.preview as Record<string, unknown>[]}
+          data={activeRows}
           columns={previewColumns}
-          maxHeight={380}
+          maxHeight={460}
           searchable
-          searchPlaceholder="Cari isi baris…"
+          searchPlaceholder="Cari nilai di seluruh sel…"
           columnToggle
           inspectable
           copyable
+          stickyFirstCol
+          pageSize={100}
         />
       </section>
 
       {/* Seksi 3: Bersihkan data */}
       <section className="space-y-4">
-        <div>
-          <h2 className="text-[20px] leading-7 font-semibold font-display text-fg">
-            Bersihkan data
-          </h2>
-          <p className="text-[13px] text-fg-2 mt-1">
-            Data asli kamu tidak berubah. Setelah pembersihan selesai, VELA otomatis menyimpan versi baru dan menganalisis ulang seluruh halaman.
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-[20px] leading-7 font-semibold font-display text-fg">
+              Bersihkan data
+            </h2>
+            <p className="text-[13px] text-fg-2 mt-1">
+              Data asli kamu tidak berubah. Setelah pembersihan selesai, VELA
+              otomatis menyimpan versi baru dan menganalisis ulang seluruh
+              halaman.
+            </p>
+          </div>
+          {sourceFile && (
+            <Button
+              variant="empiris"
+              size="sm"
+              icon={<SlidersHorizontal size={13} strokeWidth={1.6} />}
+              onClick={() => setAdvancedCleanOpen(true)}
+            >
+              Opsi Lanjutan (Metode Imputasi &amp; Nilai 0)…
+            </Button>
+          )}
         </div>
 
         {!sourceFile ? (
           <Card padding="md" className="bg-subtle">
             <p className="text-[13px] text-fg-2">
-              Mode pratinjau tidak menyertakan file CSV mentah. Unggah file CSV asli di Overview untuk menjalankan pembersihan data.
+              Mode pratinjau contoh tidak menyertakan file mentah. Unggah file
+              dataset di halaman Overview untuk menjalankan pembersihan data.
             </p>
           </Card>
         ) : (
           <>
             <Disclosure
-              expandLabel={`Pilih kolom tertentu (${selectedCleanCols.length > 0 ? `${selectedCleanCols.length} dipilih` : "opsional"})`}
+              expandLabel={`Filter cakupan kolom aksi cepat (${selectedCleanCols.length > 0 ? `${selectedCleanCols.length} dipilih` : "semua kolom"})`}
               collapseLabel="Tutup pilihan kolom"
             >
               <Card padding="md" className="space-y-3">
                 <p className="text-xs text-muted">
-                  Jika tidak ada kolom yang dicentang, pembersihan diterapkan ke seluruh kolom.
+                  Jika tidak ada kolom yang dicentang, aksi cepat diterapkan ke
+                  seluruh kolom.
                 </p>
                 <div className="flex flex-wrap gap-3">
                   {analysis.column_names.map((col) => (
@@ -400,7 +612,11 @@ export default function Dataset() {
                       Isi nilai kosong otomatis
                     </h3>
                     <StatusBadge
-                      kind={analysis.profile.missing_values === 0 ? "good" : "warning"}
+                      kind={
+                        analysis.profile.missing_values === 0
+                          ? "good"
+                          : "warning"
+                      }
                       label={
                         analysis.profile.missing_values === 0
                           ? "Bersih"
@@ -409,14 +625,16 @@ export default function Dataset() {
                     />
                   </div>
                   <p className="text-[13px] text-fg-2 leading-relaxed">
-                    Menggunakan <Term id="imputasi">imputasi</Term> median untuk kolom angka dan nilai terbanyak untuk kategori agar jumlah baris tetap utuh.
+                    Menggunakan <Term id="imputasi">imputasi</Term> median untuk
+                    kolom angka dan modus untuk kategori agar jumlah baris tetap
+                    utuh.
                   </p>
                 </div>
                 <Button
                   variant="primary"
                   size="sm"
                   loading={isCleaning && cleaningStrategy === "impute"}
-                  disabled={isCleaning}
+                  disabled={isCleaning || reanalyzing}
                   onClick={() =>
                     void runQuickClean("impute", { columns: selectedCleanCols })
                   }
@@ -431,10 +649,14 @@ export default function Dataset() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-base font-semibold text-fg">
-                      Hapus baris yang ada nilai kosongnya
+                      Hapus baris bernilai kosong
                     </h3>
                     <StatusBadge
-                      kind={analysis.profile.missing_values === 0 ? "good" : "warning"}
+                      kind={
+                        analysis.profile.missing_values === 0
+                          ? "good"
+                          : "warning"
+                      }
                       label={
                         analysis.profile.missing_values === 0
                           ? "Bersih"
@@ -443,7 +665,9 @@ export default function Dataset() {
                     />
                   </div>
                   <p className="text-[13px] text-fg-2 leading-relaxed">
-                    Menghapus baris yang memiliki <Term id="missing">nilai kosong</Term> pada kolom terpilih. Cocok jika jumlah sel kosong sedikit.
+                    Menghapus baris yang memiliki{" "}
+                    <Term id="missing">nilai kosong</Term> pada kolom terpilih.
+                    Cocok jika proporsi sel kosong kecil.
                   </p>
                 </div>
                 <Button
@@ -451,10 +675,11 @@ export default function Dataset() {
                   size="sm"
                   icon={<Trash2 size={13} strokeWidth={1.5} />}
                   loading={isCleaning && cleaningStrategy === "drop_rows"}
-                  disabled={isCleaning}
+                  disabled={isCleaning || reanalyzing}
                   onClick={() => setConfirmDropRows(true)}
                 >
-                  {cleanPhase === "analyzing" && cleaningStrategy === "drop_rows"
+                  {cleanPhase === "analyzing" &&
+                  cleaningStrategy === "drop_rows"
                     ? "Menganalisis ulang…"
                     : "Pratinjau & hapus baris"}
                 </Button>
@@ -467,7 +692,11 @@ export default function Dataset() {
                       Hapus baris duplikat
                     </h3>
                     <StatusBadge
-                      kind={analysis.profile.duplicate_rows === 0 ? "good" : "warning"}
+                      kind={
+                        analysis.profile.duplicate_rows === 0
+                          ? "good"
+                          : "warning"
+                      }
                       label={
                         analysis.profile.duplicate_rows === 0
                           ? "Bersih"
@@ -476,7 +705,8 @@ export default function Dataset() {
                     />
                   </div>
                   <p className="text-[13px] text-fg-2 leading-relaxed">
-                    Menghapus baris <Term id="duplikat">duplikat</Term> yang isinya identik dengan mempertahankan kemunculan pertama.
+                    Menghapus baris <Term id="duplikat">duplikat</Term> yang
+                    isinya identik dengan mempertahankan kemunculan pertama.
                   </p>
                 </div>
                 <Button
@@ -484,14 +714,15 @@ export default function Dataset() {
                   size="sm"
                   icon={<CopyX size={13} strokeWidth={1.5} />}
                   loading={isCleaning && cleaningStrategy === "drop_duplicates"}
-                  disabled={isCleaning}
+                  disabled={isCleaning || reanalyzing}
                   onClick={() =>
                     void runQuickClean("drop_duplicates", {
                       columns: selectedCleanCols,
                     })
                   }
                 >
-                  {cleanPhase === "analyzing" && cleaningStrategy === "drop_duplicates"
+                  {cleanPhase === "analyzing" &&
+                  cleaningStrategy === "drop_duplicates"
                     ? "Menganalisis ulang…"
                     : "Hapus baris duplikat"}
                 </Button>
@@ -500,7 +731,9 @@ export default function Dataset() {
           </>
         )}
 
-        {cleanError && <ErrorState title="Pembersihan dataset gagal" reason={cleanError} />}
+        {cleanError && (
+          <ErrorState title="Pembersihan dataset gagal" reason={cleanError} />
+        )}
 
         {/* Hasil pembersihan (Sebelum vs Sesudah) */}
         {cleanReport && (
@@ -521,13 +754,17 @@ export default function Dataset() {
               <div>
                 <p className="text-xs text-muted">Baris sebelum → sesudah</p>
                 <p className="font-semibold text-fg tabular-nums mt-0.5">
-                  {formatInt(cleanReport.rows_before)} → {formatInt(cleanReport.rows_after)}
+                  {formatInt(cleanReport.rows_before)} →{" "}
+                  {formatInt(cleanReport.rows_after)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted">Sel kosong sebelum → sesudah</p>
+                <p className="text-xs text-muted">
+                  Sel kosong sebelum → sesudah
+                </p>
                 <p className="font-semibold text-fg tabular-nums mt-0.5">
-                  {formatInt(cleanReport.missing_before)} → {formatInt(cleanReport.missing_after)}
+                  {formatInt(cleanReport.missing_before)} →{" "}
+                  {formatInt(cleanReport.missing_after)}
                 </p>
               </div>
               <div>
@@ -566,7 +803,7 @@ export default function Dataset() {
 
             {cleanReport.dropped_empty_columns.length > 0 && (
               <p className="text-xs text-fg-2">
-                Kolom tanpa isi sama sekali dibuang:{" "}
+                Kolom dibuang karena melewati ambang kosong:{" "}
                 {cleanReport.dropped_empty_columns.join(", ")}.
               </p>
             )}
@@ -597,20 +834,21 @@ export default function Dataset() {
       <section id="riwayat-versi" className="space-y-3 scroll-mt-20">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <History size={16} strokeWidth={1.5} className="text-muted" />
+            <History size={16} strokeWidth={1.5} className="text-empiris" />
             <h2 className="text-[20px] leading-7 font-semibold font-display text-fg">
               Riwayat versi
             </h2>
           </div>
           <span className="text-xs text-muted">
-            Riwayat ini hanya tersimpan di browser ini.
+            Tersimpan lokal di browser ini.
           </span>
         </div>
 
         {versions.length === 0 ? (
           <Card padding="md">
             <p className="text-[13px] text-muted">
-              Belum ada versi tersimpan. Setiap pembersihan dataset otomatis dicatat di sini agar mudah dipulihkan.
+              Belum ada versi tersimpan. Setiap pembersihan dataset otomatis
+              dicatat di sini agar mudah dibandingkan atau dipulihkan.
             </p>
           </Card>
         ) : (
@@ -626,7 +864,10 @@ export default function Dataset() {
                           <p className="text-sm font-medium text-fg truncate">
                             {ver.sourceName}
                           </p>
-                          <StatusBadge kind="info" label={strategyLabel(ver.strategy)} />
+                          <StatusBadge
+                            kind="info"
+                            label={strategyLabel(ver.strategy)}
+                          />
                         </div>
                         <p className="text-xs text-muted tabular-nums mt-0.5">
                           {formatInt(ver.report?.rows_after)} baris ·{" "}
@@ -650,7 +891,7 @@ export default function Dataset() {
                           size="sm"
                           icon={<RotateCcw size={13} strokeWidth={1.5} />}
                           loading={reanalyzing}
-                          onClick={() => handleRestoreVersion(ver)}
+                          onClick={() => void handleRestoreVersion(ver)}
                         >
                           Muat versi ini
                         </Button>
@@ -677,7 +918,9 @@ export default function Dataset() {
                           </p>
                         </div>
                         <div>
-                          <p className="text-muted">Sel kosong (versi ini vs aktif)</p>
+                          <p className="text-muted">
+                            Sel kosong (versi ini vs aktif)
+                          </p>
                           <p className="font-semibold text-fg mt-0.5">
                             {formatInt(ver.report?.missing_after)} vs{" "}
                             {formatInt(analysis.profile.missing_values)}
@@ -713,15 +956,20 @@ export default function Dataset() {
           >
             Lanjut ke Analisis →
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate("/ml")}
-          >
+          <Button variant="empiris" size="sm" onClick={() => navigate("/ml")}>
             Pilih metode ML →
           </Button>
         </div>
       </div>
+
+      {/* Studio Pembersihan Lanjutan */}
+      <AdvancedCleanDialog
+        open={advancedCleanOpen}
+        onClose={() => setAdvancedCleanOpen(false)}
+        sourceFile={sourceFile}
+        initialColumns={selectedCleanCols}
+        onApplyCleaned={handleApplyAdvancedClean}
+      />
 
       {/* Detail statistik kolom */}
       <Dialog
@@ -773,61 +1021,76 @@ export default function Dataset() {
                 )}
             </div>
 
-            {selectedColumn.mean !== undefined && selectedColumn.mean !== null && (
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 border-t border-line pt-3 tabular-nums text-xs">
-                <div>
-                  <p className="text-muted">Min</p>
-                  <p className="font-semibold">{formatNumber(selectedColumn.min)}</p>
+            {selectedColumn.mean !== undefined &&
+              selectedColumn.mean !== null && (
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 border-t border-line pt-3 tabular-nums text-xs">
+                  <div>
+                    <p className="text-muted">Min</p>
+                    <p className="font-semibold">
+                      {formatNumber(selectedColumn.min)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted">Q1</p>
+                    <p className="font-semibold">
+                      {formatNumber(selectedColumn.q1)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted">Median</p>
+                    <p className="font-semibold">
+                      {formatNumber(selectedColumn.median)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted">Mean</p>
+                    <p className="font-semibold">
+                      {formatNumber(selectedColumn.mean)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted">Q3</p>
+                    <p className="font-semibold">
+                      {formatNumber(selectedColumn.q3)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted">Max</p>
+                    <p className="font-semibold">
+                      {formatNumber(selectedColumn.max)}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-muted">Q1</p>
-                  <p className="font-semibold">{formatNumber(selectedColumn.q1)}</p>
-                </div>
-                <div>
-                  <p className="text-muted">Median</p>
-                  <p className="font-semibold">{formatNumber(selectedColumn.median)}</p>
-                </div>
-                <div>
-                  <p className="text-muted">Mean</p>
-                  <p className="font-semibold">{formatNumber(selectedColumn.mean)}</p>
-                </div>
-                <div>
-                  <p className="text-muted">Q3</p>
-                  <p className="font-semibold">{formatNumber(selectedColumn.q3)}</p>
-                </div>
-                <div>
-                  <p className="text-muted">Max</p>
-                  <p className="font-semibold">{formatNumber(selectedColumn.max)}</p>
-                </div>
-              </div>
-            )}
+              )}
 
-            {selectedColumn.top_values && selectedColumn.top_values.length > 0 && (
-              <div className="border-t border-line pt-3 space-y-2">
-                <p className="font-medium text-fg">Nilai paling sering muncul</p>
-                <ul
-                  className="divide-y divide-line border border-line"
-                  style={{ borderRadius: "var(--radius-sm)" }}
-                >
-                  {selectedColumn.top_values.slice(0, 6).map((tv) => (
-                    <li
-                      key={tv.value}
-                      className="px-3 py-1.5 flex justify-between gap-2 text-xs"
-                    >
-                      <span className="truncate">{tv.value}</span>
-                      <span className="tabular-nums text-muted">
-                        {formatInt(tv.frequency)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            {selectedColumn.top_values &&
+              selectedColumn.top_values.length > 0 && (
+                <div className="border-t border-line pt-3 space-y-2">
+                  <p className="font-medium text-fg">
+                    Nilai paling sering muncul
+                  </p>
+                  <ul
+                    className="divide-y divide-line border border-line"
+                    style={{ borderRadius: "var(--radius-sm)" }}
+                  >
+                    {selectedColumn.top_values.slice(0, 6).map((tv) => (
+                      <li
+                        key={tv.value}
+                        className="px-3 py-1.5 flex justify-between gap-2 text-xs"
+                      >
+                        <span className="truncate">{tv.value}</span>
+                        <span className="tabular-nums text-muted">
+                          {formatInt(tv.frequency)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
           </div>
         )}
       </Dialog>
 
-      {/* Dialog pratinjau hapus baris kosong (design.md §7.6) */}
       <ConfirmDialog
         open={confirmDropRows}
         onClose={() => setConfirmDropRows(false)}
@@ -845,7 +1108,6 @@ export default function Dataset() {
         confirmLabel="Ya, hapus baris kosong"
       />
 
-      {/* Dialog konfirmasi hapus versi lokal (design.md §7.6) */}
       <ConfirmDialog
         open={!!pendingDeleteVer}
         onClose={() => setPendingDeleteVer(null)}

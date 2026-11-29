@@ -58,6 +58,10 @@ export default function Overview() {
   const clearDataset = useDatasetStore((s) => s.clear);
   const research = useResearchStore((s) => s.result);
   const addToast = useUiStore((s) => s.addToast);
+  const tourSeen = useUiStore((s) => s.tourSeen);
+  const startTour = useUiStore((s) => s.startTour);
+  const dismissTour = useUiStore((s) => s.closeTour);
+  const openProjects = useUiStore((s) => s.setProjectModalOpen);
 
   const {
     runQuickClean,
@@ -176,19 +180,42 @@ export default function Overview() {
           lead="VELA (Visual Exploration & Literature Assistant) membantu mengaudit kesiapan dataset, memilih metode machine learning, hingga memetakan jurnal terindeks SINTA/Scopus secara presisi."
         />
 
+        {!tourSeen && (
+          <Card
+            padding="sm"
+            tone="empiris"
+            className="flex flex-wrap items-center justify-between gap-3 bg-empiris-bg/50"
+          >
+            <div className="flex items-center gap-2 text-xs text-fg">
+              <Compass size={15} className="text-empiris shrink-0" />
+              <span>
+                <strong>Baru di VELA?</strong> Lihat panduan interaktif cara kerja
+                Dua Kompas Riset dalam 4 langkah singkat.
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="empiris" size="sm" onClick={startTour}>
+                Mulai tur
+              </Button>
+              <Button variant="ghost" size="sm" onClick={dismissTour}>
+                Lewati
+              </Button>
+            </div>
+          </Card>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-6 items-start">
           {/* Kolom Kiri: Dropzone Empiris Utama */}
           <div className="space-y-4">
             <Dropzone
               onFile={runAnalysis}
-              accept=".csv"
               maxSizeMB={10}
               disabled={busy}
               previewBeforeSubmit
               onLoadSample={handleLoadSample}
               sampleLabel="Coba data contoh"
-              headline="Seret file CSV ke sini atau klik untuk memilih"
-              hint="Format CSV · maksimal 10 MB · hingga 120 kolom pertama dianalisis otomatis"
+              headline="Seret file CSV, Excel (.xlsx), TSV, atau JSON ke sini"
+              hint="CSV, TSV, XLSX/XLS, JSON · maks. 10 MB · pilih sheet & pemisah kolom otomatis"
             />
 
             {busy && (
@@ -256,6 +283,14 @@ export default function Overview() {
                   disabled={busy}
                 >
                   Cari dataset publik
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => openProjects(true)}
+                  disabled={busy}
+                >
+                  Buka proyek…
                 </Button>
               </div>
             </Card>
