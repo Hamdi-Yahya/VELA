@@ -218,6 +218,15 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         onSelect: () => closeAnd(() => navigate("/vision")),
       },
       {
+        id: "nav-settings",
+        group: "Navigasi",
+        label: "Pengaturan & Aksesibilitas (Hover TTS / Skala UI)",
+        description: "Aktifkan text-to-speech saat hover, pilih suara, kecepatan baca, dan skala 70%–150%",
+        keywords: ["pengaturan", "settings", "aksesibilitas", "tts", "suara", "skala", "zoom"],
+        icon: <SlidersHorizontal size={15} strokeWidth={1.6} />,
+        onSelect: () => closeAnd(() => navigate("/pengaturan")),
+      },
+      {
         id: "nav-about",
         group: "Navigasi",
         label: "Tentang VELA & Glosarium",

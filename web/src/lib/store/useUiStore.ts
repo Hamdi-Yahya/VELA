@@ -2,6 +2,10 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { ResearchPaper } from "../types";
 import type { Theme, ToastItem } from "../types.extra";
+import {
+  DEFAULT_TTS_RATE_LEVEL,
+  type UiScalePreset,
+} from "../accessibilityTts";
 
 export interface ToastAction {
   label: string;
@@ -20,10 +24,14 @@ export interface SavedPaperEntry {
   savedAt: string;
 }
 
-export type AiEngineMode = "auto" | "local" | "gemini" | "ollama";
+export type AiEngineMode = "auto" | "backend_rag" | "local" | "gemini" | "ollama";
 
 interface UiState {
   theme: Theme;
+  uiScale: UiScalePreset;
+  ttsHoverEnabled: boolean;
+  ttsVoiceUri: string;
+  ttsRateLevel: number;
   sidebarCollapsed: boolean;
   commandPaletteOpen: boolean;
   projectModalOpen: boolean;
@@ -39,6 +47,12 @@ interface UiState {
   toasts: UiToastItem[];
 
   setTheme: (theme: Theme) => void;
+  setUiScale: (scale: UiScalePreset) => void;
+  setTtsConfig: (cfg: {
+    ttsHoverEnabled?: boolean;
+    ttsVoiceUri?: string;
+    ttsRateLevel?: number;
+  }) => void;
   toggleSidebar: () => void;
   setCommandPaletteOpen: (open: boolean) => void;
   toggleCommandPalette: () => void;
@@ -75,6 +89,10 @@ export const useUiStore = create<UiState>()(
   persist(
     (set) => ({
       theme: "system" as Theme,
+      uiScale: "auto" as UiScalePreset,
+      ttsHoverEnabled: false,
+      ttsVoiceUri: "",
+      ttsRateLevel: DEFAULT_TTS_RATE_LEVEL,
       sidebarCollapsed: false,
       commandPaletteOpen: false,
       projectModalOpen: false,
@@ -90,6 +108,13 @@ export const useUiStore = create<UiState>()(
       toasts: [],
 
       setTheme: (theme: Theme) => set({ theme }),
+      setUiScale: (uiScale: UiScalePreset) => set({ uiScale }),
+      setTtsConfig: (cfg) =>
+        set((s: UiState) => ({
+          ttsHoverEnabled: cfg.ttsHoverEnabled ?? s.ttsHoverEnabled,
+          ttsVoiceUri: cfg.ttsVoiceUri ?? s.ttsVoiceUri,
+          ttsRateLevel: cfg.ttsRateLevel ?? s.ttsRateLevel,
+        })),
       toggleSidebar: () =>
         set((s: UiState) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       setCommandPaletteOpen: (open: boolean) =>
@@ -175,6 +200,10 @@ export const useUiStore = create<UiState>()(
       name: "dora-ui",
       partialize: (s: UiState) => ({
         theme: s.theme,
+        uiScale: s.uiScale,
+        ttsHoverEnabled: s.ttsHoverEnabled,
+        ttsVoiceUri: s.ttsVoiceUri,
+        ttsRateLevel: s.ttsRateLevel,
         sidebarCollapsed: s.sidebarCollapsed,
         tourSeen: s.tourSeen,
         savedGapKeys: s.savedGapKeys,
