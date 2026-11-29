@@ -30,13 +30,15 @@ interface AdvancedCleanDialogProps {
   }) => Promise<void>;
 }
 
+const EMPTY_COLUMNS: string[] = [];
+
 /** Studio Pembersihan Lanjutan VELA — setara DropMissingOptionsDialog + Preview di Desktop */
 export default function AdvancedCleanDialog({
   open,
   onClose,
   sourceFile,
   initialStrategy = "impute",
-  initialColumns = [],
+  initialColumns = EMPTY_COLUMNS,
   onApplyCleaned,
 }: AdvancedCleanDialogProps) {
   const [parsedTable, setParsedTable] = useState<ParsedCsvTable | null>(null);
@@ -54,16 +56,26 @@ export default function AdvancedCleanDialog({
 
   useEffect(() => {
     if (!open || !sourceFile) return;
+    let active = true;
     setStrategy(initialStrategy);
     setSelectedCols(initialColumns);
+    setZeroMode("off");
+    setZeroCols([]);
     setLoadingTable(true);
     sourceFile
       .text()
       .then((txt) => {
+        if (!active) return;
         const tbl = parseCsvForCleaning(txt);
         setParsedTable(tbl);
+        setSelectedCols((prev) => prev.filter((c) => tbl.columns.includes(c)));
       })
-      .finally(() => setLoadingTable(false));
+      .finally(() => {
+        if (active) setLoadingTable(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [open, sourceFile, initialStrategy, initialColumns]);
 
   const config = useMemo<AdvancedCleanConfig>(
@@ -378,27 +390,33 @@ export default function AdvancedCleanDialog({
               className="p-3 bg-subtle/40 border border-line max-h-36 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2"
               style={{ borderRadius: "var(--radius-sm)" }}
             >
-              {parsedTable.columns.map((col) => (
-                <Checkbox
-                  key={col}
-                  label={col}
-                  checked={
-                    selectedCols.length === 0 || selectedCols.includes(col)
-                  }
-                  onChange={(e) => {
-                    const base =
-                      selectedCols.length === 0
-                        ? parsedTable.columns
-                        : selectedCols;
-                    const next = e.target.checked
-                      ? Array.from(new Set([...base, col]))
-                      : base.filter((c) => c !== col);
-                    setSelectedCols(
-                      next.length === parsedTable.columns.length ? [] : next
-                    );
-                  }}
-                />
-              ))}
+              {parsedTable.columns.map((col) => {
+                const isChecked =
+                  selectedCols.length === 0 || selectedCols.includes(col);
+                const isLastSelected =
+                  selectedCols.length === 1 && selectedCols[0] === col;
+                return (
+                  <Checkbox
+                    key={col}
+                    label={col}
+                    checked={isChecked}
+                    disabled={isLastSelected}
+                    onChange={(e) => {
+                      const base =
+                        selectedCols.length === 0
+                          ? parsedTable.columns
+                          : selectedCols;
+                      const next = e.target.checked
+                        ? Array.from(new Set([...base, col]))
+                        : base.filter((c) => c !== col);
+                      if (next.length === 0) return;
+                      setSelectedCols(
+                        next.length === parsedTable.columns.length ? [] : next
+                      );
+                    }}
+                  />
+                );
+              })}
             </div>
           </div>
 

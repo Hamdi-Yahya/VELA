@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -18,8 +19,18 @@ router = APIRouter(prefix="/api/ml", tags=["ml"])
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
+def _strip_non_finite(obj: Any) -> Any:
+    if isinstance(obj, float):
+        return None if (math.isnan(obj) or math.isinf(obj)) else obj
+    if isinstance(obj, dict):
+        return {k: _strip_non_finite(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_strip_non_finite(v) for v in obj]
+    return obj
+
+
 def _json_safe(value: Any) -> Any:
-    return json.loads(json.dumps(value, default=str))
+    return _strip_non_finite(json.loads(json.dumps(value, default=str)))
 
 
 @router.post("/evaluate")
@@ -29,6 +40,8 @@ async def evaluate_ml_models(
     target: str = "",
     task: str = "",
     methods: str = "",
+    selected_features: str = "",
+    time_column: str = "",
     test_size: float = 0.2,
     cv_folds: int = 5,
 ) -> dict[str, str]:
@@ -46,8 +59,21 @@ async def evaluate_ml_models(
         raise HTTPException(status_code=400, detail="Porsi data uji harus antara 5% hingga 45%.")
 
     requested_methods = [m.strip() for m in methods.split(",") if m.strip()][:5] or None
+    parsed_features: list[str] | None = None
+    if selected_features.strip():
+        raw_sf = selected_features.strip()
+        if raw_sf.startswith("["):
+            try:
+                loaded = json.loads(raw_sf)
+                if isinstance(loaded, list):
+                    parsed_features = [str(c) for c in loaded if str(c).strip()] or None
+            except Exception:
+                parsed_features = None
+        if parsed_features is None:
+            parsed_features = [c.strip() for c in raw_sf.split(",") if c.strip()] or None
     task_override = task.strip() or None
     target_override = target.strip() or None
+    time_col_override = time_column.strip() or None
 
     with tempfile.NamedTemporaryFile(prefix="dora-ml-", suffix=".csv", delete=False) as tmp:
         tmp.write(raw_bytes)
@@ -74,7 +100,9 @@ async def evaluate_ml_models(
                 evaluate_models=True,
                 task_override=task_override,
                 target_override=target_override,
+                time_column=time_col_override,
                 requested_methods=requested_methods,
+                selected_features=parsed_features,
                 test_size=test_size,
                 cv_folds=max(2, min(10, int(cv_folds))),
             )

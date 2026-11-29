@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -17,8 +18,18 @@ from app.ml.graph.node_registry import get_node_registry
 router = APIRouter(prefix="/api/graph", tags=["graph"])
 
 
+def _strip_non_finite(obj: Any) -> Any:
+    if isinstance(obj, float):
+        return None if (math.isnan(obj) or math.isinf(obj)) else obj
+    if isinstance(obj, dict):
+        return {k: _strip_non_finite(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_strip_non_finite(v) for v in obj]
+    return obj
+
+
 def _json_safe(value: Any) -> Any:
-    return json.loads(json.dumps(value, default=str))
+    return _strip_non_finite(json.loads(json.dumps(value, default=str)))
 
 
 def _infer_param_schema(parameters: dict[str, Any]) -> dict[str, dict[str, Any]]:

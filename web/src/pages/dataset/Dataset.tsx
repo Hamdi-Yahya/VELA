@@ -137,10 +137,12 @@ export default function Dataset() {
     [] as DatasetVersionEntry[]
   );
 
-  // Reset fullRows saat dataset berganti
+  // Reset fullRows & filter kolom pembersihan saat dataset berganti
   useEffect(() => {
     setFullRows(null);
     setFullSpreadsheetMode(false);
+    setSelectedCleanCols([]);
+    setSelectedColumn(null);
   }, [analysis?.filename, analysis?.profile.rows, sourceFile]);
 
   useEffect(() => {
