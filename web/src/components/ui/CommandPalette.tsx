@@ -199,9 +199,9 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
       {
         id: "nav-about",
         group: "Navigasi",
-        label: "Tentang & Glosarium",
-        description: "Informasi DORA, kamus istilah data, dan penyimpanan lokal",
-        keywords: ["glosarium", "bantuan", "info", "istilah"],
+        label: "Tentang VELA & Glosarium",
+        description: "Filosofi VELA, kamus istilah data, dan penyimpanan lokal",
+        keywords: ["glosarium", "bantuan", "info", "istilah", "vela"],
         icon: <Info size={15} strokeWidth={1.5} />,
         onSelect: () => closeAnd(() => navigate("/tentang")),
       },
@@ -212,7 +212,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         id: "act-load-sample",
         group: "Dataset & Aksi",
         label: "Muat data contoh pratinjau",
-        description: "Lihat tampilan DORA memakai data performa mahasiswa (18.420 baris)",
+        description: "Lihat workspace VELA memakai data performa mahasiswa (18.420 baris)",
         keywords: ["contoh", "sample", "demo", "preview"],
         icon: <FileSpreadsheet size={15} strokeWidth={1.5} />,
         onSelect: () =>
@@ -427,7 +427,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
             boxShadow: "var(--popover-shadow)",
           }}
         >
-          <RadixDialog.Title className="sr-only">Pencarian Cepat DORA</RadixDialog.Title>
+          <RadixDialog.Title className="sr-only">Pencarian Cepat VELA</RadixDialog.Title>
 
           <div className="flex items-center gap-3 px-4 py-3 border-b border-line bg-surface">
             <Search size={15} strokeWidth={1.5} className="text-muted shrink-0" />

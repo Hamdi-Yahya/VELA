@@ -5,7 +5,7 @@ function sanitizeFilename(name: string): string {
     name
       .toLowerCase()
       .replace(/[^a-z0-9_-]+/g, "_")
-      .replace(/^_+|_+$/g, "") || "visualisasi_dora"
+      .replace(/^_+|_+$/g, "") || "visualisasi_vela"
   );
 }
 

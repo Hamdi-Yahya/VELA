@@ -1,20 +1,37 @@
 import type { ReactNode } from "react";
-import { AlertCircle, AlertTriangle, CheckCircle2, Info } from "lucide-react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Compass,
+  BookOpen,
+  Info,
+} from "lucide-react";
 
-type StatusKind = "critical" | "warning" | "good" | "info";
+export type StatusKind =
+  | "critical"
+  | "warning"
+  | "good"
+  | "info"
+  | "empiris"
+  | "literatur";
 
 const ICONS: Record<StatusKind, ReactNode> = {
-  critical: <AlertCircle size={13} strokeWidth={1.5} aria-hidden />,
-  warning: <AlertTriangle size={13} strokeWidth={1.5} aria-hidden />,
-  good: <CheckCircle2 size={13} strokeWidth={1.5} aria-hidden />,
-  info: <Info size={13} strokeWidth={1.5} aria-hidden />,
+  critical: <AlertCircle size={13} strokeWidth={1.75} aria-hidden />,
+  warning: <AlertTriangle size={13} strokeWidth={1.75} aria-hidden />,
+  good: <CheckCircle2 size={13} strokeWidth={1.75} aria-hidden />,
+  info: <Info size={13} strokeWidth={1.75} aria-hidden />,
+  empiris: <Compass size={13} strokeWidth={1.75} aria-hidden />,
+  literatur: <BookOpen size={13} strokeWidth={1.75} aria-hidden />,
 };
 
 const STYLES: Record<StatusKind, string> = {
-  critical: "bg-critical-bg text-critical",
-  warning: "bg-warning-bg text-warning",
-  good: "bg-good-bg text-good",
-  info: "bg-subtle text-fg-2",
+  critical: "bg-critical-bg text-critical border border-critical/20",
+  warning: "bg-warning-bg text-warning border border-warning/20",
+  good: "bg-good-bg text-good border border-good/20",
+  info: "bg-subtle text-fg-2 border border-line",
+  empiris: "bg-empiris-bg text-empiris border border-empiris-border",
+  literatur: "bg-literatur-bg text-literatur border border-literatur-border",
 };
 
 interface StatusBadgeProps {
@@ -23,7 +40,7 @@ interface StatusBadgeProps {
   className?: string;
 }
 
-/** Badge status — selalu ikon + teks; info selalu netral tanpa warna (design.md §4.1 & §9) */
+/** Badge status VELA — selalu ikon + teks dengan kontras terjaga */
 export default function StatusBadge({
   kind,
   label,
@@ -32,11 +49,11 @@ export default function StatusBadge({
   return (
     <span
       className={[
-        "inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 whitespace-nowrap",
+        "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 whitespace-nowrap",
         STYLES[kind],
         className,
       ].join(" ")}
-      style={{ borderRadius: "var(--radius-sm)" }}
+      style={{ borderRadius: 999 }}
     >
       {ICONS[kind]}
       {label}

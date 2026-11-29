@@ -135,7 +135,7 @@ export default function Report() {
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Laporan DORA — ${reportTitle.trim() || analysis.filename}</title>
+  <title>Laporan VELA — ${reportTitle.trim() || analysis.filename}</title>
   <style>
     body { font-family: "Inter", "Plus Jakarta Sans", system-ui, sans-serif; color: #0a0a0a; background: #ffffff; max-width: 820px; margin: 32px auto; padding: 0 20px; line-height: 1.55; }
     h1, h2, h3 { margin-top: 24px; margin-bottom: 8px; }
@@ -292,8 +292,9 @@ export default function Report() {
         style={{ borderRadius: "var(--radius-md)" }}
       >
         <header className="border-b border-line pb-5 space-y-1.5">
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-muted">
-            Laporan Data Overview & Research Assistant (DORA)
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-muted flex items-center gap-2">
+            <img src="/vela-mark.png" alt="" className="w-4 h-4 object-contain" />
+            Laporan Visual Exploration &amp; Literature Assistant (VELA)
           </p>
           <h1 className="text-2xl font-bold text-fg tracking-tight">
             {reportTitle.trim() || analysis.filename}

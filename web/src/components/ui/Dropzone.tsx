@@ -47,7 +47,7 @@ export default function Dropzone({
         .split(",")
         .map((s) => s.trim().replace(/^\./, "").toLowerCase());
       if (!ext || !allowed.includes(ext)) {
-        setError(`DORA versi web hanya membaca file ${acceptLabels}.`);
+        setError(`VELA versi web hanya membaca file ${acceptLabels}.`);
         return;
       }
       if (file.size === 0) {

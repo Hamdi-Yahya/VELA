@@ -109,7 +109,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     id: "fingerprint",
     term: "Fingerprint Dataset",
     definition: "Ringkasan ciri khas statistik dan topik dataset dalam bentuk tanda pengenal ringkas.",
-    why: "Dipakai DORA untuk mengurutkan paper akademik yang paling relevan dengan dataset kamu.",
+    why: "Dipakai VELA untuk mengurutkan paper akademik yang paling relevan dengan dataset kamu.",
     example: "Tanda pengenal unik berupa rasio kolom numerik, kata kunci topik, dan hash SHA-256.",
   },
   "research-gap": {

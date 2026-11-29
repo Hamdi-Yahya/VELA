@@ -2,12 +2,19 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
+  BookOpen,
+  Compass,
   CopyX,
+  Cpu,
   Download,
+  Eye,
   FileSpreadsheet,
   History,
+  Network,
   RotateCcw,
   Search,
+  ShieldCheck,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
@@ -30,12 +37,16 @@ import { useResearchStore } from "../../lib/store/useResearchStore";
 import { useUiStore } from "../../lib/store/useUiStore";
 import { formatBytes, formatInt, formatPercent } from "../../lib/format";
 import { confidenceLabel, summarizeQuality } from "../../lib/summary";
-import { localDb, useLiveQuery, type DatasetVersionEntry } from "../../lib/local/db";
+import {
+  localDb,
+  useLiveQuery,
+  type DatasetVersionEntry,
+} from "../../lib/local/db";
 import { previewAnalysis } from "../../dev/preview";
 import type { DatasetAnalysis } from "../../lib/types";
 import type { UploadProgress } from "../../lib/types.extra";
 
-/** Halaman Overview sesuai design.md §8.1 (monokrom, 4 langkah, ringkasan -> detail) */
+/** Halaman Overview VELA — Bento Workspace Dual-Compass (Empiris × Literatur) */
 export default function Overview() {
   const navigate = useNavigate();
   const analysis = useDatasetStore((s) => s.analysis);
@@ -65,12 +76,16 @@ export default function Overview() {
   const [confirmDropRows, setConfirmDropRows] = useState(false);
 
   const recentVersions = useLiveQuery(
-    () => localDb.datasetVersions.orderBy("createdAt").reverse().limit(4).toArray(),
+    () =>
+      localDb.datasetVersions
+        .orderBy("createdAt")
+        .reverse()
+        .limit(4)
+        .toArray(),
     [],
     [] as DatasetVersionEntry[]
   );
 
-  // Tampilkan pesan jujur jika proses analisis > 10 detik (design.md §7.5)
   useEffect(() => {
     if (!busy) {
       setSlowNotice(false);
@@ -98,7 +113,9 @@ export default function Overview() {
       setDataset(result, file);
       addToast(`Dataset ${result.filename} selesai dianalisis.`, "success");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menganalisis dataset.");
+      setError(
+        err instanceof Error ? err.message : "Gagal menganalisis dataset."
+      );
     } finally {
       setBusy(false);
       setPhase("idle");
@@ -116,9 +133,8 @@ export default function Overview() {
       });
       await runAnalysis(sampleFile);
     } catch {
-      // Fallback ke data pratinjau lokal bila backend belum berjalan
       setDataset(previewAnalysis);
-      addToast("Data contoh pratinjau dimuat (tanpa server).", "info");
+      addToast("Data contoh pratinjau dimuat (mode lokal).", "info");
     }
   };
 
@@ -134,10 +150,11 @@ export default function Overview() {
   const loadingSteps: LoadingStep[] = [
     {
       label: "Membaca dan mengunggah file CSV…",
-      status: phase === "upload" ? "active" : phase === "analyze" ? "done" : "pending",
+      status:
+        phase === "upload" ? "active" : phase === "analyze" ? "done" : "pending",
     },
     {
-      label: "Menghitung statistik dan memeriksa kualitas data…",
+      label: "Menghitung statistik dan mengaudit kualitas data…",
       status: phase === "analyze" ? "active" : "pending",
       detail:
         phase === "analyze"
@@ -147,18 +164,20 @@ export default function Overview() {
   ];
 
   /* ==========================================================================
-   * A. BELUM ADA DATASET (design.md §8.1 A)
+   * A. BELUM ADA DATASET — Dual-Compass Bento Onboarding
    * ========================================================================== */
   if (!analysis) {
     return (
-      <div className="space-y-10">
+      <div className="space-y-8 vela-panel-enter">
         <PageHeader
-          overline="Mulai"
-          title="Kenali data kamu dalam beberapa menit"
-          lead="DORA memeriksa kualitas data, menyarankan metode machine learning, dan mencarikan penelitian terkait. Semua dalam Bahasa Indonesia."
+          overline="Kompas Riset Terpadu"
+          compass="empiris"
+          title="Navigasi data empiris & literatur ilmiah dalam satu ruang kerja"
+          lead="VELA (Visual Exploration & Literature Assistant) membantu mengaudit kesiapan dataset, memilih metode machine learning, hingga memetakan jurnal terindeks SINTA/Scopus secara presisi."
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1.55fr_1fr] gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-6 items-start">
+          {/* Kolom Kiri: Dropzone Empiris Utama */}
           <div className="space-y-4">
             <Dropzone
               onFile={runAnalysis}
@@ -169,7 +188,7 @@ export default function Overview() {
               onLoadSample={handleLoadSample}
               sampleLabel="Coba data contoh"
               headline="Seret file CSV ke sini atau klik untuk memilih"
-              hint="CSV · maksimal 10 MB · 120 kolom pertama"
+              hint="Format CSV · maksimal 10 MB · hingga 120 kolom pertama dianalisis otomatis"
             />
 
             {busy && (
@@ -179,14 +198,14 @@ export default function Overview() {
                     value={phase === "analyze" ? 100 : uploadPct}
                     label={
                       phase === "analyze"
-                        ? "Memeriksa kualitas dan menghitung statistik…"
+                        ? "Mengaudit kualitas dan menghitung statistik…"
                         : "Membaca dan mengunggah file CSV…"
                     }
                   />
                   <LoadingSteps steps={loadingSteps} />
                   {slowNotice && (
                     <p className="text-xs text-muted border-t border-line pt-2.5">
-                      Ini bisa memakan waktu hingga ±1 menit untuk file besar atau saat server baru bangun.
+                      Proses analisis dapat memerlukan ±30–60 detik untuk file berukuran besar atau saat engine baru aktif.
                     </p>
                   )}
                 </div>
@@ -198,92 +217,118 @@ export default function Overview() {
                 title="Dataset belum dapat diproses"
                 reason={error}
                 onRetry={() => setError(null)}
-                altAction={{ label: "Coba data contoh", onClick: () => void handleLoadSample() }}
+                altAction={{
+                  label: "Coba data contoh",
+                  onClick: () => void handleLoadSample(),
+                }}
               />
             )}
 
-            <div className="flex flex-wrap items-center gap-3 text-[13px] text-fg-2">
-              <span>Belum punya data?</span>
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<FileSpreadsheet size={13} strokeWidth={1.5} />}
-                onClick={handleLoadSample}
-                disabled={busy}
-              >
-                Coba data contoh
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={<Search size={13} strokeWidth={1.5} />}
-                onClick={() => navigate("/cari-dataset")}
-                disabled={busy}
-              >
-                Cari dataset publik →
-              </Button>
-            </div>
+            <Card
+              padding="sm"
+              className="flex flex-wrap items-center justify-between gap-3 bg-surface"
+            >
+              <div className="flex items-center gap-2 text-xs text-fg-2">
+                <ShieldCheck
+                  size={15}
+                  strokeWidth={1.6}
+                  className="text-empiris shrink-0"
+                />
+                <span>
+                  Privasi terjaga — file CSV sementara dihapus otomatis setelah profil selesai dihitung.
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="empiris"
+                  size="sm"
+                  icon={<FileSpreadsheet size={13} strokeWidth={1.6} />}
+                  onClick={handleLoadSample}
+                  disabled={busy}
+                >
+                  Data contoh
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<Search size={13} strokeWidth={1.6} />}
+                  onClick={() => navigate("/cari-dataset")}
+                  disabled={busy}
+                >
+                  Cari dataset publik
+                </Button>
+              </div>
+            </Card>
           </div>
 
-          <Card padding="md" className="space-y-4">
-            <h2 className="text-base font-semibold text-fg">Cara kerja</h2>
-            <ol className="space-y-3 text-[14px] text-fg-2">
-              <li className="flex gap-2.5">
-                <span
-                  className="text-xs font-semibold text-fg w-5 h-5 border border-line inline-flex items-center justify-center shrink-0 mt-0.5"
-                  style={{ borderRadius: "var(--radius-sm)" }}
+          {/* Kolom Kanan: Dua Kompas Utama VELA */}
+          <div className="space-y-4">
+            <Card padding="md" tone="empiris" className="space-y-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-empiris">
+                  <Compass size={14} strokeWidth={1.75} />
+                  Kompas 1 · Eksplorasi Empiris
+                </span>
+                <span className="text-[11px] text-muted">Data &amp; Vision</span>
+              </div>
+              <p className="text-[13.5px] text-fg-2 leading-relaxed">
+                Periksa <Term id="missing">nilai kosong</Term>,{" "}
+                <Term id="duplikat">duplikat</Term>,{" "}
+                <Term id="outlier">outlier</Term>, jalankan 16 uji statistik inferensial, lalu rancang pipeline ML visual.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Network size={13} strokeWidth={1.6} />}
+                  onClick={() => navigate("/node-editor")}
                 >
-                  1
-                </span>
-                <span>
-                  Unggah file <Term id="dataset">dataset</Term> CSV (maksimal 10 MB).
-                </span>
-              </li>
-              <li className="flex gap-2.5">
-                <span
-                  className="text-xs font-semibold text-fg w-5 h-5 border border-line inline-flex items-center justify-center shrink-0 mt-0.5"
-                  style={{ borderRadius: "var(--radius-sm)" }}
+                  Node Editor
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Eye size={13} strokeWidth={1.6} />}
+                  onClick={() => navigate("/vision")}
                 >
-                  2
+                  Audit Vision
+                </Button>
+              </div>
+            </Card>
+
+            <Card padding="md" tone="literatur" className="space-y-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-literatur">
+                  <BookOpen size={14} strokeWidth={1.75} />
+                  Kompas 2 · Eksplorasi Literatur
                 </span>
-                <span>
-                  Periksa <Term id="missing">nilai kosong</Term>,{" "}
-                  <Term id="duplikat">duplikat</Term>, dan{" "}
-                  <Term id="outlier">outlier</Term>.
-                </span>
-              </li>
-              <li className="flex gap-2.5">
-                <span
-                  className="text-xs font-semibold text-fg w-5 h-5 border border-line inline-flex items-center justify-center shrink-0 mt-0.5"
-                  style={{ borderRadius: "var(--radius-sm)" }}
+                <span className="text-[11px] text-muted">Tanpa dataset pun siap</span>
+              </div>
+              <p className="text-[13.5px] text-fg-2 leading-relaxed">
+                Telusuri publikasi ilmiah lintas repositori, identifikasi{" "}
+                <strong className="text-fg font-medium">Research Gap</strong>, dan verifikasi indeks SINTA maupun Scopus dalam satu alur.
+              </p>
+              <div className="pt-1">
+                <Button
+                  variant="literatur"
+                  size="sm"
+                  icon={<ArrowRight size={13} strokeWidth={1.6} />}
+                  onClick={() => navigate("/riset")}
                 >
-                  3
-                </span>
-                <span>Pilih dan uji metode machine learning yang cocok.</span>
-              </li>
-              <li className="flex gap-2.5">
-                <span
-                  className="text-xs font-semibold text-fg w-5 h-5 border border-line inline-flex items-center justify-center shrink-0 mt-0.5"
-                  style={{ borderRadius: "var(--radius-sm)" }}
-                >
-                  4
-                </span>
-                <span>Cari pustaka akademik terkait dan cetak laporan.</span>
-              </li>
-            </ol>
-            <p className="text-xs text-muted border-t border-line pt-3 leading-relaxed">
-              Data kamu tidak disimpan di server setelah analisis selesai — file sementara langsung dihapus begitu analisis selesai.
-            </p>
-          </Card>
+                  Buka Pustaka &amp; SINTA
+                </Button>
+              </div>
+            </Card>
+          </div>
         </div>
 
         {recentVersions.length > 0 && (
           <Card padding="md" className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <History size={15} strokeWidth={1.5} className="text-muted" />
-                <h2 className="text-base font-semibold text-fg">
-                  Muat ulang dari riwayat versi
+                <History size={15} strokeWidth={1.6} className="text-empiris" />
+                <h2 className="text-sm font-semibold text-fg">
+                  Lanjutkan dari riwayat dataset bersih
                 </h2>
               </div>
               <span className="text-xs text-muted">Tersimpan di browser ini</span>
@@ -327,33 +372,57 @@ export default function Overview() {
   }
 
   /* ==========================================================================
-   * B. DATASET AKTIF (design.md §8.1 B)
+   * B. DATASET AKTIF — Bento Dashboard Terstruktur
    * ========================================================================== */
   const summary = summarizeQuality(analysis.quality);
   const missingCells = analysis.profile.missing_values;
-  const totalCells = Math.max(1, analysis.profile.rows * analysis.profile.columns);
+  const totalCells = Math.max(
+    1,
+    analysis.profile.rows * analysis.profile.columns
+  );
   const missingPct = (missingCells / totalCells) * 100;
   const primaryTask = analysis.ml_intelligence.task_detection.primary_task;
-  const topMethod = analysis.ml_intelligence.recommendation.recommendations[0];
+  const topMethod =
+    analysis.ml_intelligence.recommendation.recommendations[0];
   const colTotal = Math.max(
     1,
     analysis.profile.numeric_columns +
       analysis.profile.categorical_columns +
       analysis.profile.datetime_columns
   );
+  const keywords = (analysis.fingerprint?.representation?.keywords ?? []).slice(
+    0,
+    5
+  );
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-7 vela-panel-enter">
       <PageHeader
-        overline="Dataset Aktif"
+        overline="Kompas Utama · Dataset Aktif"
+        compass="empiris"
         title={analysis.filename}
         meta={`Diperiksa ${analyzedAt ?? "baru saja"} · ${formatInt(analysis.profile.rows)} baris · ${formatInt(analysis.profile.columns)} kolom`}
         actions={
           <>
+            {sourceFile && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Download size={13} strokeWidth={1.5} />}
+                onClick={downloadActiveCsv}
+                disabled={isCleaning}
+              >
+                Unduh CSV
+              </Button>
+            )}
             <Button variant="secondary" size="sm" onClick={clearDataset}>
               Ganti dataset
             </Button>
-            <Button variant="primary" size="sm" onClick={() => navigate("/laporan")}>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => navigate("/laporan")}
+            >
               Buat laporan
             </Button>
           </>
@@ -361,15 +430,15 @@ export default function Overview() {
       />
 
       {analysis.limits.truncated && (
-        <Card padding="sm" className="bg-subtle text-[13px] text-fg-2">
-          Dataset punya {formatInt(analysis.limits.columns_total)} kolom; yang dianalisis{" "}
-          {formatInt(analysis.limits.columns_analyzed)} kolom pertama. Korelasi memakai 24 kolom angka pertama.
+        <Card padding="sm" className="bg-subtle/70 text-[13px] text-fg-2">
+          Dataset memiliki {formatInt(analysis.limits.columns_total)} kolom; VELA menganalisis{" "}
+          {formatInt(analysis.limits.columns_analyzed)} kolom pertama dan korelasi memakai maksimal 24 kolom numerik.
         </Card>
       )}
 
-      {/* Lapis 1: Kalimat ringkasan + status badge */}
+      {/* Bento Blok 1: Ringkasan Kesehatan + Stepper 4 Langkah Terpadu */}
       <Card
-        padding="md"
+        padding="lg"
         tone={
           summary.criticalCount > 0
             ? "critical"
@@ -377,13 +446,14 @@ export default function Overview() {
               ? "warning"
               : "good"
         }
+        className="space-y-5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1 min-w-0 flex-1">
-            <p className="text-xs font-medium uppercase tracking-[0.04em] text-muted">
-              Ringkasan
+            <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-muted">
+              Diagnosis Kualitas Data
             </p>
-            <p className="text-[15px] font-medium text-fg leading-snug">
+            <p className="text-[15.5px] font-semibold text-fg leading-snug">
               {summary.headline}
             </p>
           </div>
@@ -400,124 +470,257 @@ export default function Overview() {
                 ? `${summary.criticalCount} Kritis`
                 : summary.warningCount > 0
                   ? `${summary.warningCount} Peringatan`
-                  : "Baik"
+                  : "Siap Analisis"
             }
+          />
+        </div>
+
+        <div className="pt-4 border-t border-line space-y-2.5">
+          <div className="flex items-center justify-between text-[11px] text-muted">
+            <span className="font-semibold uppercase tracking-[0.05em]">
+              Peta Navigasi Riset
+            </span>
+            <span>Klik tahap untuk berpindah modul</span>
+          </div>
+          <StepIndicator
+            steps={[
+              {
+                label: "Eksplorasi Dataset",
+                done: true,
+                compass: "empiris",
+                meta: `${formatInt(analysis.profile.columns)} kolom`,
+                onClick: () => navigate("/dataset"),
+              },
+              {
+                label: "Audit Kualitas & Statistik",
+                done: summary.criticalCount === 0,
+                active: summary.criticalCount > 0,
+                compass: "empiris",
+                meta: `${analysis.quality.length} temuan`,
+                onClick: () => navigate("/analisis/diagnosis"),
+              },
+              {
+                label: " Evaluasi Model ML",
+                done: !!mlEvaluation,
+                active: summary.criticalCount === 0 && !mlEvaluation,
+                compass: "empiris",
+                meta: mlEvaluation ? "sudah diuji" : "rekomendasi siap",
+                onClick: () => navigate("/ml"),
+              },
+              {
+                label: "Literatur & Laporan",
+                done: !!research,
+                compass: "literatur",
+                meta: research
+                  ? `${formatInt(research.result_count)} paper`
+                  : "cari jurnal",
+                onClick: () => navigate("/riset"),
+              },
+            ]}
           />
         </div>
       </Card>
 
-      {/* 5 angka ringkasan utama */}
-      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <button
-          type="button"
-          onClick={() => navigate("/dataset")}
-          className="text-left bg-surface border border-line hover:border-line-strong p-4 sm:p-5 transition-colors duration-[120ms] ease-out cursor-pointer"
-          style={{ borderRadius: "var(--radius-md)" }}
-        >
-          <Metric
-            value={formatInt(analysis.profile.rows)}
-            label="Baris"
-            delta={
-              cleanReport && cleanReport.rows_dropped > 0
-                ? { label: `−${formatInt(cleanReport.rows_dropped)}` }
-                : undefined
-            }
-          />
-        </button>
+      {/* Bento Blok 2: Unified KPI Strip + Bar Komposisi Tipe Kolom */}
+      <Card padding="none" className="overflow-hidden">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-line">
+          <button
+            type="button"
+            onClick={() => navigate("/dataset")}
+            className="text-left p-4 sm:p-5 hover:bg-subtle/60 transition-colors cursor-pointer"
+          >
+            <Metric
+              value={formatInt(analysis.profile.rows)}
+              label="Total Baris"
+              delta={
+                cleanReport && cleanReport.rows_dropped > 0
+                  ? { label: `−${formatInt(cleanReport.rows_dropped)}` }
+                  : undefined
+              }
+            />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => navigate("/analisis/statistik")}
-          className="text-left bg-surface border border-line hover:border-line-strong p-4 sm:p-5 transition-colors duration-[120ms] ease-out cursor-pointer"
-          style={{ borderRadius: "var(--radius-md)" }}
-        >
-          <Metric value={formatInt(analysis.profile.columns)} label="Kolom" />
-        </button>
+          <button
+            type="button"
+            onClick={() => navigate("/analisis/statistik")}
+            className="text-left p-4 sm:p-5 hover:bg-subtle/60 transition-colors cursor-pointer"
+          >
+            <Metric
+              value={formatInt(analysis.profile.columns)}
+              label="Total Kolom"
+            />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => navigate("/analisis/kosong")}
-          className="text-left bg-surface border border-line hover:border-line-strong p-4 sm:p-5 transition-colors duration-[120ms] ease-out cursor-pointer"
-          style={{ borderRadius: "var(--radius-md)" }}
-        >
-          <Metric
-            value={formatPercent(missingPct)}
-            label="Sel kosong"
-            sub={`${formatInt(missingCells)} sel`}
-          />
-        </button>
+          <button
+            type="button"
+            onClick={() => navigate("/analisis/kosong")}
+            className="text-left p-4 sm:p-5 hover:bg-subtle/60 transition-colors cursor-pointer"
+          >
+            <Metric
+              value={formatPercent(missingPct)}
+              label="Sel Kosong"
+              sub={`${formatInt(missingCells)} sel`}
+            />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => navigate("/analisis/duplikat")}
-          className="text-left bg-surface border border-line hover:border-line-strong p-4 sm:p-5 transition-colors duration-[120ms] ease-out cursor-pointer"
-          style={{ borderRadius: "var(--radius-md)" }}
-        >
-          <Metric
-            value={formatInt(analysis.profile.duplicate_rows)}
-            label="Duplikat"
-          />
-        </button>
+          <button
+            type="button"
+            onClick={() => navigate("/analisis/duplikat")}
+            className="text-left p-4 sm:p-5 hover:bg-subtle/60 transition-colors cursor-pointer"
+          >
+            <Metric
+              value={formatInt(analysis.profile.duplicate_rows)}
+              label="Baris Duplikat"
+            />
+          </button>
 
-        <Card padding="md" className="col-span-2 sm:col-span-1">
-          <Metric
-            value={formatBytes(analysis.profile.memory_usage)}
-            label="Ukuran"
-          />
-        </Card>
-      </section>
+          <div className="col-span-2 sm:col-span-1 p-4 sm:p-5 bg-subtle/25">
+            <Metric
+              value={formatBytes(analysis.profile.memory_usage)}
+              label="Ukuran Memori"
+            />
+          </div>
+        </div>
 
-      {/* Alur 4 langkah utama (design.md §7.1) */}
-      <Card padding="md" className="space-y-3">
-        <p className="text-xs font-medium uppercase tracking-[0.04em] text-muted">
-          Alur analisis
-        </p>
-        <StepIndicator
-          steps={[
-            { label: "Unggah data", done: true, onClick: () => navigate("/dataset") },
-            {
-              label: "Periksa kualitas",
-              done: summary.criticalCount === 0,
-              active: summary.criticalCount > 0,
-              meta: `${analysis.quality.length} temuan`,
-              onClick: () => navigate("/analisis/diagnosis"),
-            },
-            {
-              label: "Pilih metode",
-              done: !!mlEvaluation,
-              meta: mlEvaluation ? "sudah diuji" : "belum diuji",
-              onClick: () => navigate("/ml"),
-            },
-            {
-              label: "Cari referensi & laporan",
-              done: !!research,
-              meta: research ? `${formatInt(research.result_count)} paper` : "belum dibuka",
-              onClick: () => navigate("/riset"),
-            },
-          ]}
-        />
+        {/* Strip Komposisi Tipe Kolom Terintegrasi */}
+        <div className="px-4 sm:px-5 py-3 bg-subtle/50 border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-fg-2 tabular-nums">
+            <span className="font-semibold text-fg">Struktur kolom:</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-empiris-vivid inline-block" />
+              Angka ({formatInt(analysis.profile.numeric_columns)})
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-literatur-vivid inline-block" />
+              Kategori ({formatInt(analysis.profile.categorical_columns)})
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-muted inline-block" />
+              Tanggal ({formatInt(analysis.profile.datetime_columns)})
+            </span>
+          </div>
+
+          <div
+            className="h-2 w-full sm:w-64 bg-surface flex overflow-hidden border border-line"
+            style={{ borderRadius: 999 }}
+            role="img"
+            aria-label={`${analysis.profile.numeric_columns} kolom angka, ${analysis.profile.categorical_columns} kategori, ${analysis.profile.datetime_columns} tanggal`}
+          >
+            <div
+              className="bg-empiris-vivid h-full"
+              style={{
+                width: `${(analysis.profile.numeric_columns / colTotal) * 100}%`,
+              }}
+            />
+            <div
+              className="bg-literatur-vivid h-full"
+              style={{
+                width: `${(analysis.profile.categorical_columns / colTotal) * 100}%`,
+              }}
+            />
+            <div
+              className="bg-muted h-full"
+              style={{
+                width: `${(analysis.profile.datetime_columns / colTotal) * 100}%`,
+              }}
+            />
+          </div>
+        </div>
       </Card>
 
-      {/* Lapis 2: Dua kartu inti — Yang perlu diperhatikan & Kemungkinan tugas ML */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card padding="md" className="flex flex-col justify-between gap-5">
+      {/* Toolbar Pembersihan Cepat (bila ada sel kosong / duplikat) */}
+      {sourceFile &&
+        (missingCells > 0 || analysis.profile.duplicate_rows > 0) && (
+          <Card padding="md" className="space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-fg">
+                  Tindakan Pembersihan Cepat
+                </h2>
+                <p className="text-xs text-muted mt-0.5">
+                  Perbaiki nilai kosong atau duplikat dalam satu klik — file asli tidak tertimpa dan tersimpan di riwayat versi.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {missingCells > 0 && (
+                  <>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      loading={isCleaning && cleaningStrategy === "impute"}
+                      disabled={isCleaning}
+                      onClick={() => void runQuickClean("impute")}
+                    >
+                      {cleanPhase === "analyzing" &&
+                      cleaningStrategy === "impute"
+                        ? "Menganalisis ulang…"
+                        : "Isi nilai kosong otomatis"}
+                    </Button>
+                    <Button
+                      variant="danger-outline"
+                      size="sm"
+                      icon={<Trash2 size={13} strokeWidth={1.5} />}
+                      loading={isCleaning && cleaningStrategy === "drop_rows"}
+                      disabled={isCleaning}
+                      onClick={() => setConfirmDropRows(true)}
+                    >
+                      Hapus baris kosong
+                    </Button>
+                  </>
+                )}
+                {analysis.profile.duplicate_rows > 0 && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<CopyX size={13} strokeWidth={1.5} />}
+                    loading={
+                      isCleaning && cleaningStrategy === "drop_duplicates"
+                    }
+                    disabled={isCleaning}
+                    onClick={() => void runQuickClean("drop_duplicates")}
+                  >
+                    {cleanPhase === "analyzing" &&
+                    cleaningStrategy === "drop_duplicates"
+                      ? "Menganalisis ulang…"
+                      : `Hapus ${formatInt(analysis.profile.duplicate_rows)} duplikat`}
+                  </Button>
+                )}
+              </div>
+            </div>
+            {cleanError && (
+              <ErrorState title="Pembersihan gagal" reason={cleanError} />
+            )}
+          </Card>
+        )}
+
+      {/* Bento Blok 3: Tiga Panel Kompas (Temuan Kualitas, ML Intelligence, & Jembatan Literatur) */}
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Panel 1: Temuan Kualitas */}
+        <Card padding="lg" className="flex flex-col justify-between gap-5">
           <div className="space-y-4">
-            <h2 className="text-base font-semibold text-fg">
-              Yang perlu diperhatikan
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-fg">
+                Temuan Kualitas
+              </h2>
+              <StatusBadge
+                kind="empiris"
+                label={`${analysis.quality.length} catatan`}
+              />
+            </div>
+
             {analysis.quality.length === 0 ? (
-              <p className="text-sm text-fg-2">
-                Tidak ada masalah kualitas data yang menonjol pada pemeriksaan awal.
+              <p className="text-sm text-fg-2 leading-relaxed">
+                Tidak ada anomali kritis yang terdeteksi pada pemeriksaan awal. Dataset siap dianalisis lebih lanjut.
               </p>
             ) : (
               <ul className="space-y-3">
                 {analysis.quality.slice(0, 3).map((item, idx) => (
                   <li
                     key={idx}
-                    className="border-b border-line pb-3 last:border-b-0 last:pb-0 space-y-1.5"
+                    className="border-b border-line pb-3 last:border-b-0 last:pb-0 space-y-1"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="text-[14px] font-medium text-fg">
+                      <span className="text-[13.5px] font-medium text-fg">
                         {item.title}
                       </span>
                       <StatusBadge
@@ -537,7 +740,7 @@ export default function Overview() {
                         }
                       />
                     </div>
-                    <p className="text-[13px] text-fg-2 leading-relaxed">
+                    <p className="text-xs text-fg-2 leading-relaxed line-clamp-2">
                       {item.problem}
                     </p>
                   </li>
@@ -550,49 +753,56 @@ export default function Overview() {
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => navigate("/dataset")}
+              onClick={() => navigate("/analisis/diagnosis")}
             >
-              Perbaiki di Dataset →
+              Buka Analisis →
             </Button>
             <Button
               variant="ghost"
               size="sm"
-              icon={<ArrowRight size={13} strokeWidth={1.5} />}
-              onClick={() => navigate("/analisis/diagnosis")}
+              onClick={() => navigate("/dataset")}
             >
-              Lihat semua di Analisis
+              Kamus Data
             </Button>
           </div>
         </Card>
 
-        <Card padding="md" className="flex flex-col justify-between gap-5">
+        {/* Panel 2: ML Intelligence (Kompas Empiris) */}
+        <Card
+          padding="lg"
+          tone="empiris"
+          className="flex flex-col justify-between gap-5"
+        >
           <div className="space-y-4">
-            <h2 className="text-base font-semibold text-fg">
-              Kemungkinan tugas machine learning
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-fg">
+                ML Intelligence
+              </h2>
+              <Cpu size={16} strokeWidth={1.6} className="text-empiris" />
+            </div>
+
             {primaryTask ? (
               <div className="space-y-3">
                 <div>
                   <p className="text-[15px] font-semibold text-fg">
                     {primaryTask.label || primaryTask.task}
-                    {primaryTask.target ? (
-                      <span className="font-normal text-fg-2">
-                        {" "}
-                        · <Term id="target">target</Term>{" "}
-                        <code className="font-mono text-fg">
-                          “{primaryTask.target}”
-                        </code>
-                      </span>
-                    ) : null}
                   </p>
-                  <p className="text-[13px] text-muted mt-0.5">
+                  {primaryTask.target && (
+                    <p className="text-xs text-fg-2 mt-1">
+                      Kandidat <Term id="target">target</Term>:{" "}
+                      <code className="px-1.5 py-0.5 bg-subtle border border-line rounded font-mono text-fg">
+                        {primaryTask.target}
+                      </code>
+                    </p>
+                  )}
+                  <p className="text-xs text-muted mt-1">
                     {confidenceLabel(primaryTask.score)}
                   </p>
                 </div>
 
                 {primaryTask.reasons?.length ? (
-                  <ul className="list-disc list-inside text-[13px] text-fg-2 space-y-1">
-                    {primaryTask.reasons.slice(0, 3).map((reason, i) => (
+                  <ul className="list-disc list-inside text-xs text-fg-2 space-y-1">
+                    {primaryTask.reasons.slice(0, 2).map((reason, i) => (
                       <li key={i}>{reason}</li>
                     ))}
                   </ul>
@@ -600,7 +810,9 @@ export default function Overview() {
 
                 {topMethod && (
                   <div className="pt-3 border-t border-line space-y-1.5">
-                    <p className="text-xs text-muted">Metode teratas</p>
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                      Algoritma Unggulan
+                    </p>
                     <ScoreBar
                       value={topMethod.score ?? 0}
                       label={topMethod.method}
@@ -618,132 +830,85 @@ export default function Overview() {
 
           <div className="flex flex-wrap gap-2 pt-3 border-t border-line">
             <Button
-              variant="secondary"
+              variant="empiris"
               size="sm"
               onClick={() => navigate("/ml")}
             >
-              Lihat semua rekomendasi →
+              Uji &amp; Bandingkan Model →
+            </Button>
+          </div>
+        </Card>
+
+        {/* Panel 3: Eksplorasi Literatur & Gap (Kompas Literatur) */}
+        <Card
+          padding="lg"
+          tone="literatur"
+          className="flex flex-col justify-between gap-5"
+        >
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-fg">
+                Kompas Literatur
+              </h2>
+              <BookOpen size={16} strokeWidth={1.6} className="text-literatur" />
+            </div>
+
+            {research ? (
+              <div className="space-y-2.5">
+                <p className="text-sm font-semibold text-fg">
+                  {formatInt(research.result_count)} publikasi ditemukan
+                </p>
+                <p className="text-xs text-fg-2 leading-relaxed">
+                  Topik pencarian aktif:{" "}
+                  <strong className="text-fg">“{research.query}”</strong>. Lanjutkan ke pemetaan Research Gap atau verifikasi akreditasi jurnal SINTA.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-xs text-fg-2 leading-relaxed">
+                  Hubungkan temuan dataset ini dengan jurnal ilmiah terindeks dan temukan celah riset yang belum banyak diteliti.
+                </p>
+                {keywords.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-muted flex items-center gap-1">
+                      <Sparkles size={11} className="text-literatur" />
+                      Topik terdeteksi dari dataset
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {keywords.map((kw) => (
+                        <span
+                          key={kw}
+                          className="px-2 py-0.5 text-[11px] bg-literatur-bg text-literatur border border-literatur-border"
+                          style={{ borderRadius: 999 }}
+                        >
+                          {kw}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-2 pt-3 border-t border-line">
+            <Button
+              variant="literatur"
+              size="sm"
+              onClick={() => navigate("/riset")}
+            >
+              Cari Pustaka &amp; SINTA →
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate("/riset/gap")}
+            >
+              Research Gap
             </Button>
           </div>
         </Card>
       </section>
-
-      {/* Pembersihan cepat (jika file mentah tersedia) */}
-      {sourceFile && (missingCells > 0 || analysis.profile.duplicate_rows > 0) && (
-        <Card padding="md" className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-            <div>
-              <h2 className="text-base font-semibold text-fg">
-                Pembersihan cepat
-              </h2>
-              <p className="text-[13px] text-muted mt-0.5">
-                Bersihkan nilai kosong atau duplikat lalu analisis ulang otomatis. Data asli kamu tidak berubah.
-              </p>
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Download size={13} strokeWidth={1.5} />}
-              onClick={downloadActiveCsv}
-              disabled={isCleaning}
-            >
-              Unduh CSV aktif
-            </Button>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {missingCells > 0 && (
-              <>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  loading={isCleaning && cleaningStrategy === "impute"}
-                  disabled={isCleaning}
-                  onClick={() => void runQuickClean("impute")}
-                >
-                  {cleanPhase === "analyzing" && cleaningStrategy === "impute"
-                    ? "Menganalisis ulang…"
-                    : "Isi nilai kosong otomatis"}
-                </Button>
-                <Button
-                  variant="danger-outline"
-                  size="sm"
-                  icon={<Trash2 size={13} strokeWidth={1.5} />}
-                  loading={isCleaning && cleaningStrategy === "drop_rows"}
-                  disabled={isCleaning}
-                  onClick={() => setConfirmDropRows(true)}
-                >
-                  Hapus baris yang ada nilai kosongnya
-                </Button>
-              </>
-            )}
-            {analysis.profile.duplicate_rows > 0 && (
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<CopyX size={13} strokeWidth={1.5} />}
-                loading={isCleaning && cleaningStrategy === "drop_duplicates"}
-                disabled={isCleaning}
-                onClick={() => void runQuickClean("drop_duplicates")}
-              >
-                {cleanPhase === "analyzing" && cleaningStrategy === "drop_duplicates"
-                  ? "Menganalisis ulang…"
-                  : `Hapus ${formatInt(analysis.profile.duplicate_rows)} baris duplikat`}
-              </Button>
-            )}
-          </div>
-
-          {cleanError && <ErrorState title="Pembersihan gagal" reason={cleanError} />}
-        </Card>
-      )}
-
-      {/* Jenis kolom: bar monokrom bertingkat sesuai design.md §8.1 */}
-      <Card padding="md" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-fg">Jenis kolom</h2>
-          <p className="text-[13px] text-fg-2 tabular-nums">
-            {formatInt(analysis.profile.numeric_columns)} angka ·{" "}
-            {formatInt(analysis.profile.categorical_columns)} kategori ·{" "}
-            {formatInt(analysis.profile.datetime_columns)} tanggal
-          </p>
-        </div>
-        <div
-          className="h-2.5 w-full bg-subtle flex overflow-hidden border border-line"
-          style={{ borderRadius: "var(--radius-sm)" }}
-          role="img"
-          aria-label={`${analysis.profile.numeric_columns} kolom angka, ${analysis.profile.categorical_columns} kategori, ${analysis.profile.datetime_columns} tanggal`}
-        >
-          <div
-            className="bg-fg h-full"
-            style={{ width: `${(analysis.profile.numeric_columns / colTotal) * 100}%` }}
-            title={`Angka: ${analysis.profile.numeric_columns}`}
-          />
-          <div
-            className="bg-muted h-full"
-            style={{ width: `${(analysis.profile.categorical_columns / colTotal) * 100}%` }}
-            title={`Kategori: ${analysis.profile.categorical_columns}`}
-          />
-          <div
-            className="bg-line h-full"
-            style={{ width: `${(analysis.profile.datetime_columns / colTotal) * 100}%` }}
-            title={`Tanggal: ${analysis.profile.datetime_columns}`}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-4 text-xs text-muted tabular-nums">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 bg-fg inline-block" />
-            Angka ({formatInt(analysis.profile.numeric_columns)})
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 bg-muted inline-block" />
-            Kategori ({formatInt(analysis.profile.categorical_columns)})
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 bg-line border border-line-strong/30 inline-block" />
-            Tanggal ({formatInt(analysis.profile.datetime_columns)})
-          </span>
-        </div>
-      </Card>
 
       <ConfirmDialog
         open={confirmDropRows}
