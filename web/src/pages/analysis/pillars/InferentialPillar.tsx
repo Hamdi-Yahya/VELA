@@ -53,17 +53,43 @@ export default function InferentialPillar({
   const [infError, setInfError] = useState<string | null>(null);
   const [infResult, setInfResult] = useState<InferentialResult | null>(null);
 
+  const currentTestMeta = INFERENTIAL_TESTS.find((t) => t.id === infTest);
+
+  const resolveColumnsForTest = (
+    testId: string,
+    curCol1: string,
+    curCol2: string,
+    curGroup: string
+  ) => {
+    const meta = INFERENTIAL_TESTS.find((t) => t.id === testId);
+    const numPool = numericColumns.length ? numericColumns : analysis.column_names;
+    const catPool = categoricalColumns.length ? categoricalColumns : analysis.column_names;
+    const primaryPool = meta?.mode === "pair_cat" ? catPool : numPool;
+
+    let col1 = primaryPool.includes(curCol1) ? curCol1 : primaryPool[0] || "";
+    let col2 = curCol2;
+    let grp = catPool.includes(curGroup) ? curGroup : catPool[0] || "";
+
+    if (meta?.mode === "pair_num" || meta?.mode === "pair_cat") {
+      if (!primaryPool.includes(col2) || col2 === col1) {
+        col2 = primaryPool.find((c) => c !== col1) || primaryPool[0] || "";
+      }
+    }
+
+    if (meta?.mode === "group" && grp === col1 && catPool.length > 1) {
+      grp = catPool.find((c) => c !== col1) || grp;
+    }
+
+    return { col1, col2, grp };
+  };
+
   useEffect(() => {
-    if (!infCol1 || !analysis.column_names.includes(infCol1)) {
-      setInfCol1(numericColumns[0] || analysis.column_names[0] || "");
-    }
-    if (!infCol2 || !analysis.column_names.includes(infCol2)) {
-      setInfCol2(numericColumns[1] || analysis.column_names[1] || "");
-    }
-    if (!infGroupCol || !analysis.column_names.includes(infGroupCol)) {
-      setInfGroupCol(categoricalColumns[0] || analysis.column_names[0] || "");
-    }
-  }, [analysis.column_names, numericColumns, categoricalColumns, infCol1, infCol2, infGroupCol]);
+    const resolved = resolveColumnsForTest(infTest, infCol1, infCol2, infGroupCol);
+    if (resolved.col1 !== infCol1) setInfCol1(resolved.col1);
+    if (resolved.col2 !== infCol2) setInfCol2(resolved.col2);
+    if (resolved.grp !== infGroupCol) setInfGroupCol(resolved.grp);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [analysis.column_names, numericColumns, categoricalColumns, infTest]);
 
   useEffect(() => {
     setInfResult(null);
@@ -74,8 +100,6 @@ export default function InferentialPillar({
     analysis.profile.missing_values,
     analysis.profile.duplicate_rows,
   ]);
-
-  const currentTestMeta = INFERENTIAL_TESTS.find((t) => t.id === infTest);
 
   const handleRunInferential = async () => {
     if (!sourceFile) return;
@@ -128,7 +152,20 @@ export default function InferentialPillar({
           <Select
             label="Pilih uji statistik"
             value={infTest}
-            onChange={(e) => setInfTest(e.target.value)}
+            onChange={(e) => {
+              const nextTest = e.target.value;
+              const resolved = resolveColumnsForTest(
+                nextTest,
+                infCol1,
+                infCol2,
+                infGroupCol
+              );
+              setInfTest(nextTest);
+              setInfCol1(resolved.col1);
+              setInfCol2(resolved.col2);
+              setInfGroupCol(resolved.grp);
+              setInfError(null);
+            }}
             options={INFERENTIAL_TESTS.map((t) => ({
               value: t.id,
               label: t.label,
@@ -207,7 +244,13 @@ export default function InferentialPillar({
       {infResult && (
         <Card
           padding="lg"
-          tone={infResult.status === "ERROR" ? "critical" : "empiris"}
+          tone={
+            infResult.status === "ERROR"
+              ? "critical"
+              : infResult.status === "NOT_EVALUABLE"
+                ? "warning"
+                : "empiris"
+          }
           className="space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
@@ -220,20 +263,35 @@ export default function InferentialPillar({
                 {formatInt(infResult.sample_size)}
               </p>
             </div>
-            {infResult.decision && (
-              <StatusBadge
-                kind={infResult.decision === "TOLAK_H0" ? "good" : "info"}
-                label={
-                  infResult.decision === "TOLAK_H0"
-                    ? "Tolak H0 (p < 0,05)"
-                    : "Gagal Menolak H0"
-                }
-              />
+            {infResult.status === "NOT_EVALUABLE" ? (
+              <StatusBadge kind="warning" label="Tidak dapat dievaluasi" />
+            ) : (
+              infResult.decision && (
+                <StatusBadge
+                  kind={infResult.decision === "TOLAK_H0" ? "good" : "info"}
+                  label={
+                    infResult.decision === "TOLAK_H0"
+                      ? infResult.p_value !== null && infResult.p_value !== undefined
+                        ? "Tolak H0 (p < 0,05)"
+                        : "Tolak H0 (α = 0,05)"
+                      : "Gagal Menolak H0"
+                  }
+                />
+              )
             )}
           </div>
 
-          {infResult.status === "ERROR" ? (
-            <p className="text-xs text-critical">{infResult.message}</p>
+          {infResult.status === "ERROR" || infResult.status === "NOT_EVALUABLE" ? (
+            <p
+              className={
+                infResult.status === "ERROR"
+                  ? "text-xs text-critical leading-relaxed"
+                  : "text-xs text-fg-2 leading-relaxed"
+              }
+            >
+              {infResult.message ||
+                "Statistik uji tidak dapat dihitung pada kolom terpilih."}
+            </p>
           ) : (
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">

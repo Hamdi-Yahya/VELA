@@ -140,9 +140,8 @@ export default function Research() {
     return () => clearInterval(t);
   }, [cooldownSec]);
 
-  const sintaJob = useJob<{ results: SintaJournalResult[] }>(
-    sintaJobId,
-    (data) => {
+  const sintaJob = useJob<{ results: SintaJournalResult[] }>(sintaJobId, {
+    onDone: (data) => {
       const next: Record<string, SintaJournalResult> = {};
       (data.results ?? []).forEach((item) => {
         next[item.key] = item;
@@ -150,12 +149,19 @@ export default function Research() {
       setSintaMap((prev) => ({ ...prev, ...next }));
       setSintaJobId(null);
       addToast("Verifikasi SINTA selesai.", "success");
-    }
-  );
+    },
+    onFailed: (errMsg) => {
+      setSintaJobId(null);
+      addToast(`Verifikasi SINTA gagal: ${errMsg}`, "error");
+    },
+    onCancelled: () => {
+      setSintaJobId(null);
+      addToast("Verifikasi SINTA dibatalkan.", "info");
+    },
+  });
 
-  const indexJob = useJob<{ results: IndexJournalResult[] }>(
-    indexJobId,
-    (data) => {
+  const indexJob = useJob<{ results: IndexJournalResult[] }>(indexJobId, {
+    onDone: (data) => {
       const next: Record<string, IndexJournalResult> = {};
       (data.results ?? []).forEach((item) => {
         next[item.key] = item;
@@ -163,8 +169,16 @@ export default function Research() {
       setIndexMap((prev) => ({ ...prev, ...next }));
       setIndexJobId(null);
       addToast("Verifikasi indeks jurnal selesai.", "success");
-    }
-  );
+    },
+    onFailed: (errMsg) => {
+      setIndexJobId(null);
+      addToast(`Verifikasi indeks jurnal gagal: ${errMsg}`, "error");
+    },
+    onCancelled: () => {
+      setIndexJobId(null);
+      addToast("Verifikasi indeks jurnal dibatalkan.", "info");
+    },
+  });
 
   const runSearchQuery = async (rawQ: string) => {
     const q = rawQ.trim();

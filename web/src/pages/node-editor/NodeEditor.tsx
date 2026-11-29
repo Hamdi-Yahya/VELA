@@ -488,8 +488,13 @@ export default function NodeEditor() {
       "target";
 
     if (preset === "clustering") {
+      if (!splitSpec) {
+        addToast("Node split tidak ditemukan di registry.", "warning");
+        return;
+      }
       const clusterModel =
         specMap.get("model:kmeans") ||
+        specMap.get("sklearn:kmeans") ||
         allSpecs.find(
           (s) =>
             s.category.toLowerCase().includes("cluster") ||
@@ -503,17 +508,20 @@ export default function NodeEditor() {
       pushHistory();
       const templateNodes: DoraFlowNode[] = [
         { id: "n1", type: "dora", position: { x: 40, y: 140 }, data: { spec: loadSpec, parameters: { ...loadSpec.default_params } } },
-        { id: "n2", type: "dora", position: { x: 300, y: 110 }, data: { spec: prepSpec, parameters: { ...prepSpec.default_params, target: "" } } },
-        { id: "n3", type: "dora", position: { x: 300, y: 270 }, data: { spec: clusterModel, parameters: { ...clusterModel.default_params } } },
-        { id: "n4", type: "dora", position: { x: 580, y: 170 }, data: { spec: trainSpec, parameters: { ...trainSpec.default_params, task: "clustering", target: "" } } },
-        { id: "n5", type: "dora", position: { x: 840, y: 170 }, data: { spec: evalSpec, parameters: { ...evalSpec.default_params, target: "" } } },
+        { id: "n2", type: "dora", position: { x: 260, y: 140 }, data: { spec: splitSpec, parameters: { ...splitSpec.default_params, target: "", task: "clustering" } } },
+        { id: "n3", type: "dora", position: { x: 490, y: 110 }, data: { spec: prepSpec, parameters: { ...prepSpec.default_params, target: "" } } },
+        { id: "n4", type: "dora", position: { x: 490, y: 275 }, data: { spec: clusterModel, parameters: { ...clusterModel.default_params } } },
+        { id: "n5", type: "dora", position: { x: 750, y: 170 }, data: { spec: trainSpec, parameters: { ...trainSpec.default_params, task: "clustering", target: "" } } },
+        { id: "n6", type: "dora", position: { x: 1000, y: 170 }, data: { spec: evalSpec, parameters: { ...evalSpec.default_params, task: "clustering", target: "" } } },
       ];
       const templateEdges: Edge[] = [
-        { id: "e1", source: "n1", sourceHandle: "table", target: "n2", targetHandle: "train", style: DEFAULT_EDGE_STYLE },
-        { id: "e2", source: "n2", sourceHandle: "train", target: "n4", targetHandle: "train", style: DEFAULT_EDGE_STYLE },
-        { id: "e3", source: "n3", sourceHandle: "estimator", target: "n4", targetHandle: "estimator", style: DEFAULT_EDGE_STYLE },
-        { id: "e4", source: "n4", sourceHandle: "model", target: "n5", targetHandle: "model", style: DEFAULT_EDGE_STYLE },
-        { id: "e5", source: "n2", sourceHandle: "train", target: "n5", targetHandle: "test", style: DEFAULT_EDGE_STYLE },
+        { id: "e1", source: "n1", sourceHandle: "table", target: "n2", targetHandle: "table", style: DEFAULT_EDGE_STYLE },
+        { id: "e2", source: "n2", sourceHandle: "train", target: "n3", targetHandle: "train", style: DEFAULT_EDGE_STYLE },
+        { id: "e3", source: "n2", sourceHandle: "test", target: "n3", targetHandle: "test", style: DEFAULT_EDGE_STYLE },
+        { id: "e4", source: "n3", sourceHandle: "train", target: "n5", targetHandle: "train", style: DEFAULT_EDGE_STYLE },
+        { id: "e5", source: "n4", sourceHandle: "estimator", target: "n5", targetHandle: "estimator", style: DEFAULT_EDGE_STYLE },
+        { id: "e6", source: "n5", sourceHandle: "model", target: "n6", targetHandle: "model", style: DEFAULT_EDGE_STYLE },
+        { id: "e7", source: "n3", sourceHandle: "test", target: "n6", targetHandle: "test", style: DEFAULT_EDGE_STYLE },
       ];
       setNodes(templateNodes);
       setEdges(templateEdges);
@@ -533,28 +541,28 @@ export default function NodeEditor() {
 
     const modelSpec =
       preset === "regression"
-        ? specMap.get("sklearn:RandomForestRegressor") ||
-          specMap.get("sklearn:GradientBoostingRegressor") ||
-          specMap.get("sklearn:ExtraTreesRegressor") ||
-          specMap.get("sklearn:DecisionTreeRegressor") ||
+        ? specMap.get("model:random_forest_regressor") ||
+          specMap.get("sklearn:randomforestregressor") ||
+          specMap.get("model:gradient_boosting_regressor") ||
+          specMap.get("model:extra_trees_regressor") ||
+          specMap.get("model:decision_tree_regressor") ||
           findRichModel(
             (s) =>
               s.category.toLowerCase().includes("regress") ||
               (s.task_types ?? []).includes("regression")
           ) ||
-          specMap.get("model:random_forest_regressor") ||
           specMap.get("model:linear_regression")
-        : specMap.get("sklearn:RandomForestClassifier") ||
-          specMap.get("sklearn:GradientBoostingClassifier") ||
-          specMap.get("sklearn:ExtraTreesClassifier") ||
-          specMap.get("sklearn:DecisionTreeClassifier") ||
+        : specMap.get("model:random_forest_classifier") ||
+          specMap.get("sklearn:randomforestclassifier") ||
+          specMap.get("model:gradient_boosting_classifier") ||
+          specMap.get("model:extra_trees_classifier") ||
+          specMap.get("model:decision_tree_classifier") ||
           findRichModel(
             (s) =>
               s.category === "Classification" ||
               s.category === "Ensemble" ||
               (s.task_types ?? []).some((t) => t.includes("classification"))
-          ) ||
-          specMap.get("model:random_forest_classifier");
+          );
 
     if (!modelSpec) {
       addToast(`Node model untuk preset ${preset} tidak ditemukan.`, "warning");
@@ -565,11 +573,11 @@ export default function NodeEditor() {
     const taskValue = preset === "regression" ? "regression" : "classification";
     const templateNodes: DoraFlowNode[] = [
       { id: "n1", type: "dora", position: { x: 40, y: 120 }, data: { spec: loadSpec, parameters: { ...loadSpec.default_params } } },
-      { id: "n2", type: "dora", position: { x: 290, y: 120 }, data: { spec: splitSpec, parameters: { ...splitSpec.default_params, target: targetCol } } },
+      { id: "n2", type: "dora", position: { x: 290, y: 120 }, data: { spec: splitSpec, parameters: { ...splitSpec.default_params, target: targetCol, task: taskValue } } },
       { id: "n3", type: "dora", position: { x: 540, y: 100 }, data: { spec: prepSpec, parameters: { ...prepSpec.default_params, target: targetCol } } },
       { id: "n4", type: "dora", position: { x: 540, y: 265 }, data: { spec: modelSpec, parameters: { ...modelSpec.default_params } } },
       { id: "n5", type: "dora", position: { x: 800, y: 160 }, data: { spec: trainSpec, parameters: { ...trainSpec.default_params, target: targetCol, task: taskValue } } },
-      { id: "n6", type: "dora", position: { x: 1050, y: 160 }, data: { spec: evalSpec, parameters: { ...evalSpec.default_params, target: targetCol } } },
+      { id: "n6", type: "dora", position: { x: 1050, y: 160 }, data: { spec: evalSpec, parameters: { ...evalSpec.default_params, target: targetCol, task: taskValue } } },
     ];
     const templateEdges: Edge[] = [
       { id: "e1", source: "n1", sourceHandle: "table", target: "n2", targetHandle: "table", style: DEFAULT_EDGE_STYLE },

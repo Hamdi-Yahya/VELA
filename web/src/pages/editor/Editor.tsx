@@ -202,6 +202,8 @@ export default function Editor() {
     document.documentElement.classList.contains("dark")
   );
   const workerRef = useRef<Worker | null>(null);
+  const sourceFileRef = useRef<File | null>(sourceFile);
+  sourceFileRef.current = sourceFile;
   const importRef = useRef<HTMLInputElement>(null);
   const splitContainerRef = useRef<HTMLDivElement>(null);
 
@@ -297,17 +299,14 @@ export default function Editor() {
     });
   }, [workspaces.length, requestedWs, sourceFile, setSearchParams]);
 
-  const mountActiveFile = useCallback(
-    async (worker: Worker) => {
-      if (!sourceFile) return;
-      const buf = new Uint8Array(await sourceFile.arrayBuffer());
-      worker.postMessage({
-        type: "mount",
-        files: [{ name: sourceFile.name, bytes: buf }],
-      });
-    },
-    [sourceFile]
-  );
+  const mountFileToWorker = useCallback(async (worker: Worker, file: File | null) => {
+    if (!file) return;
+    const buf = new Uint8Array(await file.arrayBuffer());
+    worker.postMessage({
+      type: "mount",
+      files: [{ name: file.name, bytes: buf }],
+    });
+  }, []);
 
   const startWorker = useCallback(() => {
     workerRef.current?.terminate();
@@ -346,7 +345,7 @@ export default function Editor() {
         setRuntimeMsg(data.message ?? "");
         if (data.stage === "ready") {
           setRuntimeState("ready");
-          await mountActiveFile(worker);
+          await mountFileToWorker(worker, sourceFileRef.current);
         }
       } else if (data.type === "result" && data.cellId && data.result) {
         const outputs: CellOutputItem[] = [];
@@ -433,7 +432,7 @@ export default function Editor() {
 
     workerRef.current = worker;
     worker.postMessage({ type: "init" });
-  }, [mountActiveFile, setDataset, addToast, navigate]);
+  }, [mountFileToWorker, setDataset, addToast, navigate]);
 
   useEffect(() => {
     startWorker();
@@ -444,9 +443,9 @@ export default function Editor() {
 
   useEffect(() => {
     if (runtimeState === "ready" && workerRef.current && sourceFile) {
-      void mountActiveFile(workerRef.current);
+      void mountFileToWorker(workerRef.current, sourceFile);
     }
-  }, [runtimeState, sourceFile, mountActiveFile]);
+  }, [runtimeState, sourceFile, mountFileToWorker]);
 
   const runCell = (cell: LocalCell) => {
     if (!workerRef.current || cell.type !== "code") return;

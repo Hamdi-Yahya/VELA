@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 import shutil
 import tempfile
 from pathlib import Path
@@ -20,8 +21,18 @@ router = APIRouter(prefix="/api/vision", tags=["vision"])
 MAX_VISION_BYTES = 20 * 1024 * 1024
 
 
+def _strip_non_finite(obj: Any) -> Any:
+    if isinstance(obj, float):
+        return None if (math.isnan(obj) or math.isinf(obj)) else obj
+    if isinstance(obj, dict):
+        return {k: _strip_non_finite(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_strip_non_finite(v) for v in obj]
+    return obj
+
+
 def _json_safe(value: Any) -> Any:
-    return json.loads(json.dumps(value, default=str))
+    return _strip_non_finite(json.loads(json.dumps(value, default=str)))
 
 
 @router.post("/analyze")

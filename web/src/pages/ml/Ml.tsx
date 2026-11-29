@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -37,23 +37,54 @@ import { useDatasetStore } from "../../lib/store/useDatasetStore";
 import { useUiStore } from "../../lib/store/useUiStore";
 import { confidenceLabel } from "../../lib/summary";
 import { formatInt, formatNumber } from "../../lib/format";
-import { parseDelimitedText, serializeToCsv } from "../../lib/tabularImport";
+import { serializeToCsv } from "../../lib/tabularImport";
 import type { MlEvaluationResult } from "../../lib/types.extra";
 import type { MlRecommendation } from "../../lib/types";
 
 const METRIC_LABELS: Record<string, string> = {
-  accuracy: "Akurasi",
-  f1_score: "F1 Score",
-  precision: "Precision",
-  recall: "Recall",
+  accuracy: "Akurasi (%)",
+  f1_score: "F1 Score (%)",
+  precision: "Precision (%)",
+  recall: "Recall (%)",
   roc_auc: "ROC AUC",
   r2_score: "R²",
   rmse: "RMSE",
   mae: "MAE",
+  mape: "MAPE (%)",
   silhouette_score: "Silhouette",
+  calinski_harabasz: "Calinski-Harabasz",
   calinski_harabasz_score: "Calinski-Harabasz",
+  davies_bouldin: "Davies-Bouldin",
   davies_bouldin_score: "Davies-Bouldin",
+  n_clusters: "Jumlah Cluster",
+  noise_count: "Baris Noise",
+  evaluated_rows: "Baris Dievaluasi",
+  score_spread: "Score Spread",
+  anomaly_ratio: "Rasio Anomali (%)",
+  anomalies_detected: "Anomali Terdeteksi",
+  inliers_detected: "Data Normal",
 };
+
+const PERCENT_SCALE_METRICS = new Set([
+  "accuracy",
+  "f1_score",
+  "precision",
+  "recall",
+  "anomaly_ratio",
+  "mape",
+]);
+
+function formatMetricValue(key: string, val: number): string {
+  if (!Number.isFinite(val)) return "—";
+  if (key === "n_clusters" || key === "noise_count" || key === "evaluated_rows" || key === "anomalies_detected" || key === "inliers_detected") {
+    return formatInt(val);
+  }
+  if (PERCENT_SCALE_METRICS.has(key)) {
+    const pct = key !== "anomaly_ratio" && key !== "mape" && val >= 0 && val <= 1 ? val * 100 : val;
+    return `${formatNumber(pct, 2)}%`;
+  }
+  return formatNumber(val, 3);
+}
 
 /** Terjemahkan pesan ringkasan Inggris bawaan dari engine ml_readiness.py agar UI konsisten Bahasa Indonesia */
 function localizeReadinessText(raw?: string | null): string {
@@ -111,23 +142,48 @@ function explainMetricPlain(metricKey: string, val: number): string {
   if (!Number.isFinite(val)) return "";
   switch (metricKey) {
     case "accuracy": {
-      const pct = val <= 1 ? Math.round(val * 100) : Math.round(val);
-      return `Akurasi ${formatNumber(val, 2)} = model menebak benar sekitar ${pct} dari 100 data.`;
+      const pct = val >= 0 && val <= 1 ? val * 100 : val;
+      return `Akurasi ${formatNumber(pct, 2)}% = model menebak benar sekitar ${Math.round(pct)} dari 100 data.`;
     }
-    case "f1_score":
-      return `F1 Score ${formatNumber(val, 2)} = keseimbangan ketepatan dan kelengkapan tebakan (makin dekat 1 makin baik).`;
+    case "f1_score": {
+      const pct = val >= 0 && val <= 1 ? val * 100 : val;
+      return `F1 Score ${formatNumber(pct, 2)}% = keseimbangan ketepatan (precision) dan kelengkapan (recall) tebakan model (makin dekat 100% makin baik).`;
+    }
+    case "precision": {
+      const pct = val >= 0 && val <= 1 ? val * 100 : val;
+      return `Precision ${formatNumber(pct, 2)}% = porsi prediksi positif model yang benar-benar tepat.`;
+    }
+    case "recall": {
+      const pct = val >= 0 && val <= 1 ? val * 100 : val;
+      return `Recall ${formatNumber(pct, 2)}% = porsi kasus sebenarnya yang berhasil ditangkap oleh model.`;
+    }
     case "r2_score": {
-      const pct = Math.max(0, Math.round(val * 100));
-      return `R² ${formatNumber(val, 2)} = model mampu menjelaskan sekitar ${pct}% pola variasi nilai target.`;
+      if (val < 0) {
+        return `R² ${formatNumber(val, 3)} (negatif) = prediksi model lebih meleset dibandingkan sekadar menebak nilai rata-rata target. Periksa fitur prediktor, outlier, atau coba algoritma lain.`;
+      }
+      const pct = Math.min(100, Math.round(val * 100));
+      return `R² ${formatNumber(val, 3)} = model mampu menjelaskan sekitar ${pct}% pola variasi nilai target (makin dekat 1 makin baik).`;
     }
     case "rmse":
-      return `RMSE ${formatNumber(val, 2)} = rata-rata melesetnya prediksi (semakin kecil semakin akurat).`;
+      return `RMSE ${formatNumber(val, 3)} = akar rata-rata kuadrat galat prediksi (semakin kecil semakin akurat).`;
     case "mae":
-      return `MAE ${formatNumber(val, 2)} = rata-rata selisih absolut prediksi terhadap nilai asli (semakin kecil semakin baik).`;
+      return `MAE ${formatNumber(val, 3)} = rata-rata selisih absolut prediksi terhadap nilai asli (semakin kecil semakin baik).`;
+    case "mape":
+      return `MAPE ${formatNumber(val, 2)}% = rata-rata persentase galat prediksi terhadap nilai aktual (semakin kecil semakin baik).`;
     case "silhouette_score":
-      return `Silhouette ${formatNumber(val, 2)} = tingkat pemisahan antar kelompok (makin dekat 1 makin rapi).`;
+      return `Silhouette ${formatNumber(val, 3)} = tingkat pemisahan antar kelompok (rentang −1 hingga +1; di atas 0,5 berarti kelompok terpisah baik).`;
+    case "calinski_harabasz":
+    case "calinski_harabasz_score":
+      return `Calinski-Harabasz ${formatNumber(val, 2)} = rasio pemisahan antar cluster terhadap kepadatan dalam cluster (semakin tinggi semakin baik).`;
+    case "davies_bouldin":
+    case "davies_bouldin_score":
+      return `Davies-Bouldin ${formatNumber(val, 3)} = indeks tumpang tindih antar cluster (semakin dekat 0 semakin baik).`;
+    case "score_spread":
+      return `Score Spread ${formatNumber(val, 4)} = simpangan baku skor anomali; semakin besar berarti model lebih tegas memisahkan data normal dan anomali.`;
+    case "anomaly_ratio":
+      return `Rasio Anomali ${formatNumber(val, 2)}% = persentase baris data yang ditandai sebagai anomali/pencilan.`;
     default:
-      return `${METRIC_LABELS[metricKey] ?? metricKey}: ${formatNumber(val, 3)}.`;
+      return `${METRIC_LABELS[metricKey] ?? metricKey}: ${formatMetricValue(metricKey, val)}.`;
   }
 }
 
@@ -211,12 +267,15 @@ export default function Ml() {
   );
   const [selectedTask, setSelectedTask] = useState<string>("");
   const [selectedTarget, setSelectedTarget] = useState<string>("");
+  const [selectedTimeCol, setSelectedTimeCol] = useState<string>("");
   const [selectedMethods, setSelectedMethods] = useState<string[]>([]);
   const [selectedFeatures, setSelectedFeatures] = useState<string[]>([]);
   const [testSize, setTestSize] = useState<string>("0.2");
   const [cvFolds, setCvFolds] = useState<string>("5");
   const [jobId, setJobId] = useState<string | null>(null);
   const [evalError, setEvalError] = useState<string | null>(null);
+  const [evalJobError, setEvalJobError] = useState<string | null>(null);
+  const [lastRequestedMethodCount, setLastRequestedMethodCount] = useState<number>(0);
   const [catalogTaskFilter, setCatalogTaskFilter] = useState<string>("all");
 
   const [needFilter, setNeedFilter] = useState<NeedFilter>("all");
@@ -228,22 +287,128 @@ export default function Ml() {
   const [readinessBusy, setReadinessBusy] = useState(false);
   const [readinessError, setReadinessError] = useState<string | null>(null);
 
-  const jobQuery = useJob<MlEvaluationResult>(jobId, (result) => {
-    setMlEvaluation(result);
+  // Reset state lokal yang bergantung pada dataset saat dataset diganti/dibersihkan
+  useEffect(() => {
+    setReadiness(null);
+    setReadinessError(null);
+    setEvalMetricKey("");
+    setEvalJobError(null);
+    setLastRequestedMethodCount(0);
     setJobId(null);
-    addToast("Evaluasi model selesai. Lihat peringkat model di halaman ini.", "success");
+  }, [
+    analysis?.filename,
+    analysis?.profile?.rows,
+    analysis?.profile?.columns,
+    analysis?.profile?.missing_values,
+    sourceFile,
+  ]);
+
+  const jobQuery = useJob<MlEvaluationResult>(jobId, {
+    onDone: (result) => {
+      setMlEvaluation(result);
+      setJobId(null);
+      setEvalMetricKey("");
+      const evaluatedCount = result?.evaluation?.results?.length ?? 0;
+      const topErr = result?.status === "ERROR" ? result.message : undefined;
+      const evalErr =
+        result?.evaluation?.status === "ERROR" || result?.evaluation?.status === "FAILED"
+          ? result.evaluation?.message
+          : undefined;
+
+      if (topErr || evalErr || evaluatedCount === 0) {
+        const msg =
+          topErr ||
+          evalErr ||
+          "Tidak ada model yang berhasil dievaluasi pada konfigurasi ini.";
+        setEvalJobError(null);
+        addToast(msg, "warning");
+      } else {
+        setEvalJobError(null);
+        addToast(
+          `Evaluasi selesai (${evaluatedCount} model dibandingkan). Lihat peringkat model di halaman ini.`,
+          "success"
+        );
+      }
+    },
+    onFailed: (errMsg) => {
+      setJobId(null);
+      setEvalJobError(errMsg);
+      addToast(`Evaluasi model gagal: ${errMsg}`, "error");
+    },
+    onCancelled: () => {
+      setJobId(null);
+      addToast("Evaluasi model dibatalkan.", "info");
+    },
   });
+
+  const getMethodOptionsForTask = (taskKey: string) => {
+    const primaryTaskKey = analysis?.ml_intelligence?.task_detection?.primary_task?.task;
+    const recList = analysis?.ml_intelligence?.recommendation?.recommendations ?? [];
+    const seen = new Set<string>();
+    const options: Array<{ method_id: string; method: string; category?: string }> = [];
+
+    if (taskKey === primaryTaskKey) {
+      recList.forEach((r) => {
+        if (r.method_id && !seen.has(r.method_id)) {
+          seen.add(r.method_id);
+          options.push({
+            method_id: r.method_id,
+            method: r.method,
+            category: r.category,
+          });
+        }
+      });
+    }
+
+    const catalogMap = catalogQuery.data?.methods ?? {};
+    Object.entries(catalogMap).forEach(([id, meta]) => {
+      if (seen.has(id)) return;
+      const suitable = meta.suitable_tasks ?? [];
+      if (suitable.includes(taskKey)) {
+        seen.add(id);
+        options.push({
+          method_id: id,
+          method: meta.name || id,
+          category: meta.category,
+        });
+      }
+    });
+
+    if (taskKey === "time_series_forecasting" && options.length === 0) {
+      return [
+        { method_id: "naive", method: "Naive Forecast", category: "Time-Series" },
+        { method_id: "seasonal_naive", method: "Seasonal Naive", category: "Time-Series" },
+        { method_id: "exponential_smoothing", method: "Exponential Smoothing", category: "Time-Series" },
+        { method_id: "arima", method: "ARIMA", category: "Time-Series" },
+        { method_id: "sarimax", method: "SARIMAX", category: "Time-Series" },
+      ];
+    }
+
+    return options;
+  };
 
   const openEvalDialog = (preselectedMethodId?: string) => {
     if (!analysis) return;
     const primary = analysis.ml_intelligence?.task_detection?.primary_task;
     const cols = analysis.column_names ?? [];
-    const defaultTask = primary?.task || "binary_classification";
+    const supportedTasks = new Set([
+      "binary_classification",
+      "multiclass_classification",
+      "regression",
+      "clustering",
+      "anomaly_detection",
+      "time_series_forecasting",
+    ]);
+    const defaultTask =
+      primary?.task && supportedTasks.has(primary.task)
+        ? primary.task
+        : "binary_classification";
     const defaultTarget = primary?.target || cols[cols.length - 1] || "";
-    const recList = analysis.ml_intelligence?.recommendation?.recommendations ?? [];
+
+    const taskOptions = getMethodOptionsForTask(defaultTask);
     const recs = preselectedMethodId
       ? [preselectedMethodId]
-      : recList
+      : taskOptions
           .slice(0, 3)
           .map((r) => r.method_id)
           .filter(Boolean);
@@ -254,8 +419,17 @@ export default function Ml() {
       ? cols
       : cols.filter((c) => c !== defaultTarget);
 
+    const dateGuess =
+      cols.find((c) => {
+        const dt = (
+          analysis.statistics?.find((s) => s.column === c)?.dtype ?? ""
+        ).toLowerCase();
+        return dt.includes("date") || dt.includes("time") || /^(date|tanggal|waktu|time|timestamp)/i.test(c);
+      }) ?? "";
+
     setSelectedTask(defaultTask);
     setSelectedTarget(defaultTarget);
+    setSelectedTimeCol(dateGuess);
     setSelectedMethods(recs);
     setSelectedFeatures(defaultFeatures);
     setEvalDialogTab("config");
@@ -269,55 +443,56 @@ export default function Ml() {
     try {
       const isUnsupervised =
         selectedTask === "clustering" || selectedTask === "anomaly_detection";
+      const isForecasting = selectedTask === "time_series_forecasting";
       const allCols = analysis.column_names ?? [];
+
+      if (!isUnsupervised && !selectedTarget) {
+        setEvalError("Pilih kolom target terlebih dahulu untuk jenis tugas supervised.");
+        return;
+      }
+
+      if (isForecasting && !selectedTimeCol) {
+        setEvalError("Pilih kolom tanggal/waktu untuk tugas Time-Series Forecasting.");
+        return;
+      }
+
+      if (isForecasting && selectedTimeCol === selectedTarget) {
+        setEvalError("Kolom waktu dan kolom target harus berbeda.");
+        return;
+      }
+
       const activeFeatures = selectedFeatures.filter(
-        (c) => isUnsupervised || c !== selectedTarget
+        (c) => allCols.includes(c) && (isUnsupervised || c !== selectedTarget)
       );
 
-      if (activeFeatures.length === 0) {
+      if (!isForecasting && activeFeatures.length === 0) {
         setEvalError(
           "Pilih minimal 1 kolom fitur pada tab Seleksi Fitur sebelum menjalankan evaluasi."
         );
         return;
       }
 
-      const requiredCols = isUnsupervised
-        ? activeFeatures
-        : [...activeFeatures, selectedTarget];
-
-      let uploadFile = sourceFile;
-      if (requiredCols.length < allCols.length) {
-        const matrix = parseDelimitedText(await sourceFile.text(), ",");
-        if (matrix.length > 0) {
-          const header = matrix[0];
-          const keepIndices = requiredCols
-            .map((col) => header.indexOf(col))
-            .filter((idx) => idx >= 0);
-          if (keepIndices.length > 0) {
-            const subHeader = keepIndices.map((idx) => header[idx] ?? "");
-            const subRows = matrix
-              .slice(1)
-              .map((row) => keepIndices.map((idx) => row[idx] ?? ""));
-            const subCsv = serializeToCsv(subHeader, subRows);
-            uploadFile = new File([subCsv], sourceFile.name, {
-              type: "text/csv;charset=utf-8",
-            });
-          }
-        }
-      }
+      const allCandidateCount = isUnsupervised
+        ? allCols.length
+        : Math.max(0, allCols.length - (selectedTarget ? 1 : 0));
+      const isSubset = !isForecasting && activeFeatures.length < allCandidateCount;
 
       const res = await startMlEvaluation({
         filename: analysis.filename,
-        file: uploadFile,
+        file: sourceFile,
         task: selectedTask,
         target: isUnsupervised ? undefined : selectedTarget,
+        timeColumn: isForecasting ? selectedTimeCol : undefined,
         methods: selectedMethods,
+        selectedFeatures: isSubset ? activeFeatures : undefined,
         testSize: Number(testSize),
         cvFolds: Number(cvFolds),
       });
       setEvalDialogOpen(false);
+      setEvalJobError(null);
+      setLastRequestedMethodCount(selectedMethods.length);
       setJobId(res.job_id);
-      if (requiredCols.length < allCols.length) {
+      if (isSubset) {
         addToast(
           `Evaluasi dimulai menggunakan ${activeFeatures.length} fitur terpilih.`,
           "info"
@@ -364,6 +539,10 @@ export default function Ml() {
   }, [catalogQuery.data, catalogTaskFilter]);
 
   const evalResults = mlEvaluation?.evaluation?.results ?? [];
+  const evalFailedMethods = mlEvaluation?.evaluation?.failed_methods ?? [];
+  const evalRankingMetric = mlEvaluation?.evaluation?.ranking_metric;
+  const evalFinalTest = mlEvaluation?.evaluation?.final_test ?? null;
+
   const evalMetricKeys = useMemo(() => {
     const keys = new Set<string>();
     evalResults.forEach((r) => {
@@ -371,8 +550,13 @@ export default function Ml() {
         if (typeof v === "number" && Number.isFinite(v)) keys.add(k);
       });
     });
-    return Array.from(keys);
-  }, [evalResults]);
+    const list = Array.from(keys);
+    // Letakkan ranking_metric (mis. f1_score, r2_score, silhouette_score, score_spread, mae) di urutan pertama
+    if (evalRankingMetric && list.includes(evalRankingMetric)) {
+      return [evalRankingMetric, ...list.filter((k) => k !== evalRankingMetric)];
+    }
+    return list;
+  }, [evalResults, evalRankingMetric]);
 
   const activeEvalMetric =
     evalMetricKey && evalMetricKeys.includes(evalMetricKey)
@@ -407,7 +591,7 @@ export default function Ml() {
     addToast("Tabel evaluasi ML diunduh sebagai CSV.", "success");
   };
 
-  const copyEvalMarkdown = () => {
+  const copyEvalMarkdown = async () => {
     if (!evalResults.length) return;
     const headers = [
       "Peringkat",
@@ -421,7 +605,7 @@ export default function Ml() {
       item.method || item.method_id,
       ...evalMetricKeys.map((k) => {
         const v = item.metrics?.[k];
-        return typeof v === "number" && Number.isFinite(v) ? v.toFixed(3) : "—";
+        return typeof v === "number" && Number.isFinite(v) ? formatMetricValue(k, v) : "—";
       }),
       item.error ? item.error : item.validation || "Selesai",
     ]);
@@ -430,11 +614,15 @@ export default function Ml() {
       `| ${sep.join(" | ")} |`,
       ...rows.map((r) => `| ${r.join(" | ")} |`),
     ].join("\n");
-    void navigator.clipboard.writeText(md);
-    addToast("Tabel evaluasi ML disalin dalam format Markdown.", "success");
+    try {
+      await navigator.clipboard.writeText(md);
+      addToast("Tabel evaluasi ML disalin dalam format Markdown.", "success");
+    } catch {
+      addToast("Gagal mengakses clipboard browser. Gunakan unduh CSV.", "error");
+    }
   };
 
-  const copyEvalLatex = () => {
+  const copyEvalLatex = async () => {
     if (!evalResults.length) return;
     const escapeTex = (s: string) =>
       s.replace(/([_%&#$])/g, "\\$1");
@@ -468,8 +656,12 @@ export default function Ml() {
       "\\end{tabular}",
       "\\end{table}",
     ].join("\n");
-    void navigator.clipboard.writeText(tex);
-    addToast("Tabel evaluasi ML disalin dalam format LaTeX.", "success");
+    try {
+      await navigator.clipboard.writeText(tex);
+      addToast("Tabel evaluasi ML disalin dalam format LaTeX.", "success");
+    } catch {
+      addToast("Gagal mengakses clipboard browser. Gunakan unduh CSV.", "error");
+    }
   };
 
   if (!analysis) {
@@ -521,9 +713,10 @@ export default function Ml() {
         }))
     : [];
 
-  const bestResult = evalResults.find(
-    (r, idx) => r.method_id === bestMethodId || idx === 0
-  );
+  const bestResult =
+    (bestMethodId
+      ? evalResults.find((r) => r.method_id === bestMethodId)
+      : undefined) ?? evalResults.find((r) => !r.error);
   const bestMetricValue =
     bestResult && activeEvalMetric
       ? bestResult.metrics?.[activeEvalMetric]
@@ -583,10 +776,10 @@ export default function Ml() {
         />
       )}
 
-      {jobQuery.data?.status === "failed" && (
+      {evalJobError && !jobId && (
         <ErrorState
           title="Evaluasi model gagal"
-          reason={jobQuery.data.error || "Terjadi kesalahan saat melatih model."}
+          reason={evalJobError}
           onRetry={() => openEvalDialog()}
         />
       )}
@@ -748,7 +941,7 @@ export default function Ml() {
 
       {/* Hasil Evaluasi Model Empiris */}
       {mlEvaluation && (
-        <section className="space-y-4 dora-panel-enter">
+        <section className="space-y-4 vela-panel-enter">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-fg">
@@ -756,6 +949,7 @@ export default function Ml() {
               </h2>
               <p className="text-xs text-fg-2 mt-0.5">
                 {mlEvaluation.evaluation?.message ||
+                  mlEvaluation.message ||
                   `Tugas: ${mlEvaluation.primary_task?.label || mlEvaluation.primary_task?.task || "—"} · Validasi: ${mlEvaluation.evaluation?.validation || "K-Fold"}`}
               </p>
             </div>
@@ -774,7 +968,7 @@ export default function Ml() {
                     variant="secondary"
                     size="sm"
                     icon={<Copy size={12} />}
-                    onClick={copyEvalMarkdown}
+                    onClick={() => void copyEvalMarkdown()}
                   >
                     Markdown
                   </Button>
@@ -782,7 +976,7 @@ export default function Ml() {
                     variant="secondary"
                     size="sm"
                     icon={<FileSpreadsheet size={12} />}
-                    onClick={copyEvalLatex}
+                    onClick={() => void copyEvalLatex()}
                   >
                     LaTeX
                   </Button>
@@ -806,13 +1000,51 @@ export default function Ml() {
             </Card>
           )}
 
-          {selectedMethods.length > evalResults.length &&
-            evalResults.length > 0 && (
-              <Card padding="sm" tone="empiris" className="text-xs text-fg-2">
+          {evalFinalTest?.status === "EVALUATED" && evalFinalTest.metrics && (
+            <Card padding="sm" tone="good" className="text-xs space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="text-fg">
+                  Uji Akhir Independen (Holdout {evalFinalTest.test_rows ? `${formatInt(evalFinalTest.test_rows)} baris` : ""}) — {evalFinalTest.method}
+                </strong>
+                <StatusBadge kind="good" label="Data uji tak tersentuh" />
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums text-fg-2">
+                {Object.entries(evalFinalTest.metrics).map(([k, v]) => (
+                  <span key={k}>
+                    <span className="text-muted">{METRIC_LABELS[k] ?? k}: </span>
+                    <strong className="text-fg">
+                      {typeof v === "number" ? formatMetricValue(k, v) : String(v)}
+                    </strong>
+                  </span>
+                ))}
+              </div>
+            </Card>
+          )}
+
+          {((lastRequestedMethodCount > evalResults.length && evalResults.length > 0) ||
+            evalFailedMethods.length > 0) && (
+            <Card padding="sm" tone="warning" className="text-xs text-fg-2 space-y-1.5">
+              <p>
                 <strong className="text-fg">Catatan metode:</strong>{" "}
-                {evalResults.length} dari {selectedMethods.length} metode terpilih berhasil dievaluasi. Metode opsional (seperti XGBoost/CatBoost/LightGBM) dilewati otomatis apabila pustakanya belum terpasang di server Python atau tidak sesuai dengan karakteristik target.
-              </Card>
-            )}
+                {lastRequestedMethodCount > evalResults.length && evalResults.length > 0
+                  ? `${evalResults.length} dari ${lastRequestedMethodCount} metode terpilih berhasil dievaluasi.`
+                  : `${evalFailedMethods.length} metode tidak dapat dirangking pada data ini.`}{" "}
+                Metode opsional (seperti XGBoost/CatBoost/LightGBM) dilewati otomatis apabila pustakanya belum terpasang di server Python atau tidak memenuhi syarat data.
+              </p>
+              {evalFailedMethods.length > 0 && (
+                <ul className="space-y-0.5 text-[11px] text-fg-2 pl-3 list-disc">
+                  {evalFailedMethods.slice(0, 5).map((fm, idx) => (
+                    <li key={`${fm.method_id ?? idx}`}>
+                      <span className="font-mono font-medium text-fg">
+                        {fm.method_id || "Metode"}
+                      </span>
+                      : {fm.error || "Gagal dievaluasi"}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
 
           {evalChartData.length > 0 && (
             <Card padding="lg" className="space-y-4">
@@ -846,6 +1078,7 @@ export default function Ml() {
                 valueLabel={METRIC_LABELS[activeEvalMetric] ?? activeEvalMetric}
                 height={230}
                 horizontal
+                allowPercentToggle={false}
                 exportName={`evaluasi_ml_${activeEvalMetric}`}
                 exportTitle={`Perbandingan Model — ${METRIC_LABELS[activeEvalMetric] ?? activeEvalMetric}`}
               />
@@ -868,7 +1101,7 @@ export default function Ml() {
                 </thead>
                 <tbody className="divide-y divide-line">
                   {evalResults.map((item, idx) => {
-                    const isBest = item.method_id === bestMethodId || idx === 0;
+                    const isBest = bestResult ? item.method_id === bestResult.method_id : false;
                     return (
                       <tr
                         key={item.method_id}
@@ -898,7 +1131,7 @@ export default function Ml() {
                                   {METRIC_LABELS[k] ?? k}:{" "}
                                 </span>
                                 <strong className="text-fg">
-                                  {typeof v === "number" ? formatNumber(v, 3) : String(v)}
+                                  {typeof v === "number" ? formatMetricValue(k, v) : String(v)}
                                 </strong>
                               </span>
                             ))}
@@ -918,12 +1151,15 @@ export default function Ml() {
               </table>
             </div>
           ) : (
-            <Card padding="md">
-              <p className="text-sm text-fg-2">
-                {mlEvaluation.evaluation?.message ||
-                  "Tidak ada model yang berhasil dievaluasi."}
-              </p>
-            </Card>
+            <ErrorState
+              title="Evaluasi model belum menghasilkan peringkat"
+              reason={
+                mlEvaluation.message ||
+                mlEvaluation.evaluation?.message ||
+                "Tidak ada model yang berhasil dievaluasi pada konfigurasi ini. Periksa jenis tugas, kolom target, atau jumlah baris data."
+              }
+              onRetry={() => openEvalDialog()}
+            />
           )}
         </section>
       )}
@@ -1390,6 +1626,7 @@ export default function Ml() {
           const isUnsup =
             selectedTask === "clustering" ||
             selectedTask === "anomaly_detection";
+          const isForecasting = selectedTask === "time_series_forecasting";
           const allCols = analysis.column_names ?? [];
           const candidateFeatures = isUnsup
             ? allCols
@@ -1403,6 +1640,7 @@ export default function Ml() {
           const activeFeatureCount = selectedFeatures.filter((c) =>
             candidateFeatures.includes(c)
           ).length;
+          const dialogMethodOptions = getMethodOptionsForTask(selectedTask);
 
           return (
             <div className="space-y-4">
@@ -1425,29 +1663,67 @@ export default function Ml() {
                   <SlidersHorizontal size={12} />
                   Konfigurasi &amp; Algoritma
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setEvalDialogTab("features")}
-                  className={[
-                    "inline-flex items-center gap-1.5 px-3 py-1 font-medium cursor-pointer transition-colors",
-                    evalDialogTab === "features"
-                      ? "bg-surface text-fg border border-line font-semibold"
-                      : "text-muted hover:text-fg border border-transparent",
-                  ].join(" ")}
-                  style={{ borderRadius: "calc(var(--radius-sm) - 2px)" }}
-                >
-                  <Table2 size={12} />
-                  Seleksi Fitur ({activeFeatureCount}/{candidateFeatures.length})
-                </button>
+                {!isForecasting && (
+                  <button
+                    type="button"
+                    onClick={() => setEvalDialogTab("features")}
+                    className={[
+                      "inline-flex items-center gap-1.5 px-3 py-1 font-medium cursor-pointer transition-colors",
+                      evalDialogTab === "features"
+                        ? "bg-surface text-fg border border-line font-semibold"
+                        : "text-muted hover:text-fg border border-transparent",
+                    ].join(" ")}
+                    style={{ borderRadius: "calc(var(--radius-sm) - 2px)" }}
+                  >
+                    <Table2 size={12} />
+                    Seleksi Fitur ({activeFeatureCount}/{candidateFeatures.length})
+                  </button>
+                )}
               </div>
 
-              {evalDialogTab === "config" ? (
+              {evalDialogTab === "config" || isForecasting ? (
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Select
                       label="Jenis tugas ML"
                       value={selectedTask}
-                      onChange={(e) => setSelectedTask(e.target.value)}
+                      onChange={(e) => {
+                        const nextTask = e.target.value;
+                        const nextIsUnsup =
+                          nextTask === "clustering" ||
+                          nextTask === "anomaly_detection";
+                        const nextOptions = getMethodOptionsForTask(nextTask);
+                        const nextOptionIds = new Set(
+                          nextOptions.map((o) => o.method_id)
+                        );
+                        setSelectedTask(nextTask);
+                        setEvalError(null);
+                        if (nextTask === "time_series_forecasting") {
+                          setEvalDialogTab("config");
+                        }
+                        // Pertahankan metode yang masih cocok, atau pilih top 3 otomatis untuk tugas baru
+                        setSelectedMethods((prev) => {
+                          const compatible = prev.filter((id) =>
+                            nextOptionIds.has(id)
+                          );
+                          return compatible.length > 0
+                            ? compatible
+                            : nextOptions.slice(0, 3).map((o) => o.method_id);
+                        });
+                        // Pulihkan kolom target ke fitur jika beralih ke unsupervised, atau keluarkan target jika beralih ke supervised
+                        setSelectedFeatures((prev) => {
+                          if (nextIsUnsup) {
+                            return Array.from(
+                              new Set(
+                                selectedTarget && allCols.includes(selectedTarget)
+                                  ? [...prev, selectedTarget]
+                                  : prev
+                              )
+                            );
+                          }
+                          return prev.filter((c) => c !== selectedTarget);
+                        });
+                      }}
                       options={[
                         {
                           value: "binary_classification",
@@ -1466,6 +1742,10 @@ export default function Ml() {
                           value: "anomaly_detection",
                           label: "Deteksi anomali (tanpa target)",
                         },
+                        {
+                          value: "time_series_forecasting",
+                          label: "Time-Series Forecasting",
+                        },
                       ]}
                     />
 
@@ -1474,11 +1754,20 @@ export default function Ml() {
                         label="Kolom target"
                         value={selectedTarget}
                         onChange={(e) => {
+                          const prevTarget = selectedTarget;
                           const nextTarget = e.target.value;
                           setSelectedTarget(nextTarget);
-                          setSelectedFeatures((prev) =>
-                            prev.filter((c) => c !== nextTarget)
-                          );
+                          setEvalError(null);
+                          setSelectedFeatures((prev) => {
+                            const restored =
+                              prevTarget &&
+                              prevTarget !== nextTarget &&
+                              allCols.includes(prevTarget) &&
+                              !prev.includes(prevTarget)
+                                ? [...prev, prevTarget]
+                                : prev;
+                            return restored.filter((c) => c !== nextTarget);
+                          });
                         }}
                         options={allCols.map((c) => ({
                           value: c,
@@ -1487,6 +1776,23 @@ export default function Ml() {
                       />
                     )}
                   </div>
+
+                  {isForecasting && (
+                    <Select
+                      label="Kolom tanggal / waktu"
+                      value={selectedTimeCol}
+                      onChange={(e) => {
+                        setSelectedTimeCol(e.target.value);
+                        setEvalError(null);
+                      }}
+                      options={[
+                        { value: "", label: "— Pilih kolom waktu —" },
+                        ...allCols
+                          .filter((c) => c !== selectedTarget)
+                          .map((c) => ({ value: c, label: c })),
+                      ]}
+                    />
+                  )}
 
                   <div className="grid grid-cols-2 gap-3">
                     <Select
@@ -1513,32 +1819,49 @@ export default function Ml() {
                   </div>
 
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold text-fg">
-                      Pilih metode ({selectedMethods.length}/5 dipilih, kosongkan
-                      untuk otomatis)
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-fg">
+                        Pilih metode ({selectedMethods.length}/5 dipilih, kosongkan
+                        untuk otomatis)
+                      </p>
+                      {selectedMethods.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedMethods([])}
+                          className="text-[11px] text-muted hover:text-fg cursor-pointer"
+                        >
+                          Kosongkan (otomatis)
+                        </button>
+                      )}
+                    </div>
                     <div
                       className="max-h-44 overflow-y-auto border border-line p-3 space-y-2 bg-subtle"
                       style={{ borderRadius: "var(--radius-sm)" }}
                     >
-                      {recommendations.map((rec) => {
-                        const checked = selectedMethods.includes(rec.method_id);
-                        return (
-                          <Checkbox
-                            key={rec.method_id}
-                            label={`${rec.method}${rec.category ? ` (${rec.category})` : ""}`}
-                            checked={checked}
-                            disabled={!checked && selectedMethods.length >= 5}
-                            onChange={(e) =>
-                              setSelectedMethods((prev) =>
-                                e.target.checked
-                                  ? [...prev, rec.method_id]
-                                  : prev.filter((id) => id !== rec.method_id)
-                              )
-                            }
-                          />
-                        );
-                      })}
+                      {dialogMethodOptions.length > 0 ? (
+                        dialogMethodOptions.map((rec) => {
+                          const checked = selectedMethods.includes(rec.method_id);
+                          return (
+                            <Checkbox
+                              key={rec.method_id}
+                              label={`${rec.method}${rec.category ? ` (${rec.category})` : ""}`}
+                              checked={checked}
+                              disabled={!checked && selectedMethods.length >= 5}
+                              onChange={(e) =>
+                                setSelectedMethods((prev) =>
+                                  e.target.checked
+                                    ? [...prev, rec.method_id]
+                                    : prev.filter((id) => id !== rec.method_id)
+                                )
+                              }
+                            />
+                          );
+                        })
+                      ) : (
+                        <p className="text-xs text-muted">
+                          Biarkan kosong agar server otomatis memilih kandidat terbaik untuk tugas ini.
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1652,8 +1975,9 @@ export default function Ml() {
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
                 <span className="text-[11px] text-muted tabular-nums">
-                  {activeFeatureCount} dari {candidateFeatures.length} fitur
-                  aktif
+                  {isForecasting
+                    ? `Time-series: waktu ${selectedTimeCol || "belum dipilih"} → target ${selectedTarget || "—"}`
+                    : `${activeFeatureCount} dari ${candidateFeatures.length} fitur aktif`}
                 </span>
                 <div className="flex items-center gap-2">
                   <Button

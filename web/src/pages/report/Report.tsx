@@ -528,10 +528,17 @@ export default function Report() {
                         </td>
                         <td className="px-3 py-2 tabular-nums">
                           {Object.entries(r.metrics || {})
-                            .map(
-                              ([k, v]) =>
-                                `${k}: ${typeof v === "number" ? formatNumber(v, 3) : v}`
-                            )
+                            .map(([k, v]) => {
+                              if (typeof v !== "number") return `${k}: ${v}`;
+                              const isPct =
+                                k === "accuracy" ||
+                                k === "f1_score" ||
+                                k === "precision" ||
+                                k === "recall" ||
+                                k === "anomaly_ratio" ||
+                                k === "mape";
+                              return `${k}: ${formatNumber(v, isPct ? 2 : 3)}${isPct ? "%" : ""}`;
+                            })
                             .join(" · ")}
                         </td>
                       </tr>

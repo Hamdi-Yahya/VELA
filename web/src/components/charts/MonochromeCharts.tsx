@@ -55,6 +55,7 @@ interface MonochromeBarChartProps {
   exportTitle?: string;
   thresholds?: number[];
   interactiveControls?: boolean;
+  allowPercentToggle?: boolean;
   tone?: ChartTone;
   onBarClick?: (point: BarPoint) => void;
 }
@@ -126,6 +127,7 @@ export function MonochromeBarChart({
   exportTitle,
   thresholds,
   interactiveControls = true,
+  allowPercentToggle = true,
   tone = "empiris",
   onBarClick,
 }: MonochromeBarChartProps) {
@@ -152,16 +154,22 @@ export function MonochromeBarChart({
     [safeData]
   );
 
+  const hasNegative = useMemo(
+    () => safeData.some((d) => d.value < 0),
+    [safeData]
+  );
+
   const isAlreadyPercent = valueLabel.includes("%");
+  const canShowPercent = allowPercentToggle && !isAlreadyPercent && !hasNegative && totalSum > 0;
 
   const displayData = useMemo(() => {
     const sliced = topN === "all" ? safeData : safeData.slice(0, topN);
-    if (!asPercent || isAlreadyPercent || totalSum <= 0) return sliced;
+    if (!asPercent || !canShowPercent) return sliced;
     return sliced.map((d) => ({
       ...d,
       value: Number(((d.value / totalSum) * 100).toFixed(2)),
     }));
-  }, [safeData, topN, asPercent, isAlreadyPercent, totalSum]);
+  }, [safeData, topN, asPercent, canShowPercent, totalSum]);
 
   const selectedItem = useMemo(
     () => safeData.find((d) => d.label === selectedLabel) ?? null,
@@ -172,7 +180,7 @@ export function MonochromeBarChart({
     return <p className="text-[13px] text-muted">Tidak ada data untuk grafik ini.</p>;
   }
 
-  const activeUnitLabel = asPercent && !isAlreadyPercent ? "Persentase (%)" : valueLabel;
+  const activeUnitLabel = asPercent && canShowPercent ? "Persentase (%)" : valueLabel;
   const showDirectLabels = displayData.length <= 12;
 
   return (
@@ -210,7 +218,7 @@ export function MonochromeBarChart({
             </div>
           )}
 
-          {interactiveControls && !isAlreadyPercent && totalSum > 0 && (
+          {interactiveControls && canShowPercent && (
             <div
               className="inline-flex items-center bg-subtle border border-line p-0.5 text-xs"
               style={{ borderRadius: "var(--radius-sm)" }}
@@ -277,7 +285,7 @@ export function MonochromeBarChart({
               <tr>
                 <th className="px-3 py-2 text-left font-semibold text-xs text-fg-2">Label</th>
                 <th className="px-3 py-2 text-right font-semibold text-xs text-fg-2">{activeUnitLabel}</th>
-                {!isAlreadyPercent && totalSum > 0 && (
+                {canShowPercent && (
                   <th className="px-3 py-2 text-right font-semibold text-xs text-fg-2">Porsi</th>
                 )}
               </tr>
@@ -289,11 +297,11 @@ export function MonochromeBarChart({
                   <tr key={row.label} className="hover:bg-subtle/60">
                     <td className="px-3 py-2 text-fg">{row.label}</td>
                     <td className="px-3 py-2 text-right tabular-nums text-fg font-medium">
-                      {asPercent && !isAlreadyPercent
+                      {asPercent && canShowPercent
                         ? `${formatNumber(row.value, 1)}%`
                         : formatNumber(row.value, 2)}
                     </td>
-                    {!isAlreadyPercent && totalSum > 0 && (
+                    {canShowPercent && (
                       <td className="px-3 py-2 text-right tabular-nums text-muted">
                         {formatPercent((orig / totalSum) * 100)}
                       </td>
