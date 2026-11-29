@@ -58,17 +58,32 @@ export type MlEvaluationItem = {
 
 export type MlEvaluationResult = {
   status: string;
+  message?: string;
   primary_task?: {
     task: string;
     label?: string;
     target?: string | null;
+    time_column?: string | null;
   };
   evaluation: {
     status: string;
     validation?: string;
+    folds?: number | null;
+    ranking_metric?: string;
+    metrics_used?: string[];
     results: MlEvaluationItem[];
+    failed_methods?: Array<{ method_id?: string; error?: string }>;
     result_count: number;
     message?: string;
+    final_test?: {
+      status: string;
+      method_id?: string;
+      method?: string;
+      metrics?: Record<string, number>;
+      train_rows?: number;
+      test_rows?: number;
+      reason?: string;
+    } | null;
   };
   best_method?: {
     method_id: string;
@@ -85,7 +100,7 @@ export type MlEvaluationResult = {
       metrics?: Record<string, number>;
     }>;
   };
-  summary?: string;
+  summary?: string | Record<string, unknown>;
 };
 
 export type SintaJournalResult = {

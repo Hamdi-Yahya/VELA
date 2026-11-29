@@ -12,6 +12,8 @@ export interface EvaluateMlParams {
   task?: string;
   target?: string;
   methods?: string[];
+  selectedFeatures?: string[];
+  timeColumn?: string;
   testSize?: number;
   cvFolds?: number;
 }
@@ -26,6 +28,10 @@ export function startMlEvaluation(params: EvaluateMlParams): Promise<{ job_id: s
   if (params.task) qs.set("task", params.task);
   if (params.target) qs.set("target", params.target);
   if (params.methods?.length) qs.set("methods", params.methods.join(","));
+  if (params.selectedFeatures?.length) {
+    qs.set("selected_features", JSON.stringify(params.selectedFeatures));
+  }
+  if (params.timeColumn) qs.set("time_column", params.timeColumn);
 
   return apiFetch<{ job_id: string }>(`/api/ml/evaluate?${qs}`, {
     method: "POST",

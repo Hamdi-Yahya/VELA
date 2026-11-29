@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CheckCircle, Circle, Loader } from "lucide-react";
+import { CheckCircle2, Circle, Loader2, AlertCircle } from "lucide-react";
 
 type StepStatus = "pending" | "active" | "done" | "error";
 
@@ -10,13 +10,13 @@ export interface LoadingStep {
 }
 
 const ICONS: Record<StepStatus, ReactNode> = {
-  pending: <Circle size={15} className="text-muted" />,
-  active: <Loader size={15} className="text-fg animate-spin" />,
-  done: <CheckCircle size={15} className="text-good" />,
-  error: <Circle size={15} className="text-critical" />,
+  pending: <Circle size={15} strokeWidth={1.5} className="text-muted" />,
+  active: <Loader2 size={15} strokeWidth={1.5} className="text-fg animate-spin" />,
+  done: <CheckCircle2 size={15} strokeWidth={1.5} className="text-good" />,
+  error: <AlertCircle size={15} strokeWidth={1.5} className="text-critical" />,
 };
 
-/** Daftar langkah proses dengan status masing-masing */
+/** Daftar langkah proses nyata sesuai design.md §1.1 & §7.5 */
 export default function LoadingSteps({ steps }: { steps: LoadingStep[] }) {
   return (
     <ol className="flex flex-col gap-2">
@@ -26,9 +26,12 @@ export default function LoadingSteps({ steps }: { steps: LoadingStep[] }) {
           <div>
             <p
               className={[
-                "text-sm",
-                step.status === "active" ? "font-medium text-fg" : "text-fg-2",
-                step.status === "error" ? "text-critical" : "",
+                "text-[13px]",
+                step.status === "active"
+                  ? "font-semibold text-fg"
+                  : step.status === "error"
+                    ? "text-critical"
+                    : "text-fg-2",
               ].join(" ")}
             >
               {step.label}

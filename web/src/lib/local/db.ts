@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import Dexie, { liveQuery, type Table } from "dexie";
-import type { CleanReport } from "../types";
-import type { GraphPayload } from "../types.extra";
+import type {
+  CleanReport,
+  DatasetAnalysis,
+  ResearchPaper,
+  ResearchResult,
+} from "../types";
+import type { GraphPayload, MlEvaluationResult } from "../types.extra";
 
 export interface LocalWorkspace {
   id: string;
@@ -48,12 +53,53 @@ export interface DatasetVersionEntry {
   createdAt: string;
 }
 
+export interface ProjectSnapshotEntry {
+  id: string;
+  name: string;
+  filename: string;
+  csvText: string | null;
+  analysis: DatasetAnalysis | null;
+  cleanReport: CleanReport | null;
+  mlEvaluation: MlEvaluationResult | null;
+  research: ResearchResult | null;
+  savedGapKeys: string[];
+  savedPapers?: Array<{
+    key: string;
+    paper: ResearchPaper;
+    sintaRank?: string | null;
+    savedAt: string;
+  }>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChatConversationEntry {
+  id: string;
+  title: string;
+  temporary?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChatMessageEntry {
+  id: string;
+  conversationId: string;
+  role: "user" | "assistant";
+  content: string;
+  provider?: "local" | "gemini" | "ollama" | "backend_rag";
+  sources?: string[];
+  createdAt: string;
+}
+
 class DoraLocalDatabase extends Dexie {
   workspaces!: Table<LocalWorkspace, string>;
   cells!: Table<LocalCell, string>;
   graphs!: Table<LocalGraph, string>;
   files!: Table<LocalFileEntry, string>;
   datasetVersions!: Table<DatasetVersionEntry, string>;
+  projects!: Table<ProjectSnapshotEntry, string>;
+  conversations!: Table<ChatConversationEntry, string>;
+  chatMessages!: Table<ChatMessageEntry, string>;
 
   constructor() {
     super("dora-local");
@@ -63,6 +109,24 @@ class DoraLocalDatabase extends Dexie {
       graphs: "workspaceId, updatedAt",
       files: "id, workspaceId, name",
       datasetVersions: "id, sourceName, createdAt",
+    });
+    this.version(2).stores({
+      workspaces: "id, kind, updatedAt",
+      cells: "id, workspaceId, order",
+      graphs: "workspaceId, updatedAt",
+      files: "id, workspaceId, name",
+      datasetVersions: "id, sourceName, createdAt",
+      projects: "id, name, updatedAt",
+    });
+    this.version(3).stores({
+      workspaces: "id, kind, updatedAt",
+      cells: "id, workspaceId, order",
+      graphs: "workspaceId, updatedAt",
+      files: "id, workspaceId, name",
+      datasetVersions: "id, sourceName, createdAt",
+      projects: "id, name, updatedAt",
+      conversations: "id, updatedAt",
+      chatMessages: "id, conversationId, createdAt",
     });
   }
 }
@@ -76,6 +140,9 @@ export async function clearAllLocalData(): Promise<void> {
     localDb.graphs.clear(),
     localDb.files.clear(),
     localDb.datasetVersions.clear(),
+    localDb.projects.clear(),
+    localDb.conversations.clear(),
+    localDb.chatMessages.clear(),
   ]);
 }
 
@@ -100,4 +167,3 @@ export function useLiveQuery<T>(
 
   return value;
 }
-

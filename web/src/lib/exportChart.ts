@@ -1,15 +1,18 @@
 import type { VisualizationResponse } from "./api/analysis";
 
 function sanitizeFilename(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, "_")
-    .replace(/^_+|_+$/g, "") || "visualisasi_dora";
+  return (
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "_")
+      .replace(/^_+|_+$/g, "") || "visualisasi_vela"
+  );
 }
 
 function getCssVarMap(): Record<string, string> {
   const cs = getComputedStyle(document.documentElement);
   const vars = [
+    "--bg",
     "--surface",
     "--subtle",
     "--fg",
@@ -20,6 +23,7 @@ function getCssVarMap(): Record<string, string> {
     "--critical",
     "--good",
     "--warning",
+    "--inverse-bg",
     "--inverse-fg",
   ];
   const map: Record<string, string> = {};
@@ -28,17 +32,17 @@ function getCssVarMap(): Record<string, string> {
     if (val) map[v] = val;
   }
   if (!map["--surface"]) map["--surface"] = "#ffffff";
-  if (!map["--fg"]) map["--fg"] = "#111111";
+  if (!map["--fg"]) map["--fg"] = "#0a0a0a";
   if (!map["--fg-2"]) map["--fg-2"] = "#404040";
   if (!map["--muted"]) map["--muted"] = "#737373";
   if (!map["--line"]) map["--line"] = "#e5e5e5";
-  if (!map["--critical"]) map["--critical"] = "#b91c1c";
+  if (!map["--critical"]) map["--critical"] = "#b42318";
   return map;
 }
 
 function resolveCssVarsInSvg(svgText: string, vars: Record<string, string>): string {
   return svgText.replace(/var\((--[a-zA-Z0-9-]+)(?:\s*,\s*([^)]+))?\)/g, (_m, name, fb) => {
-    return vars[name] ?? (fb ? fb.trim() : "#111111");
+    return vars[name] ?? (fb ? fb.trim() : "#0a0a0a");
   });
 }
 
@@ -51,7 +55,12 @@ function triggerDownload(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function loadSvgImage(svgElement: SVGSVGElement, width: number, height: number, vars: Record<string, string>): Promise<HTMLImageElement> {
+function loadSvgImage(
+  svgElement: SVGSVGElement,
+  width: number,
+  height: number,
+  vars: Record<string, string>
+): Promise<HTMLImageElement> {
   const clone = svgElement.cloneNode(true) as SVGSVGElement;
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   clone.setAttribute("width", String(width));
@@ -77,9 +86,43 @@ function loadSvgImage(svgElement: SVGSVGElement, width: number, height: number, 
   });
 }
 
-/**
- * Ekspor grafik SVG, Box Plot multi-baris, atau Heatmap tabel ke file PNG resolusi tinggi (2x).
- */
+/** Ekspor grafik SVG langsung sebagai file vektor .svg monokrom */
+export function downloadChartAsSvg(
+  container: HTMLElement | null,
+  filename: string
+): boolean {
+  if (!container) return false;
+  const primarySvg =
+    container.querySelector<SVGSVGElement>("svg.recharts-surface") ??
+    container.querySelector<SVGSVGElement>("svg");
+  if (!primarySvg) return false;
+
+  const vars = getCssVarMap();
+  const rect = primarySvg.getBoundingClientRect();
+  const width = Math.max(320, Math.round(rect.width) || 680);
+  const height = Math.max(120, Math.round(rect.height) || 300);
+
+  const clone = primarySvg.cloneNode(true) as SVGSVGElement;
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("width", String(width));
+  clone.setAttribute("height", String(height));
+  if (!clone.getAttribute("viewBox")) {
+    clone.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  }
+
+  const bgRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  bgRect.setAttribute("width", "100%");
+  bgRect.setAttribute("height", "100%");
+  bgRect.setAttribute("fill", vars["--surface"]);
+  clone.insertBefore(bgRect, clone.firstChild);
+
+  const serialized = resolveCssVarsInSvg(new XMLSerializer().serializeToString(clone), vars);
+  const blob = new Blob([serialized], { type: "image/svg+xml;charset=utf-8" });
+  triggerDownload(blob, `${sanitizeFilename(filename)}.svg`);
+  return true;
+}
+
+/** Ekspor grafik SVG, Box Plot, atau Heatmap tabel ke PNG 2x */
 export async function downloadChartAsPng(
   container: HTMLElement | null,
   filename: string,
@@ -95,13 +138,14 @@ export async function downloadChartAsPng(
   const pad = 20;
   const titleHeight = title ? 32 : 0;
 
-  // Kasus 1: Heatmap table
   const table = container.querySelector("table");
   const hasRechartsSvg = !!container.querySelector("svg.recharts-surface");
   const svgs = Array.from(container.querySelectorAll("svg"));
 
   if (table && !hasRechartsSvg && svgs.length === 0) {
-    const colHeaders = Array.from(table.querySelectorAll("thead th")).slice(1).map((el) => el.textContent?.trim() ?? "");
+    const colHeaders = Array.from(table.querySelectorAll("thead th"))
+      .slice(1)
+      .map((el) => el.textContent?.trim() ?? "");
     const bodyRows = Array.from(table.querySelectorAll("tbody tr"));
     if (!colHeaders.length || !bodyRows.length) return false;
 
@@ -121,12 +165,12 @@ export async function downloadChartAsPng(
 
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, totalW, totalH);
-    ctx.font = '600 13px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.font = '600 13px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
     ctx.fillStyle = fg;
     if (title) ctx.fillText(title, pad, pad + 14);
 
     const startY = pad + titleHeight;
-    ctx.font = '600 11px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.font = '600 11px Inter, system-ui, sans-serif';
     ctx.fillStyle = muted;
     ctx.textAlign = "left";
     ctx.fillText("Kolom", pad + 6, startY + 21);
@@ -141,7 +185,7 @@ export async function downloadChartAsPng(
       const y = startY + headerH + rIdx * cellH;
       const thText = tr.querySelector("th")?.textContent?.trim() ?? "";
       ctx.textAlign = "left";
-      ctx.font = '500 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '500 11px Inter, system-ui, sans-serif';
       ctx.fillStyle = fg;
       ctx.fillText(thText.slice(0, 18), pad + 6, y + 19);
 
@@ -156,7 +200,7 @@ export async function downloadChartAsPng(
         ctx.strokeRect(cx, y, cellW, cellH);
         ctx.fillStyle = cs.color || fg;
         ctx.textAlign = "right";
-        ctx.font = '500 11px "Plus Jakarta Sans", monospace';
+        ctx.font = '500 11px Inter, monospace';
         ctx.fillText(td.textContent?.trim() ?? "", cx + cellW - 6, y + 19);
       });
     });
@@ -167,7 +211,6 @@ export async function downloadChartAsPng(
     return true;
   }
 
-  // Kasus 2: Multi-row Box Plot
   const boxRows = Array.from(container.querySelectorAll<HTMLElement>("[data-boxplot-row]"));
   if (boxRows.length > 0) {
     const firstSvg = boxRows[0].querySelector("svg");
@@ -187,7 +230,7 @@ export async function downloadChartAsPng(
     ctx.fillRect(0, 0, totalW, totalH);
     if (title) {
       ctx.fillStyle = fg;
-      ctx.font = '600 14px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '600 14px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
       ctx.fillText(title, pad, pad + 14);
     }
 
@@ -199,12 +242,12 @@ export async function downloadChartAsPng(
       const y = pad + titleHeight + i * rowBlockH;
 
       ctx.fillStyle = fg;
-      ctx.font = '600 12px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '600 12px Inter, system-ui, sans-serif';
       ctx.textAlign = "left";
       ctx.fillText(labelEl?.textContent ?? "", pad, y + 14);
 
       ctx.fillStyle = muted;
-      ctx.font = '400 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '400 11px Inter, system-ui, sans-serif';
       ctx.textAlign = "right";
       ctx.fillText(statsEl?.textContent ?? "", totalW - pad, y + 14);
 
@@ -223,7 +266,6 @@ export async function downloadChartAsPng(
     return true;
   }
 
-  // Kasus 3: Single Recharts SVG
   const primarySvg =
     container.querySelector<SVGSVGElement>("svg.recharts-surface") ??
     container.querySelector<SVGSVGElement>("svg");
@@ -247,7 +289,7 @@ export async function downloadChartAsPng(
   ctx.fillRect(0, 0, totalW, totalH);
   if (title) {
     ctx.fillStyle = fg;
-    ctx.font = '600 14px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.font = '600 14px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
     ctx.fillText(title, pad, pad + 14);
   }
   ctx.drawImage(img, pad, pad + titleHeight, width, height);
@@ -258,8 +300,11 @@ export async function downloadChartAsPng(
   return true;
 }
 
-/** Ekspor data numerik/kategori di balik visualisasi aktif sebagai file CSV. */
-export function downloadVisualizationCsv(viz: VisualizationResponse, datasetFilename: string): boolean {
+/** Ekspor data di balik visualisasi aktif sebagai file CSV */
+export function downloadVisualizationCsv(
+  viz: VisualizationResponse,
+  datasetFilename: string
+): boolean {
   const stem = datasetFilename.replace(/\.[^.]+$/, "");
   let lines: string[] = [];
 
@@ -271,13 +316,14 @@ export function downloadVisualizationCsv(viz: VisualizationResponse, datasetFile
     const b = viz.box;
     lines = [
       "label,count,min,q1,median,q3,max,outliers_count",
-      `"${b.label.replaceAll('"', '""')}",${b.count},${b.min},${b.q1},${b.median},${b.q3},${b.max},${b.outliers.length}`,
+      `"${b.label.replaceAll('"', '""')}",${b.count},${b.min},${b.q1},${b.median},${b.q3},${b.max},${(b.outliers ?? []).length}`,
     ];
   } else if (viz.boxes?.length) {
     lines = [
       "label,count,min,q1,median,q3,max,outliers_count",
       ...viz.boxes.map(
-        (b) => `"${b.label.replaceAll('"', '""')}",${b.count},${b.min},${b.q1},${b.median},${b.q3},${b.max},${b.outliers.length}`
+        (b) =>
+          `"${b.label.replaceAll('"', '""')}",${b.count},${b.min},${b.q1},${b.median},${b.q3},${b.max},${(b.outliers ?? []).length}`
       ),
     ];
   } else if (viz.matrix?.columns.length) {
@@ -286,7 +332,7 @@ export function downloadVisualizationCsv(viz: VisualizationResponse, datasetFile
       ...viz.matrix.columns.map((rowCol, idx) =>
         [
           `"${rowCol.replaceAll('"', '""')}"`,
-          ...viz.matrix!.values[idx].map((v) => (v === null ? "" : String(v))),
+          ...(viz.matrix!.values[idx] ?? []).map((v) => (v === null ? "" : String(v))),
         ].join(",")
       ),
     ];
@@ -297,4 +343,3 @@ export function downloadVisualizationCsv(viz: VisualizationResponse, datasetFile
   triggerDownload(blob, `${sanitizeFilename(`${stem}_${viz.chart_type}`)}.csv`);
   return true;
 }
-

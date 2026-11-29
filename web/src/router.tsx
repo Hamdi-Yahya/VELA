@@ -17,6 +17,8 @@ const Report = lazy(() => import("./pages/report/Report"));
 const Vision = lazy(() => import("./pages/vision/Vision"));
 const Editor = lazy(() => import("./pages/editor/Editor"));
 const NodeEditor = lazy(() => import("./pages/node-editor/NodeEditor"));
+const TanyaVela = lazy(() => import("./pages/tanya-vela/TanyaVela"));
+const Settings = lazy(() => import("./pages/settings/Settings"));
 const About = lazy(() => import("./pages/about/About"));
 
 function PageLoader() {
@@ -79,6 +81,11 @@ export const router = createBrowserRouter([
         element: <Navigate to="/riset?tab=gap" replace />,
       },
       {
+        // Alias /pustaka → /riset agar tidak mental ke Overview
+        path: "pustaka",
+        element: <Navigate to="/riset" replace />,
+      },
+      {
         path: "laporan",
         element: (
           <Suspense fallback={<PageLoader />}>
@@ -107,6 +114,22 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={<PageLoader />}>
             <NodeEditor />
+          </Suspense>
+        ),
+      },
+      {
+        path: "tanya-vela",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <TanyaVela />
+          </Suspense>
+        ),
+      },
+      {
+        path: "pengaturan",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <Settings />
           </Suspense>
         ),
       },
