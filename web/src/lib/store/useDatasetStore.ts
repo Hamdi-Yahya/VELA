@@ -11,6 +11,13 @@ interface DatasetState {
   analyzedAt: string | null;
 
   setDataset: (analysis: DatasetAnalysis, file?: File) => void;
+  restoreDatasetState: (payload: {
+    analysis: DatasetAnalysis | null;
+    sourceFile: File | null;
+    cleanReport: CleanReport | null;
+    mlEvaluation: MlEvaluationResult | null;
+    analyzedAt?: string | null;
+  }) => void;
   setCleanReport: (report: CleanReport) => void;
   setMlEvaluation: (result: MlEvaluationResult | null) => void;
   clear: () => void;
@@ -37,6 +44,25 @@ export const useDatasetStore = create<DatasetState>()((set) => ({
         hour: "2-digit",
         minute: "2-digit",
       }),
+    }),
+
+  restoreDatasetState: (payload) =>
+    set({
+      analysis: payload.analysis
+        ? normalizeDatasetAnalysis(payload.analysis)
+        : null,
+      sourceFile: payload.sourceFile,
+      cleanReport: payload.cleanReport,
+      mlEvaluation: payload.mlEvaluation,
+      analyzedAt:
+        payload.analyzedAt ??
+        new Date().toLocaleString("id-ID", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
     }),
 
   setCleanReport: (report) => set({ cleanReport: report }),

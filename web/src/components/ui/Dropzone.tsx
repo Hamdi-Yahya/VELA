@@ -1,8 +1,26 @@
 import type { DragEvent } from "react";
-import { useCallback, useRef, useState } from "react";
-import { Upload, AlertCircle, FileSpreadsheet, X, ArrowRight } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Upload,
+  AlertCircle,
+  FileSpreadsheet,
+  X,
+  ArrowRight,
+  SlidersHorizontal,
+  Table2,
+} from "lucide-react";
 import Button from "./Button";
-import { formatBytes } from "../../lib/format";
+import StatusBadge from "./StatusBadge";
+import { Select } from "./Input";
+import { formatBytes, formatInt } from "../../lib/format";
+import {
+  SUPPORTED_TABULAR_ACCEPT,
+  convertToStandardCsvFile,
+  inspectTabularFile,
+  type DelimiterOption,
+  type EncodingOption,
+  type TabularPreview,
+} from "../../lib/tabularImport";
 
 interface DropzoneProps {
   onFile: (file: File) => void;
@@ -16,21 +34,36 @@ interface DropzoneProps {
   hint?: string;
 }
 
-/** Area drag & drop monokrom dengan validasi sebelum upload (design.md §8.1 & §9) */
+const DELIMITER_LABELS: Record<"," | ";" | "\t" | "|", string> = {
+  ",": "Koma (,)",
+  ";": "Titik-koma (;)",
+  "\t": "Tab (\\t)",
+  "|": "Pipa (|)",
+};
+
+/** Dropzone Pintar VELA — mendukung CSV, TSV, Excel (.xlsx/.xls), & JSON/JSONL dengan pratinjau langsung */
 export default function Dropzone({
   onFile,
-  accept = ".csv",
+  accept = SUPPORTED_TABULAR_ACCEPT,
   maxSizeMB = 10,
   disabled,
-  previewBeforeSubmit = false,
+  previewBeforeSubmit = true,
   onLoadSample,
   sampleLabel = "Coba data contoh",
-  headline = "Seret file CSV ke sini atau klik untuk memilih",
+  headline = "Seret file dataset ke sini atau klik untuk memilih",
   hint,
 }: DropzoneProps) {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+
+  const [delimiter, setDelimiter] = useState<DelimiterOption>("auto");
+  const [encoding, setEncoding] = useState<EncodingOption>("utf-8");
+  const [selectedSheet, setSelectedSheet] = useState<string>("");
+  const [preview, setPreview] = useState<TabularPreview | null>(null);
+  const [inspecting, setInspecting] = useState(false);
+  const [converting, setConverting] = useState(false);
+
   const inputRef = useRef<HTMLInputElement>(null);
 
   const acceptLabels = accept
@@ -39,31 +72,94 @@ export default function Dropzone({
     .filter(Boolean)
     .join(", ");
 
+  const runInspection = useCallback(
+    async (
+      file: File,
+      opts?: {
+        delimiter?: DelimiterOption;
+        encoding?: EncodingOption;
+        sheet?: string;
+      }
+    ) => {
+      setInspecting(true);
+      setError(null);
+      try {
+        const res = await inspectTabularFile(file, opts);
+        setPreview(res);
+        if (res.selectedSheet && !opts?.sheet) {
+          setSelectedSheet(res.selectedSheet);
+        }
+      } catch (err) {
+        setPreview(null);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Gagal membaca struktur pratinjau file."
+        );
+      } finally {
+        setInspecting(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!pendingFile) {
+      setPreview(null);
+      return;
+    }
+    void runInspection(pendingFile, {
+      delimiter,
+      encoding,
+      sheet: selectedSheet || undefined,
+    });
+  }, [pendingFile, delimiter, encoding, selectedSheet, runInspection]);
+
   const handleFile = useCallback(
-    (file: File) => {
+    async (file: File) => {
       setError(null);
       const ext = file.name.split(".").pop()?.toLowerCase();
       const allowed = accept
         .split(",")
         .map((s) => s.trim().replace(/^\./, "").toLowerCase());
       if (!ext || !allowed.includes(ext)) {
-        setError(`VELA versi web hanya membaca file ${acceptLabels}.`);
+        setError(`Format belum didukung. Gunakan file ${acceptLabels}.`);
         return;
       }
       if (file.size === 0) {
-        setError("File yang dipilih kosong. Pilih file yang berisi data.");
+        setError("File yang dipilih kosong. Pilih file yang berisi data tabel.");
         return;
       }
-      if (file.size > maxSizeMB * 1024 * 1024) {
+      // Untuk Excel/JSON ukuran mentah kita izinkan hingga 15 MB selama hasil konversi CSV <= maxSizeMB
+      const rawCapMB = ext === "csv" ? maxSizeMB : Math.max(maxSizeMB, 15);
+      if (file.size > rawCapMB * 1024 * 1024) {
         setError(
-          `File terlalu besar (${formatBytes(file.size)}). Batasnya ${maxSizeMB} MB. Coba simpan sebagian baris saja, lalu unggah lagi.`
+          `File terlalu besar (${formatBytes(file.size)}). Batas maksimum ${maxSizeMB} MB.`
         );
         return;
       }
+
+      setDelimiter("auto");
+      setEncoding("utf-8");
+      setSelectedSheet("");
+
       if (previewBeforeSubmit) {
         setPendingFile(file);
       } else {
-        onFile(file);
+        try {
+          const csvFile = await convertToStandardCsvFile(file);
+          if (csvFile.size > maxSizeMB * 1024 * 1024) {
+            setError(
+              `Hasil konversi tabel melebihi batas ${maxSizeMB} MB (${formatBytes(csvFile.size)}).`
+            );
+            return;
+          }
+          onFile(csvFile);
+        } catch (err) {
+          setError(
+            err instanceof Error ? err.message : "Gagal memproses file."
+          );
+        }
       }
     },
     [accept, acceptLabels, maxSizeMB, onFile, previewBeforeSubmit]
@@ -74,46 +170,96 @@ export default function Dropzone({
       e.preventDefault();
       setDragging(false);
       const file = e.dataTransfer.files[0];
-      if (file) handleFile(file);
+      if (file) void handleFile(file);
     },
     [handleFile]
   );
 
-  const confirmUpload = () => {
+  const confirmUpload = async () => {
     if (!pendingFile) return;
-    const f = pendingFile;
-    setPendingFile(null);
-    onFile(f);
+    setConverting(true);
+    setError(null);
+    try {
+      const csvFile = await convertToStandardCsvFile(pendingFile, {
+        delimiter,
+        encoding,
+        sheet: selectedSheet || undefined,
+      });
+      if (csvFile.size > maxSizeMB * 1024 * 1024) {
+        setError(
+          `Ukuran tabel hasil konversi (${formatBytes(csvFile.size)}) melebihi batas ${maxSizeMB} MB. Simpan sebagian baris terlebih dahulu.`
+        );
+        return;
+      }
+      setPendingFile(null);
+      setPreview(null);
+      onFile(csvFile);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal menyiapkan file untuk dianalisis."
+      );
+    } finally {
+      setConverting(false);
+    }
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" data-tour="dropzone">
       {pendingFile ? (
         <div
-          className="border border-line-strong bg-surface p-5 flex flex-col gap-4 dora-panel-enter"
-          style={{ borderRadius: "var(--radius-md)" }}
+          className="border border-empiris-border bg-surface p-5 flex flex-col gap-4 vela-panel-enter"
+          style={{
+            borderRadius: "var(--radius-md)",
+            boxShadow: "var(--card-shadow)",
+          }}
         >
+          {/* Header File & Badge Format */}
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div
-                className="w-10 h-10 flex items-center justify-center bg-subtle border border-line text-fg shrink-0"
+                className="w-10 h-10 flex items-center justify-center bg-empiris-bg border border-empiris-border text-empiris shrink-0"
                 style={{ borderRadius: "var(--radius-sm)" }}
               >
-                <FileSpreadsheet size={18} strokeWidth={1.5} />
+                <FileSpreadsheet size={18} strokeWidth={1.6} />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-fg truncate">
-                  {pendingFile.name}
-                </p>
-                <p className="text-[13px] text-muted mt-0.5 tabular-nums">
-                  {formatBytes(pendingFile.size)} · Siap dianalisis
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-semibold text-fg truncate">
+                    {pendingFile.name}
+                  </p>
+                  {preview && (
+                    <StatusBadge
+                      kind="empiris"
+                      label={
+                        preview.sourceFormat === "excel"
+                          ? `Excel · ${preview.sheets.length} sheet`
+                          : preview.sourceFormat === "json"
+                            ? "JSON → Tabel"
+                            : preview.sourceFormat === "tsv"
+                              ? "TSV"
+                              : `CSV · ${DELIMITER_LABELS[preview.detectedDelimiter]}`
+                      }
+                    />
+                  )}
+                </div>
+                <p className="text-xs text-muted mt-0.5 tabular-nums">
+                  {formatBytes(pendingFile.size)}
+                  {preview
+                    ? ` · ${formatInt(preview.totalRows)} baris · ${formatInt(preview.columns.length)} kolom terdeteksi`
+                    : " · Memeriksa struktur tabel…"}
                 </p>
               </div>
             </div>
             <button
               type="button"
-              onClick={() => setPendingFile(null)}
-              disabled={disabled}
+              onClick={() => {
+                setPendingFile(null);
+                setPreview(null);
+                setError(null);
+              }}
+              disabled={disabled || converting}
               className="text-muted hover:text-fg p-1 cursor-pointer"
               aria-label="Batalkan pilihan file"
             >
@@ -121,23 +267,159 @@ export default function Dropzone({
             </button>
           </div>
 
+          {/* Kontrol Sheet Excel atau Delimiter/Encoding CSV */}
+          {preview && (
+            <div
+              className="p-3 bg-subtle/60 border border-line space-y-3"
+              style={{ borderRadius: "var(--radius-sm)" }}
+            >
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <SlidersHorizontal size={12} className="text-empiris" />
+                Pengaturan Pembacaan Tabel
+              </div>
+
+              {preview.sourceFormat === "excel" && preview.sheets.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Select
+                    label="Pilih Sheet Excel"
+                    value={selectedSheet || preview.selectedSheet}
+                    onChange={(e) => setSelectedSheet(e.target.value)}
+                    options={preview.sheets.map((s) => ({
+                      value: s,
+                      label: s,
+                    }))}
+                  />
+                  <div className="flex items-end text-xs text-muted pb-1.5">
+                    Sheet yang dipilih otomatis dikonversi ke CSV UTF-8 di browser sebelum dianalisis.
+                  </div>
+                </div>
+              )}
+
+              {(preview.sourceFormat === "csv" ||
+                preview.sourceFormat === "tsv") && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Select
+                    label="Pemisah kolom (Delimiter)"
+                    value={delimiter}
+                    onChange={(e) =>
+                      setDelimiter(e.target.value as DelimiterOption)
+                    }
+                    options={[
+                      {
+                        value: "auto",
+                        label: `Deteksi otomatis (${DELIMITER_LABELS[preview.detectedDelimiter]})`,
+                      },
+                      { value: ",", label: "Koma (,)" },
+                      { value: ";", label: "Titik-koma (;) — Excel Indonesia" },
+                      { value: "\t", label: "Tab (\\t)" },
+                      { value: "|", label: "Pipa (|)" },
+                    ]}
+                  />
+                  <Select
+                    label="Karakter Encoding"
+                    value={encoding}
+                    onChange={(e) =>
+                      setEncoding(e.target.value as EncodingOption)
+                    }
+                    options={[
+                      { value: "utf-8", label: "UTF-8 (Standar)" },
+                      {
+                        value: "windows-1252",
+                        label: "Windows-1252 (Excel Lama)",
+                      },
+                      { value: "iso-8859-1", label: "ISO-8859-1 (Latin-1)" },
+                    ]}
+                  />
+                </div>
+              )}
+
+              {preview.sourceFormat === "json" && (
+                <p className="text-xs text-fg-2">
+                  Struktur objek JSON otomatis diratakan menjadi kolom tabel CSV di memori browser.
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Pratinjau 6 Baris Pertama */}
+          {inspecting ? (
+            <p className="text-xs text-muted py-3">
+              Membaca pratinjau baris pertama…
+            </p>
+          ) : (
+            preview &&
+            preview.columns.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs text-muted">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-fg-2">
+                    <Table2 size={13} className="text-empiris" />
+                    Pratinjau {Math.min(6, preview.previewRows.length)} baris pertama
+                  </span>
+                  {preview.columns.length > 8 && (
+                    <span>Menampilkan 8 dari {preview.columns.length} kolom</span>
+                  )}
+                </div>
+                <div
+                  className="border border-line overflow-x-auto max-h-48 bg-surface"
+                  style={{ borderRadius: "var(--radius-sm)" }}
+                >
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-subtle border-b border-line">
+                      <tr>
+                        {preview.columns.slice(0, 8).map((col) => (
+                          <th
+                            key={col}
+                            className="px-2.5 py-1.5 font-mono font-semibold text-fg whitespace-nowrap"
+                          >
+                            {col}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {preview.previewRows.map((r, idx) => (
+                        <tr key={idx} className="hover:bg-subtle/50">
+                          {preview.columns.slice(0, 8).map((col) => (
+                            <td
+                              key={col}
+                              className="px-2.5 py-1.5 text-fg-2 whitespace-nowrap max-w-[180px] truncate"
+                            >
+                              {r[col] === "" ? (
+                                <span className="text-muted">—</span>
+                              ) : (
+                                r[col]
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )
+          )}
+
           <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-line">
             <Button
               type="button"
               variant="primary"
               size="md"
-              icon={<ArrowRight size={14} strokeWidth={1.5} />}
-              onClick={confirmUpload}
-              disabled={disabled}
+              loading={converting}
+              icon={<ArrowRight size={14} strokeWidth={1.6} />}
+              onClick={() => void confirmUpload()}
+              disabled={disabled || inspecting || !preview}
             >
-              Analisis sekarang
+              {preview?.needsConversion
+                ? "Konversi & Analisis Sekarang"
+                : "Analisis Sekarang"}
             </Button>
             <Button
               type="button"
               variant="secondary"
               size="md"
               onClick={() => inputRef.current?.click()}
-              disabled={disabled}
+              disabled={disabled || converting}
             >
               Ganti file
             </Button>
@@ -154,13 +436,16 @@ export default function Dropzone({
           }}
           onDrop={onDrop}
           className={[
-            "border border-dashed flex flex-col items-center justify-center gap-4 py-10 px-6 text-center transition-colors duration-[120ms] ease-out",
+            "border border-dashed flex flex-col items-center justify-center gap-4 py-10 px-6 text-center transition-all duration-[140ms] ease-out",
             dragging
-              ? "border-line-strong bg-subtle"
-              : "border-line hover:border-line-strong bg-surface",
+              ? "border-empiris-vivid bg-empiris-bg/50"
+              : "border-line hover:border-empiris/60 bg-surface",
             disabled ? "opacity-50 pointer-events-none" : "",
           ].join(" ")}
-          style={{ borderRadius: "var(--radius-md)" }}
+          style={{
+            borderRadius: "var(--radius-md)",
+            boxShadow: "var(--card-shadow)",
+          }}
         >
           <button
             type="button"
@@ -169,13 +454,19 @@ export default function Dropzone({
             className="flex flex-col items-center gap-2.5 cursor-pointer"
             aria-label="Pilih file dataset"
           >
-            <Upload size={22} strokeWidth={1.5} className="text-muted" aria-hidden />
+            <div
+              className="w-11 h-11 flex items-center justify-center bg-empiris-bg border border-empiris-border text-empiris"
+              style={{ borderRadius: "var(--radius-md)" }}
+            >
+              <Upload size={20} strokeWidth={1.6} aria-hidden />
+            </div>
             <div className="space-y-1">
-              <p className="text-[15px] font-medium text-fg">
-                {dragging ? "Lepaskan file di sini" : headline}
+              <p className="text-[15px] font-semibold text-fg">
+                {dragging ? "Lepaskan file dataset di sini" : headline}
               </p>
-              <p className="text-[13px] text-muted">
-                {hint ?? `${acceptLabels} · maksimal ${maxSizeMB} MB · 120 kolom pertama`}
+              <p className="text-[13px] text-muted max-w-lg">
+                {hint ??
+                  `Mendukung CSV, TSV, Excel (.xlsx/.xls), & JSON · maks. ${maxSizeMB} MB · pilih sheet & delimiter otomatis`}
               </p>
             </div>
           </button>
@@ -188,7 +479,7 @@ export default function Dropzone({
               onClick={() => inputRef.current?.click()}
               disabled={disabled}
             >
-              Pilih file
+              Pilih file dataset
             </Button>
             {onLoadSample && (
               <Button
@@ -213,7 +504,7 @@ export default function Dropzone({
         className="sr-only"
         onChange={(e) => {
           const file = e.target.files?.[0];
-          if (file) handleFile(file);
+          if (file) void handleFile(file);
           e.target.value = "";
         }}
         aria-hidden
@@ -221,11 +512,16 @@ export default function Dropzone({
 
       {error && (
         <div
-          className="flex items-start gap-2 text-[13px] text-fg bg-critical-bg border border-line border-l-[3px] border-l-critical px-3.5 py-2.5"
+          className="flex items-start gap-2 text-[13px] text-fg bg-critical-bg border border-critical/25 border-l-[3px] border-l-critical px-3.5 py-2.5"
           style={{ borderRadius: "var(--radius-sm)" }}
           role="alert"
         >
-          <AlertCircle size={15} strokeWidth={1.5} className="text-critical shrink-0 mt-0.5" aria-hidden />
+          <AlertCircle
+            size={15}
+            strokeWidth={1.6}
+            className="text-critical shrink-0 mt-0.5"
+            aria-hidden
+          />
           <span>{error}</span>
         </div>
       )}
