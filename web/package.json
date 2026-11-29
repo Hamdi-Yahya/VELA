@@ -1,5 +1,5 @@
 {
-  "name": "dora-public-web",
+  "name": "vela-web",
   "private": true,
   "version": "7.0.0",
   "type": "module",
@@ -26,6 +26,7 @@
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.18.7",
     "recharts": "^3.11.2",
+    "xlsx": "^0.18.5",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

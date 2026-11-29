@@ -1,6 +1,14 @@
 @import "tailwindcss";
 
-/* Self-hosted Plus Jakarta Sans variable font */
+/* Self-hosted variable fonts: Inter (UI) & Plus Jakarta Sans (Display) */
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-Variable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @font-face {
   font-family: "Plus Jakarta Sans";
   src: url("/fonts/PlusJakartaSans-Variable.ttf") format("truetype");
@@ -12,58 +20,163 @@
 /* Dark mode via .dark class pada <html> */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Token warna — light mode */
+/* ==========================================================================
+ * VELA Precision Observatory Design System
+ * 3-Tier Optical Surface Hierarchy (Rail -> Canvas -> Surface -> Elevated)
+ * Calibrated Dual-Compass Palette:
+ *   - Empiris (Precision Cerulean): Data, Analisis, ML, Vision, Studio
+ *   - Literatur (Editorial Terracotta): Pustaka Akademik, SINTA, Research Gap, Laporan
+ * ========================================================================== */
 :root {
-  --bg: #ffffff;
+  color-scheme: light;
+
+  /* 3-Tier Cool Alabaster Surfaces */
+  --bg: #f4f6f9;
+  --rail: #f9fafc;
   --surface: #ffffff;
-  --subtle: #f5f5f5;
-  --line: #e5e5e5;
-  --line-strong: #0a0a0a;
-  --fg: #0a0a0a;
-  --fg-2: #404040;
-  --muted: #737373;
-  --inverse-bg: #0a0a0a;
-  --inverse-fg: #ffffff;
-  --critical: #b42318;
-  --critical-bg: #fef3f2;
-  --warning: #93600a;
-  --warning-bg: #fffaeb;
-  --good: #067647;
-  --good-bg: #ecfdf3;
+  --surface-elevated: #ffffff;
+  --subtle: #edf1f7;
+  --line: #e2e8f0;
+  --line-subtle: rgba(15, 23, 42, 0.06);
+  --line-strong: #0f172a;
+
+  /* Optical Ink Hierarchy */
+  --fg: #0c1222;
+  --fg-2: #3b485c;
+  --muted: #64748b;
+  --inverse-bg: #0f172a;
+  --inverse-fg: #f8fafc;
+
+  /* Dual-Compass Accents — Light Mode (OKLCH balanced, WCAG AA+) */
+  --empiris: #0277bd;
+  --empiris-vivid: #0ea5e9;
+  --empiris-bg: #eef7ff;
+  --empiris-border: #bfe0fa;
+
+  --literatur: #c84b11;
+  --literatur-vivid: #ea580c;
+  --literatur-bg: #fff5ef;
+  --literatur-border: #fbd4bd;
+
+  /* Semantic Status Tokens */
+  --critical: #c81e1e;
+  --critical-bg: #fef2f2;
+  --warning: #b45309;
+  --warning-bg: #fffbeb;
+  --good: #047857;
+  --good-bg: #ecfdf5;
+
+  /* Layered Precision Elevation (Shadows over harsh fences) */
+  --card-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.045),
+    0 4px 12px -4px rgba(15, 23, 42, 0.04);
+  --card-shadow-hover:
+    0 2px 4px rgba(15, 23, 42, 0.055),
+    0 10px 24px -8px rgba(15, 23, 42, 0.09);
+  --popover-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.06),
+    0 12px 32px -4px rgba(12, 18, 34, 0.14),
+    0 4px 10px -2px rgba(12, 18, 34, 0.06);
+  --btn-primary-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --surface-specular: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --focus-ring: 0 0 0 3px rgba(14, 165, 233, 0.22);
+
+  /* Emil Kowalski Calibrated Motion Curves */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* Token warna — dark mode */
 .dark {
-  --bg: #0a0a0a;
-  --surface: #111111;
-  --subtle: #1a1a1a;
-  --line: #262626;
-  --line-strong: #ffffff;
-  --fg: #fafafa;
-  --fg-2: #c7c7c7;
-  --muted: #8a8a8a;
-  --inverse-bg: #fafafa;
-  --inverse-fg: #0a0a0a;
-  --critical: #f97066;
-  --critical-bg: #2a1211;
-  --warning: #fdb022;
-  --warning-bg: #2a1f0a;
-  --good: #47cd89;
-  --good-bg: #0c2318;
+  color-scheme: dark;
+
+  /* 3-Tier Deep Obsidian Observatory Surfaces */
+  --bg: #080a12;
+  --rail: #0c0f1a;
+  --surface: #101422;
+  --surface-elevated: #151b2d;
+  --subtle: #182035;
+  --line: rgba(148, 163, 184, 0.16);
+  --line-subtle: rgba(148, 163, 184, 0.09);
+  --line-strong: #e2e8f0;
+
+  /* Optical Ink Hierarchy (Never harsh 100% pure #fff on dark) */
+  --fg: #f1f5f9;
+  --fg-2: #b8c4d9;
+  --muted: #7c8ba6;
+  --inverse-bg: #f1f5f9;
+  --inverse-fg: #080a12;
+
+  /* Dual-Compass Accents — Obsidian Dark Mode */
+  --empiris: #38bdf8;
+  --empiris-vivid: #22b8ff;
+  --empiris-bg: rgba(56, 189, 248, 0.11);
+  --empiris-border: rgba(56, 189, 248, 0.26);
+
+  --literatur: #fb923c;
+  --literatur-vivid: #f97316;
+  --literatur-bg: rgba(251, 146, 60, 0.11);
+  --literatur-border: rgba(251, 146, 60, 0.26);
+
+  /* Semantic Status Tokens */
+  --critical: #f87171;
+  --critical-bg: rgba(248, 113, 113, 0.12);
+  --warning: #fbbf24;
+  --warning-bg: rgba(251, 191, 36, 0.12);
+  --good: #34d399;
+  --good-bg: rgba(52, 211, 153, 0.12);
+
+  /* Specular Top-Edge Luminance Stepping for Dark Mode */
+  --card-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+  --card-shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 10px 28px -8px rgba(0, 0, 0, 0.55);
+  --popover-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 20px 48px -8px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(148, 163, 184, 0.14);
+  --btn-primary-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  --surface-specular: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.28);
 }
 
-/* Map token ke utilitas Tailwind */
+/* Scrollbar presisi */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.dark * {
+  scrollbar-color: rgba(148, 163, 184, 0.24) transparent;
+}
+
 @theme inline {
   --color-bg: var(--bg);
+  --color-rail: var(--rail);
   --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
   --color-subtle: var(--subtle);
   --color-line: var(--line);
+  --color-line-subtle: var(--line-subtle);
   --color-line-strong: var(--line-strong);
   --color-fg: var(--fg);
   --color-fg-2: var(--fg-2);
   --color-muted: var(--muted);
   --color-inverse: var(--inverse-bg);
   --color-on-inverse: var(--inverse-fg);
+
+  --color-empiris: var(--empiris);
+  --color-empiris-vivid: var(--empiris-vivid);
+  --color-empiris-bg: var(--empiris-bg);
+  --color-empiris-border: var(--empiris-border);
+
+  --color-literatur: var(--literatur);
+  --color-literatur-vivid: var(--literatur-vivid);
+  --color-literatur-bg: var(--literatur-bg);
+  --color-literatur-border: var(--literatur-border);
+
   --color-critical: var(--critical);
   --color-critical-bg: var(--critical-bg);
   --color-warning: var(--warning);
@@ -71,29 +184,48 @@
   --color-good: var(--good);
   --color-good-bg: var(--good-bg);
 
-  --font-display: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", "Fira Code", monospace;
+  --font-display: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", "Fira Code", monospace;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  /* Concentric Named Radius Scale */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
 }
 
-/* Print: paksa token light dan rapikan margin A4 */
+/* Print: paksa token terang & rapikan margin A4 */
 @media print {
   :root,
   .dark {
     --bg: #ffffff;
+    --rail: #ffffff;
     --surface: #ffffff;
+    --surface-elevated: #ffffff;
     --subtle: #f5f5f5;
-    --line: #e5e5e5;
-    --line-strong: #0a0a0a;
-    --fg: #0a0a0a;
-    --fg-2: #404040;
-    --muted: #525252;
-    --inverse-bg: #0a0a0a;
+    --line: #e2e8f0;
+    --line-strong: #0f172a;
+    --fg: #0c1222;
+    --fg-2: #334155;
+    --muted: #64748b;
+    --inverse-bg: #0c1222;
     --inverse-fg: #ffffff;
+    --empiris: #0277bd;
+    --empiris-bg: #eef7ff;
+    --empiris-border: #bfe0fa;
+    --literatur: #c84b11;
+    --literatur-bg: #fff5ef;
+    --literatur-border: #fbd4bd;
+    --critical: #b42318;
+    --critical-bg: #fef3f2;
+    --warning: #93600a;
+    --warning-bg: #fffaeb;
+    --good: #067647;
+    --good-bg: #ecfdf3;
+    --card-shadow: none;
+    --card-shadow-hover: none;
+    --popover-shadow: none;
   }
 
   @page {
@@ -103,7 +235,7 @@
 
   body {
     background: #ffffff !important;
-    color: #0a0a0a !important;
+    color: #0c1222 !important;
   }
 
   .print-avoid-break {
@@ -112,34 +244,264 @@
   }
 }
 
-body {
-  @apply bg-bg text-fg font-sans antialiased;
+/* Base Typography & Optical Rendering */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
-h1, h2, h3 {
+body {
+  @apply bg-bg text-fg font-sans;
+  font-size: 14.5px;
+  line-height: 1.6;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  touch-action: manipulation;
+}
+
+h1,
+h2,
+h3 {
   font-family: var(--font-display);
 }
 
-/* Skip to content — aksesibilitas */
+/* Engineered Display Tracking */
+.vela-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.vela-heading {
+  font-family: var(--font-display);
+  letter-spacing: -0.016em;
+}
+
+/* Physical Keycap Micro-UI */
+.vela-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+/* Subtle Architectural Observatory Grid (hanya untuk backdrop onboarding, fade-out halus) */
+.vela-grid-backdrop {
+  background-image:
+    linear-gradient(to right, var(--line-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line-subtle) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 18%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 18%, #000 35%, transparent 100%);
+}
+
+/* Skip to content (aksesibilitas keyboard) */
 .skip-link {
   @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50
-    focus:bg-inverse focus:text-on-inverse focus:px-4 focus:py-2;
+    focus:bg-inverse focus:text-on-inverse focus:px-4 focus:py-2 focus:text-sm focus:font-medium;
   border-radius: var(--radius-md);
 }
 
-/* Transisi global — hormati reduced-motion */
-*,
-*::before,
-*::after {
-  transition-duration: 120ms;
-  transition-timing-function: ease-out;
+/* Fokus keyboard jelas & konsisten */
+:focus-visible {
+  outline: 2px solid var(--empiris-vivid);
+  outline-offset: 2px;
 }
 
+/* ==========================================================================
+ * Motion Primitives — Emil Kowalski Calibrated Curves (Compositor-Safe Only)
+ * ========================================================================== */
+@keyframes vela-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vela-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes vela-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vela-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes vela-drawer-right-in {
+  from {
+    opacity: 0.6;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes vela-drawer-left-in {
+  from {
+    opacity: 0.6;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes vela-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes vela-toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.vela-panel-enter,
+.dora-panel-enter {
+  animation: vela-panel-in 210ms var(--ease-out) both;
+}
+
+.vela-dialog-overlay {
+  animation: vela-overlay-in 160ms var(--ease-out) both;
+}
+
+.vela-dialog-content {
+  animation: vela-dialog-in 200ms var(--ease-out) both;
+}
+
+.vela-popover-content {
+  transform-origin: var(--radix-popover-content-transform-origin, var(--radix-dropdown-menu-content-transform-origin, var(--radix-tooltip-content-transform-origin, top center)));
+  animation: vela-popover-in 150ms var(--ease-out) both;
+}
+
+.vela-drawer-right {
+  animation: vela-drawer-right-in 260ms var(--ease-drawer) both;
+}
+
+.vela-drawer-left {
+  animation: vela-drawer-left-in 240ms var(--ease-drawer) both;
+}
+
+.vela-toast-enter {
+  animation: vela-toast-in 210ms var(--ease-out) both;
+}
+
+.vela-toast-progress {
+  transform-origin: left center;
+  animation-name: vela-toast-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+/* Tactile Press & Pointer-Guarded Interactive Elevation */
+.vela-pressable {
+  transition:
+    transform 130ms var(--ease-out),
+    background-color 140ms var(--ease-out),
+    border-color 140ms var(--ease-out),
+    color 140ms var(--ease-out),
+    box-shadow 160ms var(--ease-out),
+    opacity 130ms var(--ease-out);
+}
+
+.vela-pressable:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.vela-card-interactive {
+  transition:
+    transform 170ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    box-shadow 180ms var(--ease-out),
+    background-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vela-card-interactive:hover {
+    box-shadow: var(--card-shadow-hover);
+    transform: translateY(-1px);
+  }
+}
+
+/* Pola arsir diagonal untuk korelasi negatif */
+.vela-hatch-negative,
+.dora-hatch-negative {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 4px,
+    color-mix(in srgb, var(--fg) 14%, transparent) 4px,
+    color-mix(in srgb, var(--fg) 14%, transparent) 5px
+  );
+}
+
+/* Hormati prefers-reduced-motion: hilangkan gerak posisi, pertahankan transisi warna halus */
 @media (prefers-reduced-motion: reduce) {
+  .vela-panel-enter,
+  .dora-panel-enter,
+  .vela-dialog-content,
+  .vela-popover-content,
+  .vela-drawer-right,
+  .vela-drawer-left,
+  .vela-toast-enter {
+    animation: vela-overlay-in 120ms ease both !important;
+  }
+
+  .vela-pressable:active:not(:disabled),
+  .vela-card-interactive:hover {
+    transform: none !important;
+  }
+
   *,
   *::before,
   *::after {
-    transition: none !important;
-    animation: none !important;
+    scroll-behavior: auto !important;
   }
 }
