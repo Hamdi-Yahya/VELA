@@ -12,29 +12,74 @@ interface HeaderProps {
   onCheckApi: () => void;
 }
 
-const ROUTE_META: Record<string, { group: string; title: string }> = {
-  "/": { group: "Mulai", title: "Overview" },
-  "/cari-dataset": { group: "Data", title: "Cari Dataset" },
-  "/dataset": { group: "Data", title: "Dataset" },
-  "/analisis": { group: "Data", title: "Analisis" },
-  "/ml": { group: "Model", title: "ML Intelligence" },
-  "/riset": { group: "Riset", title: "Pustaka" },
-  "/laporan": { group: "Riset", title: "Laporan" },
-  "/vision": { group: "Alat", title: "Vision" },
-  "/editor": { group: "Alat", title: "Editor Analisis" },
-  "/node-editor": { group: "Alat", title: "Node Editor" },
-  "/tentang": { group: "Lainnya", title: "Tentang" },
+type CompassTone = "neutral" | "empiris" | "literatur";
+
+const ROUTE_META: Record<
+  string,
+  { group: string; title: string; compass: CompassTone }
+> = {
+  "/": { group: "Kompas Utama", title: "Overview", compass: "neutral" },
+  "/cari-dataset": {
+    group: "Eksplorasi Empiris",
+    title: "Cari Dataset",
+    compass: "empiris",
+  },
+  "/dataset": {
+    group: "Eksplorasi Empiris",
+    title: "Dataset",
+    compass: "empiris",
+  },
+  "/analisis": {
+    group: "Eksplorasi Empiris",
+    title: "Analisis",
+    compass: "empiris",
+  },
+  "/ml": {
+    group: "Eksplorasi Empiris",
+    title: "ML Intelligence",
+    compass: "empiris",
+  },
+  "/vision": {
+    group: "Eksplorasi Empiris",
+    title: "Vision",
+    compass: "empiris",
+  },
+  "/riset": {
+    group: "Eksplorasi Literatur",
+    title: "Pustaka & SINTA",
+    compass: "literatur",
+  },
+  "/laporan": {
+    group: "Eksplorasi Literatur",
+    title: "Laporan",
+    compass: "literatur",
+  },
+  "/editor": {
+    group: "Workspace Studio",
+    title: "Editor Analisis",
+    compass: "empiris",
+  },
+  "/node-editor": {
+    group: "Workspace Studio",
+    title: "Node Editor",
+    compass: "empiris",
+  },
+  "/tentang": {
+    group: "Informasi",
+    title: "Tentang VELA",
+    compass: "neutral",
+  },
 };
 
 const ANALYSIS_TABS: Record<string, string> = {
-  diagnosis: "Ringkasan masalah",
-  statistik: "Statistik",
-  visualisasi: "Visualisasi",
+  diagnosis: "Ringkasan kesehatan",
+  statistik: "Statistik deskriptif",
+  visualisasi: "Visualisasi grafik",
   distribusi: "Sebaran nilai",
   kosong: "Nilai kosong",
   outlier: "Outlier",
   duplikat: "Duplikat",
-  korelasi: "Hubungan antar kolom",
+  korelasi: "Korelasi & asosiasi",
   inferensial: "Uji inferensial",
   fingerprint: "Fingerprint",
 };
@@ -42,25 +87,31 @@ const ANALYSIS_TABS: Record<string, string> = {
 function resolveBreadcrumb(pathname: string, search: string): {
   group: string;
   title: string;
+  compass: CompassTone;
   sub?: string;
 } {
   if (pathname.startsWith("/analisis")) {
     const seg = pathname.split("/")[2];
     return {
-      group: "Data",
+      group: "Eksplorasi Empiris",
       title: "Analisis",
+      compass: "empiris",
       sub: seg ? ANALYSIS_TABS[seg] ?? seg : undefined,
     };
   }
   if (pathname === "/riset" && search.includes("tab=gap")) {
-    return { group: "Riset", title: "Research Gap" };
+    return {
+      group: "Eksplorasi Literatur",
+      title: "Research Gap",
+      compass: "literatur",
+    };
   }
   const exact = ROUTE_META[pathname];
   if (exact) return exact;
-  return { group: "Mulai", title: "DORA" };
+  return { group: "Kompas Utama", title: "VELA", compass: "neutral" };
 }
 
-/** Header atas 56px sesuai design.md §6.1 — tanpa blur/glassmorphism */
+/** Header atas VELA 56px — Breadcrumb Dual-Compass, Pencarian Cepat, & Status Engine */
 export default function Header({
   onOpenMobileMenu,
   apiStatus,
@@ -72,13 +123,20 @@ export default function Header({
 
   const statusText =
     apiStatus === "ok"
-      ? "API aktif"
+      ? "Engine aktif"
       : apiStatus === "checking"
         ? "Memeriksa…"
-        : "API offline";
+        : "Mode lokal";
+
+  const compassDot =
+    crumb.compass === "empiris"
+      ? "bg-empiris-vivid"
+      : crumb.compass === "literatur"
+        ? "bg-literatur-vivid"
+        : "bg-muted";
 
   return (
-    <header className="h-14 flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-10 border-b border-line bg-surface shrink-0 sticky top-0 z-30 print:hidden">
+    <header className="h-14 flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 border-b border-line bg-surface shrink-0 sticky top-0 z-30 print:hidden">
       <div className="flex items-center gap-2.5 min-w-0">
         <button
           type="button"
@@ -94,18 +152,35 @@ export default function Header({
           aria-label="Breadcrumb"
           className="hidden sm:flex items-center gap-1.5 text-xs min-w-0"
         >
-          <span className="text-muted shrink-0">{crumb.group}</span>
-          <ChevronRight size={13} strokeWidth={1.5} className="text-muted shrink-0" aria-hidden />
+          <span className="inline-flex items-center gap-1.5 text-muted shrink-0">
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${compassDot}`}
+              aria-hidden
+            />
+            {crumb.group}
+          </span>
+          <ChevronRight
+            size={13}
+            strokeWidth={1.5}
+            className="text-muted shrink-0"
+            aria-hidden
+          />
           <span className="font-semibold text-fg truncate">{crumb.title}</span>
           {crumb.sub && (
             <>
-              <ChevronRight size={13} strokeWidth={1.5} className="text-muted shrink-0" aria-hidden />
+              <ChevronRight
+                size={13}
+                strokeWidth={1.5}
+                className="text-muted shrink-0"
+                aria-hidden
+              />
               <span className="text-fg-2 truncate">{crumb.sub}</span>
             </>
           )}
         </nav>
 
-        <span className="sm:hidden text-sm font-semibold text-fg tracking-tight truncate">
+        <span className="sm:hidden flex items-center gap-1.5 text-sm font-semibold text-fg tracking-tight truncate">
+          <img src="/vela-mark.png" alt="" className="w-4 h-4 object-contain" />
           {crumb.title}
         </span>
       </div>
@@ -116,14 +191,17 @@ export default function Header({
         <button
           type="button"
           onClick={() => openPalette(true)}
-          className="inline-flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted hover:text-fg bg-surface border border-line hover:border-line-strong transition-colors duration-[120ms] ease-out cursor-pointer"
+          className="inline-flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted hover:text-fg bg-subtle/60 hover:bg-subtle border border-line transition-colors duration-[120ms] ease-out cursor-pointer"
           style={{ borderRadius: "var(--radius-sm)" }}
           aria-label="Buka pencarian cepat (Ctrl+K)"
           title="Cari halaman atau aksi (Ctrl+K)"
         >
           <Search size={13} strokeWidth={1.5} className="shrink-0" />
           <span className="hidden md:inline">Cari cepat…</span>
-          <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono bg-subtle border border-line text-muted leading-none" style={{ borderRadius: 4 }}>
+          <kbd
+            className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono bg-surface border border-line text-muted leading-none"
+            style={{ borderRadius: 5 }}
+          >
             Ctrl K
           </kbd>
         </button>
@@ -132,9 +210,9 @@ export default function Header({
           type="button"
           onClick={onCheckApi}
           disabled={apiStatus === "checking"}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-line-strong transition-colors duration-[120ms] ease-out cursor-pointer disabled:cursor-wait"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/35 transition-colors duration-[120ms] ease-out cursor-pointer disabled:cursor-wait"
           style={{ borderRadius: "var(--radius-sm)" }}
-          title="Status koneksi backend API. Klik untuk periksa ulang."
+          title="Status koneksi backend API VELA. Klik untuk periksa ulang."
           aria-label={`Status server: ${statusText}. Klik untuk periksa ulang.`}
         >
           <span
@@ -143,7 +221,7 @@ export default function Header({
               apiStatus === "ok"
                 ? "bg-good"
                 : apiStatus === "down"
-                  ? "bg-critical"
+                  ? "bg-warning"
                   : "bg-muted",
             ].join(" ")}
             aria-hidden

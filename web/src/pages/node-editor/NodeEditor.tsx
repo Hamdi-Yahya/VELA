@@ -456,7 +456,7 @@ export default function NodeEditor() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "pipeline.dora-graph.json";
+    a.download = "pipeline.vela-graph.json";
     a.click();
     URL.revokeObjectURL(url);
   };

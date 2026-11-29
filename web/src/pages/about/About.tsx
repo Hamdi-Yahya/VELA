@@ -1,17 +1,27 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, BookOpen, HardDrive, Info, Lightbulb, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  Compass,
+  HardDrive,
+  Info,
+  Layers,
+  Lightbulb,
+  Trash2,
+} from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { ConfirmDialog } from "../../components/ui/Dialog";
 import Metric from "../../components/ui/Metric";
+import StatusBadge from "../../components/ui/StatusBadge";
 import { GLOSSARY } from "../../content/glossary";
 import { clearAllLocalData, localDb, useLiveQuery } from "../../lib/local/db";
 import { useUiStore } from "../../lib/store/useUiStore";
 
-/** Halaman Tentang DORA, Glosarium Istilah, dan Pengaturan Penyimpanan Lokal — patuh design.md §8.12 */
+/** Halaman Tentang VELA, Filosofi Brand, Glosarium Istilah, & Penyimpanan Lokal */
 export default function About() {
   const navigate = useNavigate();
   const addToast = useUiStore((s) => s.addToast);
@@ -35,29 +45,116 @@ export default function About() {
   const handleClearLocal = async () => {
     await clearAllLocalData();
     setConfirmClear(false);
-    addToast("Seluruh workspace dan riwayat versi lokal telah dihapus.", "info");
+    addToast(
+      "Seluruh workspace dan riwayat versi lokal telah dihapus.",
+      "info"
+    );
   };
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-9 vela-panel-enter">
       <PageHeader
-        overline="Informasi"
-        title="Tentang DORA"
-        lead="Data Overview & Research Assistant — aplikasi eksplorasi dataset, pemodelan machine learning, dan penelusuran literatur akademik yang mudah dipahami."
+        overline="Identitas & Filosofi"
+        compass="empiris"
+        title="Tentang VELA"
+        lead="Visual Exploration & Literature Assistant — platform riset SaaS modern yang menyatukan eksplorasi data empiris, pemodelan machine learning berbasis visual, dan navigasi literatur akademik."
       />
 
+      {/* Showcase Brand & Filosofi Logo VELA */}
+      <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-6 items-stretch">
+        <div
+          className="flex flex-col items-center justify-center p-7 border border-line text-center"
+          style={{
+            backgroundColor: "#0c0a1d",
+            borderRadius: "var(--radius-lg)",
+            boxShadow: "var(--card-shadow)",
+          }}
+        >
+          <img
+            src="/vela-brand-dark.png"
+            alt="Logo VELA — Visual Exploration & Literature Assistant"
+            className="w-48 h-48 object-contain"
+          />
+          <p className="text-xs text-slate-400 mt-2 tracking-wide">
+            Visual Exploration &amp; Literature Assistant
+          </p>
+        </div>
+
+        <Card padding="lg" className="flex flex-col justify-between gap-5">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-fg">
+                Filosofi Brand &amp; Logo VELA
+              </h2>
+              <div className="flex items-center gap-1.5">
+                <StatusBadge kind="empiris" label="Eksplorasi Empiris" />
+                <StatusBadge kind="literatur" label="Eksplorasi Literatur" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div
+                className="p-4 bg-subtle/60 border border-line space-y-2"
+                style={{ borderRadius: "var(--radius-sm)" }}
+              >
+                <div className="flex items-center gap-2 text-xs font-semibold text-empiris">
+                  <Compass size={15} strokeWidth={1.75} />
+                  Bentuk Layar Terkembang (Sail / Ribbon)
+                </div>
+                <p className="text-xs text-fg-2 leading-relaxed">
+                  Terinspirasi dari rasi bintang{" "}
+                  <strong className="text-fg">Vela</strong> (layar kapal) yang
+                  menjadi penunjuk arah navigasi. Dua bidang berpadu pada logo
+                  melambangkan dua kompas utama dalam riset:{" "}
+                  <strong className="text-empiris">Eksplorasi Empiris</strong>{" "}
+                  (olah data &amp; vision intelligence) serta{" "}
+                  <strong className="text-literatur">
+                    Eksplorasi Literatur
+                  </strong>{" "}
+                  (pencarian jurnal &amp; verifikasi SINTA/Scopus).
+                </p>
+              </div>
+
+              <div
+                className="p-4 bg-subtle/60 border border-line space-y-2"
+                style={{ borderRadius: "var(--radius-sm)" }}
+              >
+                <div className="flex items-center gap-2 text-xs font-semibold text-literatur">
+                  <Layers size={15} strokeWidth={1.75} />
+                  Sudut Melengkung Presisi
+                </div>
+                <p className="text-xs text-fg-2 leading-relaxed">
+                  Menandakan pendekatan analisis yang presisi secara metodologis
+                  namun tetap ramah pengguna (<em>user-centric</em>) —
+                  menjembatani kerumitan algoritma <em>node-based</em> machine
+                  learning dengan antarmuka visual yang jernih dan intuitif.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <p className="text-xs text-muted border-t border-line pt-3">
+            Dirancang dengan karakter SaaS global: elegan, <em>tech-forward</em>
+            , dan transparan terhadap batasan maupun asumsi statistik.
+          </p>
+        </Card>
+      </div>
+
+      {/* Identitas Tim & Penyimpanan Lokal */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card padding="lg" className="space-y-4">
           <div className="flex items-center gap-2">
-            <Info size={16} className="text-fg" />
-            <h2 className="text-base font-semibold text-fg">Identitas & tim</h2>
+            <Info size={16} className="text-empiris" />
+            <h2 className="text-base font-semibold text-fg">
+              Identitas &amp; Tim Pengembang
+            </h2>
           </div>
           <dl className="grid grid-cols-[130px_1fr] gap-y-2.5 text-xs">
-            <dt className="text-muted">Versi Web</dt>
-            <dd className="text-fg font-semibold">7.0.0</dd>
+            <dt className="text-muted">Platform</dt>
+            <dd className="text-fg font-semibold">VELA Web v7.0</dd>
             <dt className="text-muted">Author</dt>
             <dd className="text-fg font-medium">Abdul Muhis (Metriks Studio)</dd>
-            <dt className="text-muted">Tim Desain & Web</dt>
+            <dt className="text-muted">Tim Desain &amp; Web</dt>
             <dd className="text-fg-2 leading-relaxed">
               Lyra Anindita Ferani, Muchammad Soufwan Fauzi, Ahmad Turmudi,
               Muhammad Zaki Musyaffa
@@ -72,13 +169,15 @@ export default function About() {
         <Card padding="lg" className="space-y-4 flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <HardDrive size={16} className="text-fg" />
+              <HardDrive size={16} className="text-empiris" />
               <h2 className="text-base font-semibold text-fg">
                 Penyimpanan lokal browser
               </h2>
             </div>
             <p className="text-xs text-fg-2 leading-relaxed">
-              Tersimpan di browser ini. Workspace Editor Analisis, Node Editor, dan riwayat dataset bersih disimpan lokal di IndexedDB tanpa login. Menghapus data browser akan menghapus seluruh data ini.
+              Workspace Editor Analisis, Node Editor, dan riwayat dataset bersih
+              disimpan lokal di IndexedDB pada perangkat kamu tanpa perlu akun.
+              Menghapus data situs browser akan mengosongkan ruang kerja ini.
             </p>
             <div className="grid grid-cols-2 gap-4 pt-1">
               <div
@@ -114,11 +213,14 @@ export default function About() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <BookOpen size={16} className="text-fg" />
-              <h2 className="text-lg font-bold text-fg">Glosarium istilah data</h2>
+              <BookOpen size={16} className="text-literatur" />
+              <h2 className="text-lg font-bold text-fg">
+                Glosarium istilah riset &amp; data
+              </h2>
             </div>
             <p className="text-xs text-fg-2">
-              Penjelasan singkat istilah statistik, machine learning, dan riset akademik dilengkapi contoh sehari-hari.
+              Penjelasan ringkas istilah statistik, machine learning, dan
+              publikasi akademik dilengkapi contoh praktis.
             </p>
           </div>
           <div className="w-full sm:w-64">
@@ -148,14 +250,19 @@ export default function About() {
                   className="flex items-start gap-2 bg-subtle border border-line px-2.5 py-2 text-[11px] text-fg-2 leading-relaxed"
                   style={{ borderRadius: "var(--radius-sm)" }}
                 >
-                  <Lightbulb size={13} className="text-muted shrink-0 mt-0.5" />
+                  <Lightbulb
+                    size={13}
+                    className="text-literatur shrink-0 mt-0.5"
+                  />
                   <span>
                     <strong className="text-fg">Contoh:</strong> {item.example}
                   </span>
                 </div>
               )}
               <p className="text-[11px] text-muted leading-relaxed">
-                <span className="font-semibold text-fg-2">Kenapa penting: </span>
+                <span className="font-semibold text-fg-2">
+                  Kenapa penting:{" "}
+                </span>
                 {item.why}
               </p>
             </Card>
@@ -165,12 +272,15 @@ export default function About() {
 
       <Card
         padding="md"
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-subtle"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-subtle/70"
       >
         <div>
-          <p className="text-xs font-semibold text-fg">Siap menganalisis data?</p>
+          <p className="text-xs font-semibold text-fg">
+            Siap memulai eksplorasi riset?
+          </p>
           <p className="text-xs text-fg-2 mt-0.5">
-            Kembali ke halaman Overview untuk mengunggah file CSV atau mencoba data contoh.
+            Kembali ke halaman Overview untuk mengunggah file CSV, mencoba data
+            contoh, atau menelusuri literatur.
           </p>
         </div>
         <Button

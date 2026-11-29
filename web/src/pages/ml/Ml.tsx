@@ -278,7 +278,7 @@ export default function Ml() {
         <EmptyState
           icon={<Cpu size={24} />}
           title="Belum ada dataset"
-          description="Unggah dataset CSV di halaman Overview agar DORA bisa mendeteksi tugas ML dan merekomendasikan metode yang cocok."
+          description="Unggah dataset CSV di halaman Overview agar VELA bisa mendeteksi tugas ML dan merekomendasikan metode yang cocok."
           action={{ label: "Ke Overview", onClick: () => navigate("/") }}
         />
       </div>
@@ -980,7 +980,7 @@ export default function Ml() {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-fg">
-                  Katalog algoritma DORA
+                  Katalog algoritma VELA
                 </h2>
                 <p className="text-xs text-muted">
                   Daftar metode yang tersedia beserta tugas yang cocok.

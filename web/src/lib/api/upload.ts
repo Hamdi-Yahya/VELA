@@ -10,7 +10,7 @@ const UPLOAD_TIMEOUT_MS = 120_000;
 export function validateCsvFile(file: File): string | null {
   const ext = file.name.split(".").pop()?.toLowerCase();
   if (ext !== "csv") {
-    return "DORA versi web hanya membaca file CSV (.csv).";
+    return "VELA versi web hanya membaca file CSV (.csv).";
   }
   if (file.size === 0) {
     return "File CSV kosong. Pilih file yang berisi data tabel.";
@@ -54,7 +54,7 @@ export function uploadFile<T>(
           reject(
             new ApiError(
               xhr.status,
-              "Respons server tidak berformat JSON yang valid. Pastikan server API DORA berjalan normal."
+              "Respons server tidak berformat JSON yang valid. Pastikan server API VELA berjalan normal."
             )
           );
         }

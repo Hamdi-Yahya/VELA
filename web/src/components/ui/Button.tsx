@@ -1,6 +1,12 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "danger-outline";
+type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "ghost"
+  | "danger-outline"
+  | "empiris"
+  | "literatur";
 type ButtonSize = "sm" | "md";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -12,13 +18,17 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    "bg-inverse text-on-inverse border border-line-strong hover:opacity-90 disabled:opacity-40",
+    "bg-inverse text-on-inverse border border-inverse hover:opacity-90 disabled:opacity-40",
   secondary:
-    "bg-surface border border-line text-fg hover:border-line-strong hover:bg-subtle disabled:opacity-40",
+    "bg-surface border border-line text-fg hover:border-fg/35 hover:bg-subtle disabled:opacity-40",
   ghost:
     "text-fg-2 border border-transparent hover:bg-subtle hover:text-fg disabled:opacity-40",
   "danger-outline":
-    "bg-surface border border-critical text-critical hover:bg-critical-bg disabled:opacity-40",
+    "bg-surface border border-critical/50 text-critical hover:bg-critical-bg disabled:opacity-40",
+  empiris:
+    "bg-empiris-bg border border-empiris-border text-empiris hover:border-empiris disabled:opacity-40",
+  literatur:
+    "bg-literatur-bg border border-literatur-border text-literatur hover:border-literatur disabled:opacity-40",
 };
 
 const SIZES: Record<ButtonSize, string> = {
@@ -26,7 +36,7 @@ const SIZES: Record<ButtonSize, string> = {
   md: "px-4 py-2 text-[13px] gap-2",
 };
 
-/** Tombol dasar sesuai design.md §4.3 & §9 */
+/** Tombol dasar VELA — sudut melengkung presisi & respons klik halus */
 export default function Button({
   variant = "primary",
   size = "md",
@@ -42,13 +52,13 @@ export default function Button({
       {...props}
       disabled={disabled || loading}
       className={[
-        "inline-flex items-center justify-center font-medium transition-colors duration-[120ms] ease-out cursor-pointer select-none",
-        "disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center font-medium transition-all duration-[120ms] ease-out cursor-pointer select-none active:translate-y-[0.5px]",
+        "disabled:cursor-not-allowed disabled:active:translate-y-0",
         VARIANTS[variant],
         SIZES[size],
         className,
       ].join(" ")}
-      style={{ borderRadius: "var(--radius-md)" }}
+      style={{ borderRadius: "var(--radius-sm)" }}
     >
       {loading ? (
         <span

@@ -354,7 +354,7 @@ export default function Editor() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "dora_notebook.ipynb";
+    a.download = "vela_notebook.ipynb";
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -371,7 +371,7 @@ export default function Editor() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "dora_analysis.py";
+    a.download = "vela_analysis.py";
     a.click();
     URL.revokeObjectURL(url);
   };

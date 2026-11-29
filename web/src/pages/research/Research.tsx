@@ -702,13 +702,13 @@ export default function Research() {
         <EmptyState
           icon={<BookOpen size={24} />}
           title="Belum ada analisis research gap"
-          description="Cari pustaka terlebih dahulu agar DORA dapat mendeteksi celah penelitian dari literatur yang ditemukan."
+          description="Cari pustaka terlebih dahulu agar VELA dapat mendeteksi celah penelitian dari literatur yang ditemukan."
         />
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-fg-2">
-              DORA menganalisis{" "}
+              VELA menganalisis{" "}
               <strong className="text-fg">
                 {formatInt(result.gaps?.summary?.papers_analyzed ?? papers.length)}
               </strong>{" "}

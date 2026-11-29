@@ -353,7 +353,7 @@ export default function Dataset() {
             Bersihkan data
           </h2>
           <p className="text-[13px] text-fg-2 mt-1">
-            Data asli kamu tidak berubah. Setelah pembersihan selesai, DORA otomatis menyimpan versi baru dan menganalisis ulang seluruh halaman.
+            Data asli kamu tidak berubah. Setelah pembersihan selesai, VELA otomatis menyimpan versi baru dan menganalisis ulang seluruh halaman.
           </p>
         </div>
 
