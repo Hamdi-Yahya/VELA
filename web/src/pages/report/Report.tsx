@@ -111,7 +111,7 @@ export default function Report() {
           icon={<FileText size={24} />}
           title="Belum ada dataset untuk disusun laporannya"
           description="Analisis dataset di halaman Overview terlebih dahulu agar laporan terstruktur dapat disusun."
-          action={{ label: "Ke Overview", onClick: () => navigate("/") }}
+          action={{ label: "Ke Overview", onClick: () => navigate("/workspace") }}
         />
       </div>
     );

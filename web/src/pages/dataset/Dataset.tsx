@@ -417,7 +417,7 @@ export default function Dataset() {
           icon={<Database size={24} strokeWidth={1.5} />}
           title="Belum ada dataset aktif"
           description="Unggah file CSV, Excel, TSV, atau JSON di halaman Overview untuk memeriksa isi data."
-          action={{ label: "Ke Overview", onClick: () => navigate("/") }}
+          action={{ label: "Ke Overview", onClick: () => navigate("/workspace") }}
         />
       </div>
     );
@@ -461,7 +461,7 @@ export default function Dataset() {
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => navigate("/?ganti=1")}
+              onClick={() => navigate("/workspace?ganti=1")}
             >
               Ganti dataset
             </Button>
@@ -1166,7 +1166,7 @@ export default function Dataset() {
           setConfirmDeleteActive(false);
           clearDataset();
           addToast(`Dataset “${removedName}” dihapus dari sesi aktif.`, "info");
-          navigate("/");
+          navigate("/workspace");
         }}
         dangerous
         title="Hapus dataset yang sudah dianalisis?"

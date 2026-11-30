@@ -676,7 +676,7 @@ export default function Ml() {
           icon={<Cpu size={24} />}
           title="Belum ada dataset"
           description="Unggah dataset CSV di halaman Overview agar VELA bisa mendeteksi tugas ML dan merekomendasikan metode yang cocok."
-          action={{ label: "Ke Overview", onClick: () => navigate("/") }}
+          action={{ label: "Ke Overview", onClick: () => navigate("/workspace") }}
         />
       </div>
     );

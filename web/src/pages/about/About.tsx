@@ -77,7 +77,7 @@ export default function About() {
               size="sm"
               icon={<Compass size={13} strokeWidth={1.6} />}
               onClick={() => {
-                navigate("/");
+                navigate("/workspace");
                 startTour();
               }}
             >
@@ -320,7 +320,7 @@ export default function About() {
           variant="primary"
           size="sm"
           icon={<ArrowRight size={14} />}
-          onClick={() => navigate("/")}
+          onClick={() => navigate("/workspace")}
         >
           Ke Overview
         </Button>

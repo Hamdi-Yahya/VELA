@@ -143,7 +143,7 @@ export default function DatasetSearch() {
           : `Dataset ${analyzed.filename} selesai diunduh & dianalisis.`,
         "success"
       );
-      navigate("/");
+      navigate("/workspace");
     } catch (err) {
       const msg =
         err instanceof Error
@@ -362,7 +362,7 @@ export default function DatasetSearch() {
         <p className="text-[13px] text-muted">
           Sudah menemukan dan mengunduh file CSV?
         </p>
-        <Button variant="secondary" size="sm" onClick={() => navigate("/")}>
+        <Button variant="secondary" size="sm" onClick={() => navigate("/workspace")}>
           Unggah di Overview →
         </Button>
       </div>

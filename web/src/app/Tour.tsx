@@ -20,7 +20,7 @@ const TOUR_STEPS: TourStep[] = [
     overline: "Langkah 1 dari 4 · Impor Data",
     title: "Unggah CSV, Excel, TSV, atau JSON",
     body: "Seret file dataset kamu ke area ini atau klik Coba data contoh. VELA otomatis mengenali sheet Excel maupun pemisah titik-koma sebelum menganalisis.",
-    ensureRoute: "/",
+    ensureRoute: "/workspace",
   },
   {
     selector: '[data-tour="sidebar"]',

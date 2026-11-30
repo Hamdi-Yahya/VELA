@@ -1,11 +1,12 @@
 import type { Theme } from "../types.extra";
 
-/** Terapkan tema ke <html> dan simpan ke localStorage */
+/** Terapkan tema ke <html> (.dark + data-theme) dan simpan ke localStorage */
 export function applyTheme(theme: Theme): void {
   const dark =
     theme === "dark" ||
     (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
   try {
     localStorage.setItem("dora-theme", theme);
   } catch {}

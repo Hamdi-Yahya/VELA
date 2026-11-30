@@ -27,7 +27,7 @@ services:
           envVarKey: RENDER_EXTERNAL_URL
     routes:
       - type: rewrite
-        source: /workspace
+        source: /*
         destination: /index.html
     headers:
       - path: /*

@@ -117,7 +117,7 @@ export default function DatasetSwitcher() {
           </DropdownMenu.Item>
 
           <DropdownMenu.Item
-            onClick={() => navigate("/?ganti=1")}
+            onClick={() => navigate("/workspace?ganti=1")}
             className="flex items-center gap-2 px-2.5 py-2 text-xs text-fg-2 hover:text-fg hover:bg-subtle cursor-pointer outline-none"
             style={{ borderRadius: "var(--radius-xs)" }}
           >
@@ -141,7 +141,7 @@ export default function DatasetSwitcher() {
               const name = analysis.filename;
               clear();
               addToast(`Dataset “${name}” dihapus dari sesi aktif.`, "info");
-              navigate("/");
+              navigate("/workspace");
             }}
             className="flex items-center gap-2 px-2.5 py-2 text-xs text-critical cursor-pointer hover:bg-critical-bg outline-none"
             style={{ borderRadius: "var(--radius-xs)" }}
