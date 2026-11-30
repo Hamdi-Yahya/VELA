@@ -101,10 +101,10 @@ function ChartExportButtons({
         <button
           type="button"
           disabled={disabled}
-          onClick={() => downloadChartAsSvg(chartRef.current, filename)}
+          onClick={() => downloadChartAsSvg(chartRef.current, filename, title)}
           className="vela-pressable inline-flex items-center gap-1 px-2.5 py-1 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/30 disabled:opacity-40 cursor-pointer"
           style={{ borderRadius: "var(--radius-xs)" }}
-          title="Unduh grafik vektor sebagai SVG"
+          title="Unduh grafik vektor standar publikasi (SVG)"
         >
           <Download size={12} strokeWidth={1.6} />
           <span>SVG</span>
@@ -876,7 +876,7 @@ export function MonochromeBoxPlotChart({
             chartRef={chartRef}
             filename={exportName}
             title={exportTitle}
-            allowSvg={safeBoxes.length === 1}
+            allowSvg
           />
         )}
         <button
@@ -937,6 +937,14 @@ export function MonochromeBoxPlotChart({
               <div
                 key={b.label}
                 data-boxplot-row
+                data-min={b.min}
+                data-q1={b.q1}
+                data-median={b.median}
+                data-q3={b.q3}
+                data-max={b.max}
+                data-outliers={b.outliers.slice(0, 30).join(",")}
+                data-global-min={globalMin}
+                data-global-max={globalMax}
                 onClick={() => setFocused((cur) => (cur === b.label ? null : b.label))}
                 className={[
                   "space-y-1.5 p-3 border transition-[border-color,background-color] duration-[130ms] cursor-pointer",
@@ -1088,7 +1096,7 @@ export function CorrelationHeatmap({
             chartRef={chartRef}
             filename={exportName}
             title={exportTitle}
-            allowSvg={false}
+            allowSvg
           />
         </div>
       </div>
@@ -1101,7 +1109,11 @@ export function CorrelationHeatmap({
           boxShadow: "var(--card-shadow)",
         }}
       >
-        <table className="border-collapse text-xs w-full">
+        <table
+          data-heatmap-table
+          data-max-abs={maxAbs}
+          className="border-collapse text-xs w-full"
+        >
           <thead>
             <tr className="bg-subtle border-b border-line">
               <th className="px-3 py-2.5 text-left font-semibold text-fg-2 sticky left-0 bg-subtle z-10">
@@ -1153,6 +1165,7 @@ export function CorrelationHeatmap({
                   return (
                     <td
                       key={`${rowCol}-${col}`}
+                      data-val={val === null ? "" : String(val)}
                       onMouseEnter={() => setHoverPos({ r: rIdx, c: cIdx })}
                       onMouseLeave={() => setHoverPos(null)}
                       onClick={() => {

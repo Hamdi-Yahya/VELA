@@ -117,15 +117,12 @@ export default function DatasetSwitcher() {
           </DropdownMenu.Item>
 
           <DropdownMenu.Item
-            onClick={() => {
-              clear();
-              navigate("/");
-            }}
+            onClick={() => navigate("/?ganti=1")}
             className="flex items-center gap-2 px-2.5 py-2 text-xs text-fg-2 hover:text-fg hover:bg-subtle cursor-pointer outline-none"
             style={{ borderRadius: "var(--radius-xs)" }}
           >
             <Upload size={13} strokeWidth={1.6} />
-            Ganti dataset
+            Ganti dataset…
           </DropdownMenu.Item>
 
           <DropdownMenu.Item
@@ -141,14 +138,16 @@ export default function DatasetSwitcher() {
 
           <DropdownMenu.Item
             onClick={() => {
+              const name = analysis.filename;
               clear();
-              addToast("Dataset aktif ditutup.", "info");
+              addToast(`Dataset “${name}” dihapus dari sesi aktif.`, "info");
+              navigate("/");
             }}
             className="flex items-center gap-2 px-2.5 py-2 text-xs text-critical cursor-pointer hover:bg-critical-bg outline-none"
             style={{ borderRadius: "var(--radius-xs)" }}
           >
             <X size={13} strokeWidth={1.6} />
-            Tutup dataset
+            Hapus dataset aktif
           </DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

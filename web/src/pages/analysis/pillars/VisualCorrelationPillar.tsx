@@ -533,6 +533,8 @@ export default function VisualCorrelationPillar({
       <CorrelationHeatmap
         columns={analysis.correlations.columns}
         values={analysis.correlations.values}
+        exportName="matriks_korelasi_pearson"
+        exportTitle="Matriks Korelasi Pearson"
       />
 
       {sourceFile && (
@@ -566,6 +568,8 @@ export default function VisualCorrelationPillar({
                 columns={covMatrix.columns}
                 values={covMatrix.values}
                 legendText="Kovarians sampel antar kolom numerik"
+                exportName="matriks_kovarians"
+                exportTitle="Matriks Kovarians"
               />
             </Card>
           )}
@@ -580,6 +584,8 @@ export default function VisualCorrelationPillar({
                 values={catAssocMatrix.values}
                 legendText="Cramér's V (0 = tidak terkait, 1 = terkait kuat)"
                 directionHint="0–1"
+                exportName="asosiasi_kategori_cramers_v"
+                exportTitle="Asosiasi Kategori (Cramér's V)"
               />
             </Card>
           )}
