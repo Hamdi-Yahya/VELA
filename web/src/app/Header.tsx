@@ -1,5 +1,5 @@
 import { useLocation } from "react-router-dom";
-import { Menu, Search, ChevronRight, RefreshCw, MessageSquareText } from "lucide-react";
+import { Menu, Search, ChevronRight, MessageSquareText } from "lucide-react";
 import DatasetSwitcher from "../components/ui/DatasetSwitcher";
 import ThemeToggle from "../components/ui/ThemeToggle";
 import { useUiStore } from "../lib/store/useUiStore";
@@ -8,8 +8,6 @@ export type ApiStatus = "checking" | "ok" | "down";
 
 interface HeaderProps {
   onOpenMobileMenu: () => void;
-  apiStatus: ApiStatus;
-  onCheckApi: () => void;
 }
 
 type CompassTone = "neutral" | "empiris" | "literatur";
@@ -122,23 +120,14 @@ function resolveBreadcrumb(pathname: string, search: string): {
   return { group: "Kompas Utama", title: "VELA", compass: "neutral" };
 }
 
-/** Header atas VELA 56px — permukaan transparan presisi, Breadcrumb Dual-Compass, Command Bar, & Status Engine */
+/** Header atas VELA 56px — permukaan transparan presisi, Breadcrumb Dual-Compass, & Command Bar */
 export default function Header({
   onOpenMobileMenu,
-  apiStatus,
-  onCheckApi,
 }: HeaderProps) {
   const location = useLocation();
   const openPalette = useUiStore((s) => s.setCommandPaletteOpen);
   const toggleCopilot = useUiStore((s) => s.toggleCopilot);
   const crumb = resolveBreadcrumb(location.pathname, location.search);
-
-  const statusText =
-    apiStatus === "ok"
-      ? "Engine aktif"
-      : apiStatus === "checking"
-        ? "Memeriksa…"
-        : "Mode lokal";
 
   return (
     <header className="h-14 flex items-center justify-between gap-2 sm:gap-3 px-4 sm:px-6 lg:px-9 bg-[var(--canvas)] shrink-0 sticky top-0 z-30 print:hidden overflow-x-clip">
@@ -207,33 +196,6 @@ export default function Header({
         </button>
 
         <ThemeToggle />
-
-        <button
-          type="button"
-          onClick={onCheckApi}
-          disabled={apiStatus === "checking"}
-          className="vela-pressable inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-subtle hover:bg-subtle/80 border border-line cursor-pointer disabled:cursor-wait rounded-full"
-          title="Status koneksi backend API VELA. Klik untuk periksa ulang."
-          aria-label={`Status server: ${statusText}. Klik untuk periksa ulang.`}
-        >
-          <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
-            {apiStatus === "ok" && (
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-good opacity-40" />
-            )}
-            <span
-              className={[
-                "relative inline-flex rounded-full h-2 w-2",
-                apiStatus === "ok"
-                  ? "bg-good"
-                  : apiStatus === "down"
-                    ? "bg-warning"
-                    : "bg-muted",
-              ].join(" ")}
-            />
-          </span>
-          <span className="hidden md:inline">{statusText}</span>
-          {apiStatus === "down" && <RefreshCw size={11} strokeWidth={1.6} />}
-        </button>
 
         <button
           type="button"
