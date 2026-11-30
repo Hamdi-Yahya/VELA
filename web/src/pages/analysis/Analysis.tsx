@@ -63,7 +63,7 @@ export default function Analysis() {
           icon={<BarChart2 size={28} />}
           title="Belum ada dataset aktif"
           description="Unggah dataset CSV di halaman Overview untuk membuka empat pilar analisis dan visualisasi VELA."
-          action={{ label: "Ke Overview", onClick: () => navigate("/") }}
+          action={{ label: "Ke Overview", onClick: () => navigate("/workspace") }}
         />
       </div>
     );

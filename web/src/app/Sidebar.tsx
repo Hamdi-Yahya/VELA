@@ -16,6 +16,7 @@ import {
   Sparkles,
   Settings,
   Info,
+  Globe,
   PanelLeftClose,
   PanelLeftOpen,
   FileSpreadsheet,
@@ -50,7 +51,7 @@ const GROUPS: NavGroup[] = [
     compass: "neutral",
     items: [
       {
-        to: "/",
+        to: "/workspace",
         label: "Overview",
         hint: "Peta kondisi riset, unggah data, dan langkah berikutnya",
         icon: <LayoutDashboard size={15} strokeWidth={1.7} />,
@@ -149,6 +150,12 @@ const GROUPS: NavGroup[] = [
 
 const FOOTER_ITEMS: NavItem[] = [
   {
+    to: "/",
+    label: "Beranda Profil",
+    hint: "Kembali ke website profiling, showcase fitur, dan tim VELA",
+    icon: <Globe size={15} strokeWidth={1.7} />,
+  },
+  {
     to: "/pengaturan",
     label: "Pengaturan",
     hint: "Aksesibilitas Hover TTS, skala tampilan 70%–150%, dan tema",
@@ -197,6 +204,8 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
 
   const checkActive = (to: string): boolean => {
     if (to === "/") return location.pathname === "/";
+    if (to === "/workspace") return location.pathname === "/workspace";
+    if (to === "/workspace") return location.pathname === "/workspace";
     if (to === "/riset")
       return (
         location.pathname === "/riset" && !location.search.includes("tab=gap")
@@ -241,7 +250,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
     const linkEl = (
       <NavLink
         to={item.to}
-        end={item.to === "/"}
+        end={item.to === "/" || item.to === "/workspace"}
         onClick={() => isMobile && onCloseMobile()}
         className={[
           "relative flex items-center gap-2.5 py-[7px] text-[13px] transition-[background-color,color,border-color,box-shadow] duration-[130ms] ease-out group",
@@ -343,7 +352,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
         <div className="flex items-center justify-between px-3.5 h-14 border-b border-line shrink-0">
           {expanded ? (
             <NavLink
-              to="/"
+              to="/workspace"
               onClick={() => isMobile && onCloseMobile()}
               className="flex items-center gap-2.5 min-w-0 group"
             >
@@ -377,13 +386,13 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             </NavLink>
           ) : (
             <NavLink
-              to="/"
+              to="/workspace"
               className="mx-auto w-8 h-8 flex items-center justify-center bg-surface border border-line"
               style={{
                 borderRadius: "var(--radius-sm)",
                 boxShadow: "var(--card-shadow)",
               }}
-              title="VELA — Beranda"
+              title="VELA — Overview Workspace"
             >
               <img
                 src="/vela-mark.png"
@@ -492,7 +501,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
               <button
                 type="button"
                 onClick={() => {
-                  navigate("/");
+                  navigate("/workspace");
                   if (isMobile) onCloseMobile();
                 }}
                 className="vela-pressable w-full text-left px-3 py-2.5 bg-surface/80 hover:bg-empiris-bg/60 border border-dashed border-line hover:border-empiris-border cursor-pointer group"

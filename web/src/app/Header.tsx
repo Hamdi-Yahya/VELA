@@ -18,6 +18,7 @@ const ROUTE_META: Record<
   string,
   { group: string; title: string; compass: CompassTone }
 > = {
+  "/workspace": { group: "Kompas Utama", title: "Overview", compass: "neutral" },
   "/": { group: "Kompas Utama", title: "Overview", compass: "neutral" },
   "/tanya-vela": {
     group: "Kompas Utama",

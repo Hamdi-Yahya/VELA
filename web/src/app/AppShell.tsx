@@ -9,6 +9,8 @@ import CopilotDrawer from "../components/ui/CopilotDrawer";
 import AccessibilityRuntime from "../components/ui/AccessibilityRuntime";
 import Tour from "./Tour";
 import { checkHealth } from "../lib/api/client";
+import { useDatasetStore } from "../lib/store/useDatasetStore";
+import { previewAnalysis } from "../dev/preview";
 import { RefreshCw, AlertCircle } from "lucide-react";
 
 /** Shell utama VELA — adaptif antara halaman baca (1280px) dan Workspace Studio lebar (1600px) */
@@ -16,6 +18,19 @@ export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [apiStatus, setApiStatus] = useState<ApiStatus>("checking");
   const location = useLocation();
+  const setDataset = useDatasetStore((s) => s.setDataset);
+
+  useEffect(() => {
+    document.title = "VELA — Visual Exploration & Literature Assistant";
+  }, []);
+
+  // Aktifkan data pratinjau secara otomatis saat masuk dari tautan ?preview (SPA navigation)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.has("preview") && !useDatasetStore.getState().analysis) {
+      setDataset(previewAnalysis);
+    }
+  }, [location.search, setDataset]);
 
   const isStudioWide =
     location.pathname.startsWith("/editor") ||

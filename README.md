@@ -86,7 +86,11 @@ Pastikan backend berjalan di `http://127.0.0.1:8000`.
 npm run dev
 ```
 
-Setelah berjalan, buka alamat lokal yang ditampilkan Vite di browser (umumnya `http://localhost:5173`).
+Setelah berjalan, buka alamat lokal yang ditampilkan Vite di browser (umumnya `http://localhost:5173`):
+
+- `/` — **Website Profiling VELA** (ikhtisar fitur Dual-Compass, galeri pratinjau antarmuka, ekosistem, panduan instalasi, dan FAQ)
+- `/tim` — **Tim Pengembang VELA** (Metriks Studio)
+- `/workspace` — **Ruang Kerja VELA Web** (Overview, Tanya VELA AI, Analisis 4 Pilar, ML Intelligence, Vision, Pustaka & SINTA, Laporan A4, Editor Python Pyodide, dan Node Editor; tambahkan `?preview` untuk mode data contoh instan)
 
 ---
 

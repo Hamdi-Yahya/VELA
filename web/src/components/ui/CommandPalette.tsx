@@ -101,10 +101,19 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
       {
         id: "nav-overview",
         group: "Navigasi",
-        label: "Overview",
+        label: "Overview (Workspace)",
         description: "Ringkasan kondisi dataset, unggah file CSV, dan langkah berikutnya",
-        keywords: ["beranda", "home", "ringkasan", "upload", "mulai"],
+        keywords: ["workspace", "overview", "ringkasan", "upload", "mulai"],
         icon: <LayoutDashboard size={15} strokeWidth={1.6} />,
+        onSelect: () => closeAnd(() => navigate("/workspace")),
+      },
+      {
+        id: "nav-profiling-home",
+        group: "Navigasi",
+        label: "Beranda Profil VELA",
+        description: "Kembali ke halaman profil, showcase pratinjau, & panduan instalasi VELA",
+        keywords: ["profil", "landing", "beranda", "home", "showcase", "tim"],
+        icon: <Compass size={15} strokeWidth={1.6} />,
         onSelect: () => closeAnd(() => navigate("/")),
       },
       {
@@ -256,7 +265,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
         icon: <Compass size={15} strokeWidth={1.6} />,
         onSelect: () =>
           closeAnd(() => {
-            navigate("/");
+            navigate("/workspace");
             startTour();
           }),
       },
@@ -273,7 +282,7 @@ export default function CommandPalette({ onCheckApi }: CommandPaletteProps) {
             addToast("Data contoh pratinjau dimuat.", "success", {
               action: { label: "Buka Analisis", onClick: () => navigate("/analisis") },
             });
-            navigate("/");
+            navigate("/workspace");
           }),
       },
       ...(analysis && sourceFile

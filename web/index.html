@@ -9,10 +9,16 @@
     <link rel="apple-touch-icon" href="/vela-mark.png" />
     <meta
       name="description"
-      content="VELA (Visual Exploration & Literature Assistant) — ruang kerja riset presisi untuk eksplorasi dataset empiris, pemodelan machine learning, dan penelusuran literatur ilmiah SINTA/Scopus."
+      content="VELA (Visual Exploration & Literature Assistant) — ruang kerja riset Dual-Compass untuk eksplorasi dataset empiris, 4 pilar analisis, pemodelan machine learning visual, Tanya VELA AI/RAG, dan penelusuran literatur ilmiah SINTA/Scopus."
     />
+    <meta property="og:title" content="VELA — Visual Exploration & Literature Assistant" />
+    <meta
+      property="og:description"
+      content="Observatorium riset Dual-Compass oleh Metriks Studio: eksplorasi dataset, 10 grafik publikasi, 16 uji statistik, Visual Node Editor 117+ node, Vision Intelligence, Tanya VELA AI, dan verifikasi SINTA/Scopus."
+    />
+    <meta property="og:type" content="website" />
     <title>VELA — Visual Exploration &amp; Literature Assistant</title>
-    <!-- Cegah kedip tema sebelum React mount -->
+    <!-- Cegah kedip tema sebelum React mount (sinkron .dark & data-theme) -->
     <script>
       (function () {
         try {
@@ -21,6 +27,7 @@
             t === "dark" ||
             (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
           document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
         } catch (e) {}
       })();
     </script>

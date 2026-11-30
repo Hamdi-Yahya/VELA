@@ -4,10 +4,15 @@ import {
   RouterProvider,
   Navigate,
 } from "react-router-dom";
+import ProfilingLayout from "./profiling/ProfilingLayout";
+import { HomePage } from "./profiling/pages/HomePage";
 import AppShell from "./app/AppShell";
 import Overview from "./pages/overview/Overview";
 
-// Lazy-load semua halaman kecuali Overview (selalu eager)
+// Lazy-load halaman tim & seluruh modul workspace VELA kecuali beranda & Overview
+const TeamPage = lazy(() =>
+  import("./profiling/pages/TeamPage").then((m) => ({ default: m.TeamPage }))
+);
 const DatasetSearch = lazy(() => import("./pages/dataset-search/DatasetSearch"));
 const Dataset = lazy(() => import("./pages/dataset/Dataset"));
 const Analysis = lazy(() => import("./pages/analysis/Analysis"));
@@ -30,13 +35,31 @@ function PageLoader() {
 }
 
 export const router = createBrowserRouter([
+  // Website Profiling VELA (Beranda & Tim Pengembang)
   {
     path: "/",
+    element: <ProfilingLayout />,
+    children: [
+      { index: true, element: <HomePage /> },
+      {
+        path: "tim",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <TeamPage />
+          </Suspense>
+        ),
+      },
+    ],
+  },
+
+  // Workspace VELA Web (seluruh rute ruang kerja tetap utuh & terpadu)
+  {
     element: <AppShell />,
     children: [
-      { index: true, element: <Overview /> },
+      { path: "/workspace", element: <Overview /> },
+      { path: "/overview", element: <Navigate to="/workspace" replace /> },
       {
-        path: "cari-dataset",
+        path: "/cari-dataset",
         element: (
           <Suspense fallback={<PageLoader />}>
             <DatasetSearch />
@@ -44,7 +67,7 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: "dataset",
+        path: "/dataset",
         element: (
           <Suspense fallback={<PageLoader />}>
             <Dataset />
@@ -52,7 +75,7 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: "analisis/:tab?",
+        path: "/analisis/:tab?",
         element: (
           <Suspense fallback={<PageLoader />}>
             <Analysis />
@@ -60,7 +83,7 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: "ml",
+        path: "/ml",
         element: (
           <Suspense fallback={<PageLoader />}>
             <Ml />
@@ -68,7 +91,7 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: "riset",
+        path: "/riset",
         element: (
           <Suspense fallback={<PageLoader />}>
             <Research />
@@ -77,16 +100,16 @@ export const router = createBrowserRouter([
       },
       {
         // Alias /riset/gap → /riset?tab=gap
-        path: "riset/gap",
+        path: "/riset/gap",
         element: <Navigate to="/riset?tab=gap" replace />,
       },
       {
-        // Alias /pustaka → /riset agar tidak mental ke Overview
-        path: "pustaka",
+        // Alias /pustaka → /riset agar tidak mental
+        path: "/pustaka",
         element: <Navigate to="/riset" replace />,
       },
       {
-        path: "laporan",
+        path: "/laporan",
         element: (
           <Suspense fallback={<PageLoader />}>
             <Report />
@@ -94,7 +117,7 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: "vision",
+        path: "/vision",
         element: (
           <Suspense fallback={<PageLoader />}>
             <Vision />
@@ -102,7 +125,7 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: "editor",
+        path: "/editor",
         element: (
           <Suspense fallback={<PageLoader />}>
             <Editor />
@@ -110,7 +133,7 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: "node-editor",
+        path: "/node-editor",
         element: (
           <Suspense fallback={<PageLoader />}>
             <NodeEditor />
@@ -118,7 +141,7 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: "tanya-vela",
+        path: "/tanya-vela",
         element: (
           <Suspense fallback={<PageLoader />}>
             <TanyaVela />
@@ -126,7 +149,7 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: "pengaturan",
+        path: "/pengaturan",
         element: (
           <Suspense fallback={<PageLoader />}>
             <Settings />
@@ -134,17 +157,18 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: "tentang",
+        path: "/tentang",
         element: (
           <Suspense fallback={<PageLoader />}>
             <About />
           </Suspense>
         ),
       },
-      // Fallback ke Overview
-      { path: "*", element: <Navigate to="/" replace /> },
     ],
   },
+
+  // Fallback ke Beranda Profiling VELA
+  { path: "*", element: <Navigate to="/" replace /> },
 ]);
 
 export default function Router() {
