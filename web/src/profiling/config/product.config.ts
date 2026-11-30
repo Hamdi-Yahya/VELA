@@ -16,7 +16,7 @@ export const productConfig: ProductConfig = {
       'Platform riset modern oleh Metriks Studio yang menyatukan eksplorasi dataset multi-format, analisis 4 pilar (10 grafik publikasi & 16 uji inferensial), ML Intelligence, Vision & Video Audit, Editor Python WebAssembly (Pyodide), Visual Node Editor 117+ node, Tanya VELA AI/RAG, serta pencarian literatur & verifikasi SINTA/Scopus hingga Laporan A4.',
     fullDescription:
       'VELA (Visual Exploration & Literature Assistant) adalah evolusi terbaru dari ekosistem riset DORA oleh Metriks Studio. Terinspirasi dari rasi bintang Vela sebagai penunjuk navigasi, VELA memadukan dua kompas utama dalam satu platform terpadu: Eksplorasi Empiris (olah data, 4 pilar analisis, ML, Vision, dan Workspace Studio) serta Eksplorasi Literatur (pencarian jurnal lintas 6 indeks, verifikasi akreditasi SINTA 1–6 / DOAJ / Scopus, Research Gap, dan penyusunan Laporan A4).',
-    version: 'v7.0',
+    version: '',
     developer: {
       name: 'Metriks Studio',
       copyrightYear: 2026,
@@ -62,7 +62,7 @@ export const productConfig: ProductConfig = {
         'Asisten riset AI yang membaca profil statistik, temuan outlier, korelasi, kandidat ML, dan hasil pencarian literatur aktif secara langsung. Tersedia dalam halaman penuh maupun Copilot Drawer (Ctrl+J) di setiap halaman, dengan pilihan mesin Auto, Akademik Lokal tanpa API key, Backend RAG berbasis Knowledge Base DKB (SQLite FTS5), Ollama lokal, atau Google Gemini.',
       benefitBadge: 'AI, RAG & DKB Studio',
       compass: 'utama',
-      executionScope: 'Desktop & Web (Paritas Penuh)',
+      executionScope: 'Hybrid (Browser + FastAPI)',
       routeTo: '/tanya-vela',
       icon: 'sparkles',
       capabilities: [
@@ -214,14 +214,14 @@ export const productConfig: ProductConfig = {
         'Menyatukan seluruh hasil kerja di Kompas Empiris dan Kompas Literatur menjadi dokumen laporan riset terstruktur dengan 7 bagian yang bisa dipilih (Identitas & Skor Data, Narasi Metodologis 6 Paragraf, Diagnosis Kualitas, Statistik Kolom, Rekomendasi & Uji ML, Daftar Pustaka APA, serta Research Gap), lengkap dengan judul kustom, cetak/simpan PDF A4, unduh HTML, dan generator Laporan Server.',
       benefitBadge: '7 Bagian · PDF A4 & HTML',
       compass: 'literatur',
-      executionScope: 'Desktop & Web (Paritas Penuh)',
+      executionScope: 'Hybrid (Browser + FastAPI)',
       routeTo: '/laporan',
       icon: 'file-text',
       capabilities: [
         '7 modul isi laporan yang dapat diaktifkan/dinonaktifkan sesuai kebutuhan (mode Penuh atau Ringkas Eksekutif)',
         'Sinkronisasi otomatis dengan Narasi Akademik 6 Paragraf, evaluasi ML, Keranjang Sitasi APA, dan Research Gap',
         'Tata letak cetak khusus standar A4 dengan konversi warna ramah cetak untuk ekspor PDF langsung dari browser',
-        'Mendukung unduh berkas HTML mandiri maupun kompilasi Laporan Server (Desktop Engine)',
+        'Mendukung unduh berkas HTML mandiri maupun kompilasi laporan terstruktur dari server analisis',
       ],
     },
     {
@@ -496,7 +496,7 @@ export const productConfig: ProductConfig = {
         '7 Bagian Modular dengan Preset Penuh & Ringkas Eksekutif',
         'Judul Laporan & Catatan Peneliti Kustom',
         'Cetak / Simpan PDF Standar A4 & Unduh HTML',
-        'Dukungan Kompilasi Laporan Server (Desktop Engine)',
+        'Dukungan Kompilasi Laporan Terstruktur secara Otomatis',
       ],
     },
     {
@@ -566,10 +566,10 @@ export const productConfig: ProductConfig = {
     },
     {
       id: 'req-runtime',
-      category: 'Backend & Desktop Lokal',
-      headline: 'Python 3.11+ & Node.js 20+',
+      category: 'Runtime & Komputasi Web',
+      headline: 'WebAssembly (Pyodide) & REST API',
       detail:
-        'Dibutuhkan saat menjalankan Backend API FastAPI (:8000), Vite frontend, atau versi Desktop PySide6 (run.py) dari source code.',
+        'Mendukung eksekusi Python lokal di browser melalui WebAssembly (Pyodide) serta layanan analisis backend FastAPI untuk pemrosesan dataset dan pemodelan ML.',
       icon: 'cpu',
     },
     {
@@ -681,7 +681,7 @@ export const productConfig: ProductConfig = {
       category: 'general',
       question: 'Apa itu VELA dan bagaimana hubungannya dengan DORA?',
       answer:
-        'VELA (Visual Exploration & Literature Assistant) adalah evolusi generasi terbaru dari ekosistem DORA oleh Metriks Studio. VELA menyatukan seluruh kekuatan analisis data lokal dan paritas fitur desktop ke dalam arsitektur web Dual-Compass modern (Kompas Empiris & Kompas Literatur) lengkap dengan Analisis 4 Pilar, Visual Node Editor 117+ node, Editor Python WebAssembly (Pyodide), Vision & Video Audit, serta Tanya VELA AI/RAG.',
+        'VELA (Visual Exploration & Literature Assistant) adalah evolusi generasi terbaru dari ekosistem DORA oleh Metriks Studio. VELA menyatukan seluruh kekuatan analisis data ke dalam arsitektur web Dual-Compass modern (Kompas Empiris & Kompas Literatur) lengkap dengan Analisis 4 Pilar, Visual Node Editor 117+ node, Editor Python WebAssembly (Pyodide), Vision & Video Audit, serta Tanya VELA AI/RAG.',
     },
     {
       id: 'faq-dual-compass',
@@ -738,13 +738,6 @@ export const productConfig: ProductConfig = {
       question: 'Fitur aksesibilitas apa saja yang tersedia di VELA?',
       answer:
         'Di halaman Pengaturan (/pengaturan), VELA menyediakan fitur Hover Text-to-Speech (TTS) yang membacakan tombol, judul, atau sel tabel saat pointer diarahkan selama 0,7 detik lengkap dengan pilihan suara dan kecepatan baca, pengaturan Skala Tampilan UI (Auto atau 70% hingga 150%), dukungan navigasi keyboard penuh (termasuk Ctrl+K dan Ctrl+J), serta tema Terang, Gelap, dan Ikuti Sistem.',
-    },
-    {
-      id: 'faq-local-run',
-      category: 'installation',
-      question: 'Bagaimana cara menjalankan VELA penuh di komputer sendiri?',
-      answer:
-        'Clone repositori https://github.com/Hamdi-Yahya/VELA, pasang dependensi Python di virtual environment (.venv) dan dependensi Node.js via npm ci --prefix web. Selanjutnya jalankan FastAPI (uvicorn backend.web_api:app --port 8000) di terminal pertama dan npm run dev di terminal kedua — atau jalankan versi Desktop PySide6 secara langsung melalui perintah python run.py.',
     },
   ],
 };

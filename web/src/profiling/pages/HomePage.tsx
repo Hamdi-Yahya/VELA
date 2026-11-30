@@ -8,14 +8,11 @@ import {
   Workflow,
   BookOpen,
   Check,
-  Copy,
   Monitor,
   Maximize2,
   Code2,
-  GitPullRequest,
   ShieldCheck,
   Plus,
-  Terminal,
   Cpu,
   HardDrive,
   Layers,
@@ -35,7 +32,6 @@ import type { FeatureItem } from '../types/product.types';
 import { ContentDialog } from '../components/ContentDialog';
 import {
   platformMeta,
-  repositoryUrl,
   workspacePath,
   workspacePreviewPath,
 } from '../config/site.config';
@@ -210,45 +206,6 @@ const previewCategories = [
 
 type PreviewCategoryId = (typeof previewCategories)[number]['id'];
 
-function CopyControl({ value, label }: { value: string; label: string }) {
-  const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setStatus('copied');
-      window.setTimeout(() => setStatus('idle'), 2400);
-    } catch {
-      setStatus('error');
-    }
-  };
-
-  return (
-    <div className="copy-control">
-      <div className="copy-heading">
-        <span>{label}</span>
-        <button
-          type="button"
-          onClick={() => void copy()}
-          className="copy-button"
-          aria-label={`Salin ${label}`}
-        >
-          {status === 'copied' ? <Check size={14} /> : <Copy size={14} />}
-          {status === 'copied' ? 'Tersalin' : 'Salin'}
-        </button>
-      </div>
-      <code tabIndex={0}>{value}</code>
-      <span className="copy-status" role="status">
-        {status === 'error'
-          ? 'Tidak dapat menyalin otomatis. Pilih perintah di atas lalu salin manual.'
-          : status === 'copied'
-            ? `${label} berhasil disalin.`
-            : ''}
-      </span>
-    </div>
-  );
-}
-
 function Screenshot({
   src,
   title,
@@ -311,14 +268,11 @@ export function HomePage() {
   const [scanPulse, setScanPulse] = useState(0);
   const [imageOpen, setImageOpen] = useState(false);
   const [imageTarget, setImageTarget] = useState<'hero' | 'gallery'>('gallery');
-  const [guideTab, setGuideTab] = useState<'web-stack' | 'desktop'>('web-stack');
 
-  const { features, previews, systemRequirements, installationGuides, faqList } =
+  const { features, previews, systemRequirements, faqList } =
     productConfig;
   const activeHeroView = heroViews[heroViewIndex];
   const activePreview = previews[previewIndex];
-  const guide =
-    installationGuides.find((g) => g.id === guideTab) ?? installationGuides[0];
 
   const openPreview = (target: 'hero' | 'gallery') => {
     setImageTarget(target);
@@ -512,11 +466,11 @@ export function HomePage() {
           </div>
 
           <div className="hero-caption">
-            <span>VELA Web {platformMeta.version} · Paritas Desktop PySide6</span>
+            <span>VELA Web · Dual-Compass Research Observatory</span>
             <span className="caption-dot" />
             <span>Penyimpanan Lokal IndexedDB</span>
             <span className="caption-dot" />
-            <a href="#github">Lisensi MIT (Open Source)</a>
+            <span>Lisensi MIT (Open Source)</span>
           </div>
 
           <div className="hero-product-stage">
@@ -561,7 +515,7 @@ export function HomePage() {
                     <i className="dot-green" />
                   </span>
                   <img src="/vela-mark.png" width="16" height="16" alt="" />
-                  <strong>VELA Web {platformMeta.version}</strong>
+                  <strong>VELA Web</strong>
                   <span className="frame-stage-badge">{activeHeroView.stage}</span>
                 </div>
                 <button
@@ -848,7 +802,7 @@ export function HomePage() {
             <span>Disusun untuk alur riset.</span>
           </h2>
           <p>
-            Dokumentasi visual antarmuka asli VELA Web {platformMeta.version} di seluruh tahapan kerja — dari Overview, Tanya VELA AI, 4 Pilar Analisis, Vision, hingga Pustaka SINTA/Scopus dan Laporan A4.
+            Dokumentasi visual antarmuka asli VELA Web di seluruh tahapan kerja — dari Overview, Tanya VELA AI, 4 Pilar Analisis, Vision, hingga Pustaka SINTA/Scopus dan Laporan A4.
           </p>
         </div>
 
@@ -1149,7 +1103,7 @@ export function HomePage() {
                   <div>
                     <dt>Sumber rujukan</dt>
                     <dd>
-                      GitHub {platformMeta.repositorySlug} ({platformMeta.version})
+                      GitHub {platformMeta.repositorySlug}
                     </dd>
                   </div>
                 </dl>
@@ -1162,19 +1116,19 @@ export function HomePage() {
       <section id="access" className="download-section">
         <div className="site-container download-layout">
           <div>
-            <span className="eyebrow">Akses Instan · Web &amp; Lokal</span>
+            <span className="eyebrow">Akses Instan · Ruang Kerja Web</span>
             <h2>
               Siap menavigasi
               <br />
               <span>data &amp; literatur Anda?</span>
             </h2>
             <p>
-              Masuk langsung ke ruang kerja VELA Web dari browser yang sama, coba data contoh tanpa perlu menyalakan server, atau jalankan stack lengkap (FastAPI + Vite + Desktop PySide6) secara lokal dari repositori resmi.
+              Masuk langsung ke ruang kerja VELA Web dari browser yang sama, atau coba data contoh untuk menjelajahi seluruh fitur analisis data dan literatur ilmiah secara instan.
             </p>
             <div className="download-facts">
               <span>
                 <Globe size={17} />
-                VELA Web {platformMeta.version}
+                VELA Web
               </span>
               <span>
                 <HardDrive size={17} />
@@ -1200,11 +1154,6 @@ export function HomePage() {
                 <ArrowRight size={15} />
               </Link>
             </div>
-
-            <a className="inline-link" href="#installation">
-              <span>Lihat panduan lengkap jalankan lokal (FastAPI &amp; Desktop)</span>
-              <ArrowRight size={16} />
-            </a>
           </div>
 
           <div className="download-cards-container">
@@ -1217,15 +1166,14 @@ export function HomePage() {
                   <strong>VELA Web Workspace</strong>
                   <small>Terintegrasi langsung · Dual-Compass Observatory</small>
                 </div>
-                <span className="release-label">{platformMeta.version}</span>
               </div>
               <div className="download-file">
                 {platformMeta.webStack} · {platformMeta.desktopParity}
               </div>
               <dl className="release-facts">
                 <div>
-                  <dt>Versi Web</dt>
-                  <dd>{platformMeta.version}</dd>
+                  <dt>Platform</dt>
+                  <dd>VELA Web</dd>
                 </div>
                 <div>
                   <dt>Modul Utama</dt>
@@ -1245,41 +1193,6 @@ export function HomePage() {
                 <ShieldCheck size={14} />
                 Terhubung langsung dalam satu aplikasi · Tanpa login
               </p>
-              <details className="checksum-details">
-                <summary>
-                  <span>Perintah cepat jalankan stack lokal</span>
-                  <Plus size={15} />
-                </summary>
-                <CopyControl
-                  value={`git clone ${repositoryUrl}.git && cd VELA`}
-                  label="1. Clone Repositori"
-                />
-                <CopyControl
-                  value={`.\\.venv\\Scripts\\python.exe -m uvicorn backend.web_api:app --host 127.0.0.1 --port 8000 --reload`}
-                  label="2. Jalankan Backend FastAPI"
-                />
-                <CopyControl value="npm run dev" label="3. Jalankan Frontend VELA" />
-              </details>
-            </div>
-
-            <div className="local-engine-card">
-              <div className="web-access-header">
-                <span className="badge-beta">DESKTOP PARITY</span>
-                <strong>Butuh Aplikasi Desktop Offline (PySide6)?</strong>
-              </div>
-              <p>
-                Repositori VELA menyertakan versi desktop native (<code>run.py</code>) yang berbagi mesin Python sama untuk riset offline, SQLite lokal, dan Studio AI Ollama/DKB.
-              </p>
-              <a
-                className="inline-link"
-                href="#installation"
-                onClick={() => setGuideTab('desktop')}
-                style={{ minHeight: 36 }}
-              >
-                <Terminal size={15} />
-                <span>Buka panduan menjalankan Desktop (run.py)</span>
-                <ArrowRight size={14} />
-              </a>
             </div>
           </div>
         </div>
@@ -1294,7 +1207,7 @@ export function HomePage() {
             Anda siap.
           </h2>
           <p>
-            VELA Web dapat diakses langsung lewat browser modern. Untuk analisis dataset penuh, pelatihan ML, dan paritas desktop lokal, siapkan runtime Python &amp; Node.js berikut.
+            VELA Web dapat diakses langsung lewat browser modern dengan dukungan penyimpanan lokal IndexedDB dan runtime WebAssembly untuk analisis dataset serta pemodelan ML.
           </p>
         </div>
         <div className="spec-grid">
@@ -1318,212 +1231,6 @@ export function HomePage() {
         </div>
       </section>
 
-      <section
-        id="installation"
-        className="site-container content-section installation-new"
-      >
-        <div className="installation-card-shell">
-          <div className="installation-header">
-            <div className="installation-header-copy">
-              <span className="eyebrow">Panduan Instalasi Lokal</span>
-              <h2>Mulai dari sini.</h2>
-              <p>
-                Ikuti langkah resmi dari repositori VELA untuk menjalankan mode Web lengkap (FastAPI + Vite) atau meluncurkan aplikasi Desktop PySide6 secara lokal.
-              </p>
-            </div>
-            <div className="installation-tab-wrapper">
-              <div
-                className="segmented-control"
-                role="group"
-                aria-label="Pilih mode instalasi VELA"
-              >
-                <button
-                  type="button"
-                  aria-pressed={guideTab === 'web-stack'}
-                  onClick={() => setGuideTab('web-stack')}
-                >
-                  <Globe size={15} />
-                  <span>VELA Web (FastAPI + Vite)</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={guideTab === 'desktop'}
-                  onClick={() => setGuideTab('desktop')}
-                >
-                  <Monitor size={15} />
-                  <span>Desktop (PySide6)</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <ol className="installation-steps-grid">
-            {guide.steps.map((step, index) => (
-              <li
-                key={`${guide.id}-${step.step}`}
-                className="installation-step-card"
-              >
-                <div className="step-card-top">
-                  <span className="step-badge">Langkah 0{index + 1}</span>
-                  <span className="step-counter">0{index + 1}</span>
-                </div>
-                <div className="step-card-content">
-                  <h3>{step.title}</h3>
-                  <p>{step.description}</p>
-                  {step.codeSnippet && (
-                    <CopyControl
-                      value={step.codeSnippet}
-                      label={
-                        step.extraSnippet
-                          ? 'Terminal 1 — Backend API (FastAPI)'
-                          : `Perintah langkah ${index + 1}`
-                      }
-                    />
-                  )}
-                  {step.extraSnippet && (
-                    <CopyControl
-                      value={step.extraSnippet.code}
-                      label={step.extraSnippet.label}
-                    />
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
-
-          <div className="installation-footer-note">
-            <div className="note-icon-wrap">
-              <ShieldCheck size={18} />
-            </div>
-            <div className="note-text-wrap">
-              <strong>Catatan Jalankan Pertama:</strong>{' '}
-              <span>{guide.firstRunTip}</span>{' '}
-              <span>{guide.troubleshootingTip}</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="github" className="site-container repository-section">
-        <div className="repository-panel">
-          <div className="repo-heading">
-            <Github size={28} />
-            <span>Repositori Resmi VELA · Kode sumber Web, Backend &amp; Desktop</span>
-          </div>
-          <div className="repo-layout">
-            <div>
-              <h2>
-                Kenali yang bekerja
-                <br />
-                <span>di balik layar.</span>
-              </h2>
-              <p>
-                Seluruh kode sumber VELA — mulai dari antarmuka React 19, backend FastAPI, mesin analisis Python, pipeline Tanya VELA RAG, hingga aplikasi desktop PySide6 — tersedia terbuka dengan lisensi MIT.
-              </p>
-              <div className="repo-primary-actions">
-                <a
-                  className="button primary"
-                  href={repositoryUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Github size={17} />
-                  <span>Buka repositori VELA</span>
-                  <ArrowUpRight size={17} />
-                </a>
-                <Link className="button secondary" to="/tim">
-                  <span>Profil tim pengembang</span>
-                  <ArrowRight size={16} />
-                </Link>
-              </div>
-            </div>
-
-            <div className="repo-links">
-              <a
-                href={repositoryUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span>
-                  <Code2 size={20} />
-                  <span>
-                    <strong>Kode sumber terpadu (Monorepo)</strong>
-                    <small>
-                      Frontend web/, API backend/, mesin Python app/, dan dokumentasi
-                    </small>
-                  </span>
-                </span>
-                <ArrowUpRight size={19} />
-              </a>
-              <a
-                href={`${repositoryUrl}/commits/main`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span>
-                  <Layers size={20} />
-                  <span>
-                    <strong>Riwayat pembaruan &amp; paritas fitur</strong>
-                    <small>
-                      Ikuti perkembangan terbaru VELA Web {platformMeta.version} &amp; Desktop
-                    </small>
-                  </span>
-                </span>
-                <ArrowUpRight size={19} />
-              </a>
-              <a
-                href={`${repositoryUrl}/issues`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span>
-                  <GitPullRequest size={20} />
-                  <span>
-                    <strong>Pelaporan masalah (Issues)</strong>
-                    <small>
-                      Laporkan bug, kendala instalasi, atau usulan fitur baru VELA
-                    </small>
-                  </span>
-                </span>
-                <ArrowUpRight size={19} />
-              </a>
-              <Link to="/tim">
-                <span>
-                  <BookOpen size={20} />
-                  <span>
-                    <strong>Tim pengembang Metriks Studio</strong>
-                    <small>
-                      Kenali kontributor dan pembagian peran di balik VELA
-                    </small>
-                  </span>
-                </span>
-                <ArrowRight size={19} />
-              </Link>
-            </div>
-          </div>
-
-          <div className="repo-distinction-bar">
-            <div className="repo-distinction-item">
-              <span className="repo-distinction-label">
-                Repositori Resmi Platform VELA (Web + Backend + Desktop)
-              </span>
-              <a
-                href={repositoryUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span>{platformMeta.repositorySlug}</span>
-                <ArrowUpRight size={14} />
-              </a>
-              <small>
-                {platformMeta.webStack} · {platformMeta.desktopParity} ·{' '}
-                {platformMeta.license}
-              </small>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <section id="faq" className="site-container faq-new">
         <div>
           <span className="eyebrow">Hal yang mungkin Anda tanyakan</span>
@@ -1533,12 +1240,12 @@ export function HomePage() {
             lebih jauh.
           </h2>
           <p>
-            Jawaban ringkas mengenai arsitektur Dual-Compass VELA, Tanya VELA AI, privasi lokal IndexedDB, dan cara menjalankan stack lokal.
+            Jawaban ringkas mengenai arsitektur Dual-Compass VELA, Tanya VELA AI, dan privasi penyimpanan lokal IndexedDB di browser.
           </p>
-          <a className="inline-link" href="#github">
-            <span>Punya pertanyaan lain? Buka bagian Repositori</span>
+          <Link className="inline-link" to="/tentang">
+            <span>Pelajari lebih lanjut di halaman Tentang VELA</span>
             <ArrowRight size={16} />
-          </a>
+          </Link>
         </div>
         <div className="faq-list">
           {faqList.map((faq) => (

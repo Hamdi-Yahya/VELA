@@ -7,48 +7,48 @@
  * ========================================================================== */
 
 .vela-site {
-  /* Light Mode (Cool Alabaster Observatory — default when html:not(.dark)) */
-  --site-bg: #f4f6f9;
+  /* Light Mode (Warm Parchment & Espresso — matches VELA Workspace index.css) */
+  --site-bg: #fffcf7;
   --site-surface: #ffffff;
-  --site-raised: #edf1f7;
-  --site-section-alt: #eef2f7;
-  --site-line: #dbe3ee;
-  --site-line-strong: #bfd0e2;
-  --site-text: #0c1222;
-  --site-text-2: #3b485c;
-  --site-muted: #52627a;
+  --site-raised: #f4f0ea;
+  --site-section-alt: #f4f0ea;
+  --site-line: #e6dfd6;
+  --site-line-strong: #d4c8ba;
+  --site-text: #181512;
+  --site-text-2: #4a423b;
+  --site-muted: #70665e;
 
-  /* Dual-Compass Accents — Light */
-  --site-accent: #0277bd;
-  --site-accent-vivid: #0ea5e9;
-  --site-accent-soft: #eef7ff;
-  --site-accent-border: #bfe0fa;
-  --site-accent-ink: #075985;
+  /* Dual-Compass Accents — Warm Terracotta & Espresso (Light) */
+  --site-accent: #a55338;
+  --site-accent-vivid: #e76e3f;
+  --site-accent-soft: #f5e5d8;
+  --site-accent-border: #e7cfc2;
+  --site-accent-ink: #7c3a23;
 
-  --site-literatur: #c84b11;
-  --site-literatur-vivid: #ea580c;
-  --site-literatur-soft: #fff5ef;
-  --site-literatur-border: #fbd4bd;
+  --site-literatur: #a55338;
+  --site-literatur-vivid: #e76e3f;
+  --site-literatur-soft: #f4ebd8;
+  --site-literatur-border: #e7cfc2;
 
-  --site-good: #047857;
-  --site-button: #0277bd;
-  --site-button-hover: #0369a1;
-  --site-button-border: #0284c7;
-  --site-button-shadow: rgba(2, 119, 189, 0.28);
+  --site-good: #2e9e5b;
+  --site-button: #a55338;
+  --site-button-hover: #8f452d;
+  --site-button-border: #c26040;
+  --site-button-shadow: rgba(165, 83, 56, 0.24);
 
-  --nav-surface: rgba(255, 255, 255, 0.88);
-  --nav-border: rgba(15, 23, 42, 0.11);
-  --nav-shadow: 0 12px 36px rgba(12, 18, 34, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --hero-glow-1: rgba(14, 165, 233, 0.15);
-  --hero-glow-2: rgba(234, 88, 12, 0.07);
-  --hero-points: rgba(2, 119, 189, 0.45);
-  --frame-bg: #eef2f7;
-  --frame-border: #c5d6ea;
-  --frame-bar-bg: #e7eef6;
-  --frame-shadow: 0 20px 56px rgba(12, 18, 34, 0.12), 0 0 0 1px rgba(2, 119, 189, 0.1);
-  --card-shadow: 0 10px 28px rgba(12, 18, 34, 0.06);
-  --card-shadow-hover: 0 18px 42px rgba(12, 18, 34, 0.11);
-  --dialog-backdrop: rgba(12, 18, 34, 0.55);
+  --nav-surface: rgba(255, 252, 247, 0.88);
+  --nav-border: rgba(28, 24, 20, 0.1);
+  --nav-shadow: 0 12px 36px rgba(24, 21, 18, 0.08), inset 0 1px 0 rgba(255, 252, 247, 0.9);
+  --hero-glow-1: rgba(231, 110, 63, 0.14);
+  --hero-glow-2: rgba(165, 83, 56, 0.08);
+  --hero-points: rgba(165, 83, 56, 0.45);
+  --frame-bg: #f4f0ea;
+  --frame-border: #e6dfd6;
+  --frame-bar-bg: #ebe4dc;
+  --frame-shadow: 0 20px 56px rgba(24, 21, 18, 0.11), 0 0 0 1px rgba(165, 83, 56, 0.12);
+  --card-shadow: 0 10px 28px rgba(24, 21, 18, 0.05);
+  --card-shadow-hover: 0 18px 42px rgba(24, 21, 18, 0.1);
+  --dialog-backdrop: rgba(24, 21, 18, 0.55);
 
   --site-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --site-ease-quick: cubic-bezier(0.22, 1, 0.36, 1);
@@ -86,48 +86,48 @@
 }
 
 .dark .vela-site {
-  /* Dark Mode (Obsidian Observatory — matches VELA Workspace exactly) */
-  --site-bg: #080a12;
-  --site-surface: #101422;
-  --site-raised: #151b2d;
-  --site-section-alt: #0b0e18;
-  --site-line: rgba(148, 163, 184, 0.18);
-  --site-line-strong: rgba(148, 163, 184, 0.32);
-  --site-text: #f1f5f9;
-  --site-text-2: #cbd5e1;
-  --site-muted: #8b9bb4;
+  /* Dark Mode (Warm Espresso Observatory — matches VELA Workspace index.css) */
+  --site-bg: #100e0c;
+  --site-surface: #211c18;
+  --site-raised: #26211c;
+  --site-section-alt: #1b1714;
+  --site-line: rgba(255, 252, 247, 0.1);
+  --site-line-strong: rgba(255, 252, 247, 0.24);
+  --site-text: #f7f3ed;
+  --site-text-2: #d7d0c7;
+  --site-muted: #948a80;
 
-  /* Dual-Compass Accents — Obsidian Dark */
-  --site-accent: #38bdf8;
-  --site-accent-vivid: #22b8ff;
-  --site-accent-soft: rgba(56, 189, 248, 0.12);
-  --site-accent-border: rgba(56, 189, 248, 0.3);
-  --site-accent-ink: #bae6fd;
+  /* Dual-Compass Accents — Warm Terracotta & Espresso (Dark) */
+  --site-accent: #ff7a45;
+  --site-accent-vivid: #e76e3f;
+  --site-accent-soft: #251d18;
+  --site-accent-border: rgba(231, 110, 63, 0.28);
+  --site-accent-ink: #f3d8c6;
 
-  --site-literatur: #fb923c;
-  --site-literatur-vivid: #f97316;
-  --site-literatur-soft: rgba(251, 146, 60, 0.12);
-  --site-literatur-border: rgba(251, 146, 60, 0.3);
+  --site-literatur: #ff7a45;
+  --site-literatur-vivid: #e76e3f;
+  --site-literatur-soft: rgba(231, 110, 63, 0.14);
+  --site-literatur-border: rgba(231, 110, 63, 0.28);
 
-  --site-good: #34d399;
-  --site-button: #0284c7;
-  --site-button-hover: #0ea5e9;
-  --site-button-border: #38bdf8;
-  --site-button-shadow: rgba(14, 165, 233, 0.35);
+  --site-good: #4ade80;
+  --site-button: #c85a38;
+  --site-button-hover: #e76e3f;
+  --site-button-border: #ff7a45;
+  --site-button-shadow: rgba(231, 110, 63, 0.32);
 
-  --nav-surface: rgba(12, 15, 26, 0.86);
-  --nav-border: rgba(148, 163, 184, 0.16);
-  --nav-shadow: 0 14px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --hero-glow-1: rgba(56, 189, 248, 0.22);
-  --hero-glow-2: rgba(251, 146, 60, 0.09);
-  --hero-points: rgba(186, 230, 253, 0.7);
-  --frame-bg: #101422;
-  --frame-border: rgba(56, 189, 248, 0.32);
-  --frame-bar-bg: #0c0f1a;
-  --frame-shadow: 0 24px 70px rgba(3, 5, 12, 0.85), 0 0 0 1px rgba(56, 189, 248, 0.12);
+  --nav-surface: rgba(27, 23, 20, 0.88);
+  --nav-border: rgba(255, 252, 247, 0.12);
+  --nav-shadow: 0 14px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 252, 247, 0.06);
+  --hero-glow-1: rgba(231, 110, 63, 0.2);
+  --hero-glow-2: rgba(255, 122, 69, 0.09);
+  --hero-points: rgba(243, 216, 198, 0.65);
+  --frame-bg: #211c18;
+  --frame-border: rgba(231, 110, 63, 0.3);
+  --frame-bar-bg: #161310;
+  --frame-shadow: 0 24px 70px rgba(10, 8, 7, 0.85), 0 0 0 1px rgba(231, 110, 63, 0.14);
   --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
-  --card-shadow-hover: 0 20px 48px rgba(0, 0, 0, 0.48), 0 0 22px rgba(56, 189, 248, 0.12);
-  --dialog-backdrop: rgba(3, 5, 12, 0.82);
+  --card-shadow-hover: 0 20px 48px rgba(0, 0, 0, 0.48), 0 0 22px rgba(231, 110, 63, 0.12);
+  --dialog-backdrop: rgba(13, 11, 10, 0.82);
 }
 
 .vela-site section[id] {
@@ -1002,7 +1002,7 @@
   border-radius: var(--radius-inner);
   overflow: hidden;
   border: 1px solid var(--site-line);
-  background: #080a12;
+  background: #161310;
 }
 
 .vela-site .hero-scan-beam {
@@ -1730,7 +1730,7 @@
 
 .vela-site .preview-screen-viewport {
   position: relative;
-  background: #080a12;
+  background: #161310;
   padding: 6px;
 }
 
@@ -3145,7 +3145,7 @@
 .vela-site .member-photo-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(8, 10, 18, 0.12) 0%, rgba(8, 10, 18, 0.04) 55%, rgba(8, 10, 18, 0.72) 100%);
+  background: linear-gradient(180deg, rgba(20, 17, 14, 0.12) 0%, rgba(20, 17, 14, 0.04) 55%, rgba(20, 17, 14, 0.72) 100%);
   pointer-events: none;
   z-index: 2;
 }
@@ -3184,8 +3184,8 @@
   gap: 7px;
   font-size: 11px;
   font-weight: 600;
-  color: #f8fafc;
-  background: rgba(8, 10, 18, 0.76);
+  color: #fffcf7;
+  background: rgba(20, 17, 14, 0.76);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   padding: 3px 10px;
@@ -3206,8 +3206,8 @@
   font-family: var(--font-family-mono);
   font-size: 10px;
   font-weight: 600;
-  color: #e2e8f0;
-  background: rgba(8, 10, 18, 0.76);
+  color: #e6dfd6;
+  background: rgba(20, 17, 14, 0.76);
   backdrop-filter: blur(10px);
   padding: 3px 8px;
   border-radius: var(--radius-tag);
