@@ -75,8 +75,6 @@ export default function AppShell() {
         <div className="flex flex-col flex-1 min-w-0 bg-[var(--canvas)] lg:rounded-[26px] border border-transparent dark:border-[rgba(255,252,247,0.08)] overflow-x-clip print:bg-white print:rounded-none print:border-0">
           <Header
             onOpenMobileMenu={() => setMobileOpen(true)}
-            apiStatus={apiStatus}
-            onCheckApi={probe}
           />
 
           {apiStatus === "down" && (
