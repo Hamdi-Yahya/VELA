@@ -716,7 +716,7 @@ export default function Editor() {
     },
     {
       label: "Plot distribusi",
-      code: "import matplotlib.pyplot as plt\nnum_cols = df.select_dtypes('number').columns\nif len(num_cols):\n    fig, ax = plt.subplots(figsize=(6, 3.5))\n    df[num_cols[0]].hist(bins=18, color='#0EA5E9', edgecolor='#ffffff', ax=ax)\n    ax.set_title(f'Distribusi {num_cols[0]}')\n    ax.grid(axis='y', alpha=0.3)\n    plt.tight_layout()\n    plt.show()",
+      code: "import matplotlib.pyplot as plt\nnum_cols = df.select_dtypes('number').columns\nif len(num_cols):\n    fig, ax = plt.subplots(figsize=(6, 3.5))\n    df[num_cols[0]].hist(bins=18, color='#E76E3F', edgecolor='#ffffff', ax=ax)\n    ax.set_title(f'Distribusi {num_cols[0]}')\n    ax.grid(axis='y', alpha=0.3)\n    plt.tight_layout()\n    plt.show()",
     },
     {
       label: "Korelasi angka",

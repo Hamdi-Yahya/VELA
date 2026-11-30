@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { Monitor, Sun, Moon, ChevronDown, Check } from "lucide-react";
+import { Monitor, Sun, Moon, Check } from "lucide-react";
 import { useUiStore } from "../../lib/store/useUiStore";
 import { applyTheme } from "../../lib/store/theme";
 import type { Theme } from "../../lib/types.extra";
@@ -11,7 +11,7 @@ const OPTIONS: { value: Theme; label: string; icon: ReactNode }[] = [
   { value: "dark", label: "Gelap", icon: <Moon size={14} strokeWidth={1.6} /> },
 ];
 
-/** Tombol toggle tema VELA dengan origin-aware dropdown */
+/** Tombol toggle tema VELA berbentuk lingkaran presisi sesuai desain Figcraft */
 export default function ThemeToggle() {
   const theme = useUiStore((s) => s.theme);
   const setTheme = useUiStore((s) => s.setTheme);
@@ -28,13 +28,11 @@ export default function ThemeToggle() {
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
-          className="vela-pressable inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs text-fg-2 hover:text-fg bg-surface border border-line hover:border-fg/30 cursor-pointer"
-          style={{ borderRadius: "var(--radius-sm)" }}
-          aria-label="Ganti tema tampilan"
+          className="vela-pressable inline-flex items-center justify-center w-9 h-9 text-fg-2 hover:text-fg bg-subtle hover:bg-subtle/80 border border-line cursor-pointer rounded-full"
+          aria-label={`Ganti tema tampilan (${current.label})`}
+          title={`Tema: ${current.label}`}
         >
           {current.icon}
-          <span className="hidden sm:inline">{current.label}</span>
-          <ChevronDown size={12} strokeWidth={1.6} className="hidden sm:inline text-muted" />
         </button>
       </DropdownMenu.Trigger>
 

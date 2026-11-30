@@ -37,35 +37,20 @@ export default function PageHeader({
         ? "bg-literatur-vivid"
         : "bg-muted";
 
-  const pillStyle =
-    autoCompass === "empiris"
-      ? "text-empiris bg-empiris-bg border-empiris-border"
-      : autoCompass === "literatur"
-        ? "text-literatur bg-literatur-bg border-literatur-border"
-        : "text-fg-2 bg-surface border-line";
-
   return (
-    <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 mb-7 border-b border-line">
-      <div className="flex flex-col gap-2.5 min-w-0">
+    <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-5 mb-6 border-b border-line-subtle">
+      <div className="flex flex-col gap-1.5 min-w-0">
         {overline && (
-          <div>
-            <span
-              className={[
-                "inline-flex items-center gap-1.5 px-2.5 py-[3px] text-[11px] font-semibold uppercase tracking-[0.06em] border",
-                pillStyle,
-              ].join(" ")}
-              style={{ borderRadius: 999 }}
-            >
-              <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} aria-hidden />
-              {overline}
-            </span>
+          <div className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-muted">
+            <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} aria-hidden />
+            <span>{overline}</span>
           </div>
         )}
-        <h1 className="vela-display text-[26px] sm:text-[32px] leading-[1.16] font-bold text-fg break-words">
+        <h1 className="vela-display text-[28px] sm:text-[34px] leading-[1.12] font-bold text-fg break-words">
           {title}
         </h1>
         {lead && (
-          <p className="text-[14.5px] leading-[1.6] text-fg-2 max-w-[66ch]">
+          <p className="text-[13.5px] leading-[1.55] text-muted max-w-[68ch] mt-0.5">
             {lead}
           </p>
         )}

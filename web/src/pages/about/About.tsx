@@ -92,22 +92,17 @@ export default function About() {
         <div
           className="relative overflow-hidden flex flex-col items-center justify-center p-7 border border-line text-center"
           style={{
-            backgroundColor: "#080a12",
+            backgroundColor: "#0e0c0b",
             borderRadius: "var(--radius-lg)",
-            boxShadow:
-              "inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--card-shadow)",
+            boxShadow: "var(--card-shadow)",
           }}
         >
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-empiris-vivid opacity-90"
-          />
           <img
             src="/vela-brand-dark.png"
             alt="Logo VELA — Visual Exploration & Literature Assistant"
             className="w-48 h-48 object-contain"
           />
-          <p className="text-xs text-slate-400 mt-2 tracking-wide">
+          <p className="text-xs text-[#93877d] mt-2 tracking-wide">
             Visual Exploration &amp; Literature Assistant
           </p>
         </div>
