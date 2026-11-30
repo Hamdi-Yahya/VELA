@@ -19,7 +19,6 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -387,45 +386,45 @@ export default function Overview() {
         <p className="text-[13.5px] text-fg-2 leading-relaxed">
           VELA membantu Anda mengelola dataset, menganalisis data, membangun model machine learning, hingga menemukan wawasan riset, semua dalam satu workspace yang terintegrasi.
         </p>
-        <div className="flex flex-wrap items-center gap-2.5 pt-1">
-          <Button
-            variant="dark"
-            size="md"
-            onClick={() => navigate("/cari-dataset")}
-            disabled={busy}
-            className="rounded-full px-5"
-          >
-            Cari Dataset Sekarang
-          </Button>
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={onUploadClick}
-            disabled={busy}
-            className="rounded-full px-5"
-          >
-            Upload Dataset Sendiri
-          </Button>
-          <Button
-            variant="empiris"
-            size="sm"
-            icon={<FileSpreadsheet size={13} strokeWidth={1.7} />}
-            onClick={() => void handleLoadSample()}
-            disabled={busy}
-            className="rounded-full"
-          >
-            Data Contoh
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<FolderKanban size={13} strokeWidth={1.6} />}
-            onClick={() => openProjects(true)}
-            disabled={busy}
-          >
-            Proyek
-          </Button>
-        </div>
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <Button
+              variant="dark"
+              size="md"
+              onClick={() => navigate("/cari-dataset")}
+              disabled={busy}
+              className="rounded-full px-5"
+            >
+              Cari Dataset
+            </Button>
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={onUploadClick}
+              disabled={busy}
+              className="rounded-full px-5"
+            >
+              Unggah Dataset
+            </Button>
+            <Button
+              variant="empiris"
+              size="sm"
+              icon={<FileSpreadsheet size={13} strokeWidth={1.7} />}
+              onClick={() => void handleLoadSample()}
+              disabled={busy}
+              className="rounded-full"
+            >
+              Muat Data Contoh
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<FolderKanban size={13} strokeWidth={1.6} />}
+              onClick={() => openProjects(true)}
+              disabled={busy}
+            >
+              Proyek
+            </Button>
+          </div>
       </div>
 
       <div
@@ -1383,15 +1382,15 @@ export default function Overview() {
               </div>
             ) : (
               <div className="space-y-3">
-                <p className="text-xs text-fg-2 leading-relaxed">
-                  Hubungkan temuan dataset ini dengan jurnal ilmiah terindeks dan temukan celah riset yang belum banyak diteliti.
-                </p>
-                {keywords.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted flex items-center gap-1">
-                      <Sparkles size={11} className="text-literatur" />
-                      Topik terdeteksi dari dataset
-                    </p>
+                  <p className="text-xs text-muted leading-relaxed">
+                    Hubungkan temuan dataset ini dengan jurnal ilmiah terindeks dan temukan celah riset yang belum banyak diteliti.
+                  </p>
+                  {keywords.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted flex items-center gap-1.5">
+                        <Compass size={11} className="text-literatur" />
+                        Topik terdeteksi dari dataset
+                      </p>
                     <div className="flex flex-wrap gap-1.5">
                       {keywords.map((kw) => (
                         <button

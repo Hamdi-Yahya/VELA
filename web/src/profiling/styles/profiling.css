@@ -588,7 +588,7 @@
   position: relative;
   isolation: isolate;
   overflow: clip;
-  padding-top: 76px;
+  padding-top: 52px;
   border-bottom: 1px solid var(--site-line);
 }
 
@@ -600,22 +600,11 @@
   pointer-events: none;
   opacity: 0.45;
   background-image:
-    radial-gradient(circle at 7% 19%, var(--hero-points) 0 1px, transparent 2px),
-    radial-gradient(circle at 13% 53%, var(--hero-points) 0 1px, transparent 2px),
-    radial-gradient(circle at 22% 35%, var(--hero-points) 0 0.8px, transparent 2px),
-    radial-gradient(circle at 18% 75%, var(--hero-points) 0 1px, transparent 2px),
-    radial-gradient(circle at 32% 13%, var(--hero-points) 0 0.7px, transparent 2px),
-    radial-gradient(circle at 72% 22%, var(--hero-points) 0 1px, transparent 2px),
-    radial-gradient(circle at 88% 44%, var(--hero-points) 0 1px, transparent 2px),
-    radial-gradient(circle at 82% 70%, var(--hero-points) 0 0.8px, transparent 2px),
-    radial-gradient(circle at 94% 13%, var(--hero-points) 0 1px, transparent 2px);
-  animation: vela-light-points 12s ease-in-out infinite alternate;
-  animation-play-state: paused;
-}
-
-.vela-site .new-hero[data-hero-active="true"] .hero-light,
-.vela-site .new-hero[data-hero-active="true"]::before {
-  animation-play-state: running;
+    linear-gradient(to right, var(--site-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--site-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 18%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 18%, #000 30%, transparent 100%);
 }
 
 .vela-site .hero-inner {
@@ -625,18 +614,7 @@
 }
 
 .vela-site .hero-light {
-  position: absolute;
-  top: -140px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(980px, 92vw);
-  height: 520px;
-  background: radial-gradient(ellipse at 45% 30%, var(--hero-glow-1) 0%, var(--hero-glow-2) 48%, transparent 74%);
-  filter: blur(46px);
-  pointer-events: none;
-  border-radius: 50%;
-  animation: vela-hero-glow-pulse 12s ease-in-out infinite alternate;
-  animation-play-state: paused;
+  display: none;
 }
 
 .vela-site .hero-orbital-backdrop {
@@ -660,12 +638,7 @@
 }
 
 .vela-site .engine-quantum-halo {
-  position: absolute;
-  inset: 15%;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--hero-glow-1) 0%, var(--hero-glow-2) 50%, transparent 72%);
-  filter: blur(32px);
-  animation: vela-engine-halo 8s ease-in-out infinite alternate;
+  display: none;
 }
 
 .vela-site .engine-radar-ring {
@@ -1232,7 +1205,7 @@
 
 .vela-site .module-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1.32fr 1fr 1fr;
   gap: 20px;
 }
 
@@ -1248,12 +1221,21 @@
   transition: transform 200ms var(--site-ease-quick), border-color 200ms ease-out, box-shadow 200ms ease-out;
 }
 
+.vela-site .module-card:nth-child(2) {
+  background: var(--site-raised);
+}
+
+.vela-site .module-card.is-literatur {
+  background: var(--site-accent-soft);
+  border-color: var(--site-accent-border);
+}
+
 .vela-site .module-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  margin-bottom: 36px;
+  margin-bottom: 24px;
   color: var(--site-accent);
 }
 

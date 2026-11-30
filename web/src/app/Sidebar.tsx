@@ -571,7 +571,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
       {/* Desktop sidebar >= 1024px */}
       <aside
         data-tour="sidebar"
-        className="hidden lg:flex flex-col border-r border-[rgba(255,252,247,0.09)] h-screen sticky top-0 shrink-0 transition-[width] duration-[200ms] ease-out print:hidden"
+        className="hidden lg:flex flex-col border-r border-[rgba(255,252,247,0.09)] h-[100dvh] sticky top-0 shrink-0 transition-[width] duration-[200ms] ease-out print:hidden"
         style={{ width: collapsed ? 68 : 256, background: "#1c1814" }}
       >
         {navContent(false)}

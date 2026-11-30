@@ -15,7 +15,7 @@ export const productConfig: ProductConfig = {
     shortDescription:
       'Platform riset modern oleh Metriks Studio yang menyatukan eksplorasi dataset multi-format, analisis 4 pilar (10 grafik publikasi & 16 uji inferensial), ML Intelligence, Vision & Video Audit, Editor Python WebAssembly (Pyodide), Visual Node Editor 117+ node, Tanya VELA AI/RAG, serta pencarian literatur & verifikasi SINTA/Scopus hingga Laporan A4.',
     fullDescription:
-      'VELA (Visual Exploration & Literature Assistant) adalah evolusi terbaru dari ekosistem riset DORA oleh Metriks Studio. Terinspirasi dari rasi bintang Vela sebagai penunjuk navigasi, VELA memadukan dua kompas utama dalam satu platform terpadu: Eksplorasi Empiris (olah data, 4 pilar analisis, ML, Vision, dan Workspace Studio) serta Eksplorasi Literatur (pencarian jurnal lintas 6 indeks, verifikasi akreditasi SINTA 1–6 / DOAJ / Scopus, Research Gap, dan penyusunan Laporan A4).',
+      'VELA (Visual Exploration & Literature Assistant) adalah evolusi terbaru dari ekosistem riset DORA oleh Metriks Studio. Terinspirasi dari rasi bintang Vela sebagai penunjuk navigasi, VELA memadukan dua kompas utama dalam satu platform terpadu: Eksplorasi Empiris (olah data, 4 pilar analisis, ML, Vision, dan Workspace Studio) serta Eksplorasi Literatur (pencarian jurnal lintas 6 indeks, verifikasi akreditasi SINTA 1-6 / DOAJ / Scopus, Research Gap, dan penyusunan Laporan A4).',
     version: '',
     developer: {
       name: 'Metriks Studio',
@@ -55,7 +55,7 @@ export const productConfig: ProductConfig = {
     },
     {
       id: 'tanya-vela-ai',
-      title: 'Tanya VELA — Asisten AI Riset & Studio RAG',
+      title: 'Tanya VELA : Asisten AI Riset & Studio RAG',
       shortSummary:
         'Chat kontekstual dataset/literatur, Copilot Drawer Ctrl+J, Narasi Akademik 6 Paragraf, serta Studio DKB/Ollama/LoRA/TDEB.',
       description:
@@ -171,10 +171,10 @@ export const productConfig: ProductConfig = {
       id: 'academic-sinta',
       title: 'Pustaka Akademik, Verifikasi SINTA/Scopus & Sitasi',
       shortSummary:
-        'Cari paper dari 6 indeks internasional, verifikasi SINTA 1–6 / DOAJ / Scopus, dan kelola keranjang sitasi BibTeX/RIS.',
+        'Cari paper dari 6 indeks internasional, verifikasi SINTA 1-6 / DOAJ / Scopus, dan kelola keranjang sitasi BibTeX/RIS.',
       description:
-        'Menghasilkan saran kueri otomatis dari fingerprint dataset aktif untuk mencari dan memberi peringkat publikasi ilmiah lintas OpenAlex, Crossref, Semantic Scholar, Europe PMC, OpenAIRE, dan Scopus. Menyediakan verifikasi akreditasi nasional SINTA 1–6 yang dipisahkan jelas dari status indeks DOAJ & Scopus, serta keranjang sitasi untuk ekspor BibTeX (.bib), RIS (.ris), dan APA.',
-      benefitBadge: '6 Indeks & SINTA 1–6',
+        'Menghasilkan saran kueri otomatis dari fingerprint dataset aktif untuk mencari dan memberi peringkat publikasi ilmiah lintas OpenAlex, Crossref, Semantic Scholar, Europe PMC, OpenAIRE, dan Scopus. Menyediakan verifikasi akreditasi nasional SINTA 1-6 yang dipisahkan jelas dari status indeks DOAJ & Scopus, serta keranjang sitasi untuk ekspor BibTeX (.bib), RIS (.ris), dan APA.',
+      benefitBadge: '6 Indeks & SINTA 1-6',
       compass: 'literatur',
       executionScope: 'Online (API Publik)',
       routeTo: '/riset',
@@ -226,7 +226,7 @@ export const productConfig: ProductConfig = {
     },
     {
       id: 'editor-pyodide',
-      title: 'Editor Analisis — Notebook Python WebAssembly (Pyodide)',
+      title: 'Editor Analisis : Notebook Python WebAssembly (Pyodide)',
       shortSummary:
         'Jalankan kode Python (pandas, numpy, scikit-learn, matplotlib) langsung di browser dengan Variable Inspector & .ipynb.',
       description:
@@ -245,7 +245,7 @@ export const productConfig: ProductConfig = {
     },
     {
       id: 'node-editor-graph',
-      title: 'Visual Node Editor — 117+ Node Pipeline ML',
+      title: 'Visual Node Editor : 117+ Node Pipeline ML',
       shortSummary:
         'Rangkai pipeline preprocessing & ML secara visual dengan 117+ node, preset otomatis, multi-pipeline, dan ekspor artefak.',
       description:
@@ -449,7 +449,7 @@ export const productConfig: ProductConfig = {
       id: 'preview-research',
       title: 'Pustaka Akademik, SINTA/Scopus & Daftar Pustaka',
       caption:
-        'Penelusuran literatur lintas 6 indeks ilmiah dengan saran kata kunci otomatis dari dataset aktif, verifikasi SINTA 1–6 / DOAJ / Scopus, serta manajemen Daftar Pustaka (.bib/.ris).',
+        'Penelusuran literatur lintas 6 indeks ilmiah dengan saran kata kunci otomatis dari dataset aktif, verifikasi SINTA 1-6 / DOAJ / Scopus, serta manajemen Daftar Pustaka (.bib/.ris).',
       aspectRatio: '16/10',
       badge: 'Kompas Literatur',
       imageSrc: '/screenshots/research.png',
@@ -459,7 +459,7 @@ export const productConfig: ProductConfig = {
       details: [
         'Saran Kueri Otomatis Berbasis Fingerprint Dataset',
         '6 Indeks: OpenAlex, Crossref, S2, Europe PMC, OpenAIRE, Scopus',
-        'Verifikasi Akreditasi SINTA 1–6, DOAJ & Scopus Terpisah',
+        'Verifikasi Akreditasi SINTA 1-6, DOAJ & Scopus Terpisah',
         'Keranjang Daftar Pustaka Ekspor BibTeX (.bib) & RIS (.ris)',
       ],
     },
@@ -625,7 +625,7 @@ export const productConfig: ProductConfig = {
           codeSnippet:
             '.\\.venv\\Scripts\\python.exe -m uvicorn backend.web_api:app --host 127.0.0.1 --port 8000 --reload',
           extraSnippet: {
-            label: 'Terminal 2 — Frontend Vite',
+            label: 'Terminal 2 : Frontend Vite',
             code: 'npm run dev',
           },
         },
@@ -702,7 +702,7 @@ export const productConfig: ProductConfig = {
       category: 'general',
       question: 'Apa saja yang tersedia di Analisis 4 Pilar VELA?',
       answer:
-        'Halaman Analisis VELA terstruktur menjadi empat pilar utama: (1) Kesehatan Data — diagnosis severitas, nilai kosong, duplikat, dan outlier; (2) Profil & Sebaran — statistik deskriptif, sebaran nilai, dan sidik jari SHA-256; (3) Visualisasi & Relasi — 10 jenis grafik statistik dengan ekspor PNG & SVG standar publikasi serta matriks korelasi; dan (4) Uji Hipotesis — 16 metode uji inferensial parametrik maupun non-parametrik beserta audit asumsinya.',
+        'Halaman Analisis VELA terstruktur menjadi empat pilar utama: (1) Kesehatan Data : diagnosis severitas, nilai kosong, duplikat, dan outlier; (2) Profil & Sebaran : statistik deskriptif, sebaran nilai, dan sidik jari SHA-256; (3) Visualisasi & Relasi : 10 jenis grafik statistik dengan ekspor PNG & SVG standar publikasi serta matriks korelasi; dan (4) Uji Hipotesis : 16 metode uji inferensial parametrik maupun non-parametrik beserta audit asumsinya.',
     },
     {
       id: 'faq-tanya-vela',

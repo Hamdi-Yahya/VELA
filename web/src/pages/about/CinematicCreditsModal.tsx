@@ -136,11 +136,11 @@ export default function CinematicCreditsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col text-slate-100 select-none"
+      className="fixed inset-0 z-50 flex flex-col text-[#f7f3ed] select-none"
       style={{
-        backgroundColor: "#080a16",
+        backgroundColor: "#0d0b0a",
         backgroundImage:
-          "radial-gradient(circle at 22% 18%, rgba(56, 189, 248, 0.14), transparent 46%), radial-gradient(circle at 78% 76%, rgba(249, 115, 22, 0.14), transparent 46%)",
+          "radial-gradient(circle at 22% 18%, rgba(231, 110, 63, 0.14), transparent 46%), radial-gradient(circle at 78% 76%, rgba(165, 83, 56, 0.12), transparent 46%)",
       }}
       role="dialog"
       aria-modal="true"
@@ -151,7 +151,7 @@ export default function CinematicCreditsModal({
         className="pointer-events-none fixed inset-x-0 top-0 h-24 z-10"
         style={{
           background:
-            "linear-gradient(to bottom, #080a16 25%, rgba(8,10,22,0))",
+            "linear-gradient(to bottom, #0d0b0a 25%, rgba(13,11,10,0))",
         }}
       />
 
@@ -160,7 +160,7 @@ export default function CinematicCreditsModal({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/15 rounded-md transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#d7d0c7] hover:text-[#fffcf7] bg-white/5 hover:bg-white/10 border border-white/15 rounded-md transition-colors cursor-pointer"
         >
           <X size={14} />
           Lewati (Esc)
@@ -181,10 +181,10 @@ export default function CinematicCreditsModal({
         >
           {/* Opening Production */}
           <div className="space-y-3">
-            <p className="text-[11px] uppercase tracking-[0.35em] text-sky-300/80 font-medium">
+            <p className="text-[11px] uppercase tracking-[0.35em] text-[#ff7a45] font-medium">
               {VELA_CREDITS.intro}
             </p>
-            <p className="text-xs tracking-[0.2em] uppercase text-slate-400">
+            <p className="text-xs tracking-[0.2em] uppercase text-[#948a80]">
               {VELA_CREDITS.presentation}
             </p>
           </div>
@@ -194,41 +194,41 @@ export default function CinematicCreditsModal({
             <img
               src="/vela-brand-dark.png"
               alt="VELA"
-              className="w-36 h-36 mx-auto object-contain drop-shadow-[0_0_24px_rgba(56,189,248,0.28)]"
+              className="w-36 h-36 mx-auto object-contain drop-shadow-[0_0_24px_rgba(231,110,63,0.24)]"
             />
             <div className="space-y-1.5">
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-[0.22em] text-white">
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-[0.22em] text-[#fffcf7]">
                 {VELA_CREDITS.app}
               </h2>
-              <p className="text-xs sm:text-sm tracking-wide text-slate-300">
+              <p className="text-xs sm:text-sm tracking-wide text-[#d7d0c7]">
                 {VELA_CREDITS.tagline}
               </p>
             </div>
-            <p className="text-[11px] text-slate-400 pt-1">
+            <p className="text-[11px] text-[#948a80] pt-1">
               {VELA_CREDITS.project}
             </p>
           </div>
 
           {/* Dual Compass Divider */}
           <div className="flex items-center justify-center gap-3">
-            <span className="h-px w-16 bg-gradient-to-r from-transparent to-sky-400/70" />
-            <Sparkles size={14} className="text-orange-400" />
-            <span className="h-px w-16 bg-gradient-to-l from-transparent to-orange-400/70" />
+            <span className="h-px w-16 bg-gradient-to-r from-transparent to-[#e76e3f]/70" />
+            <Sparkles size={14} className="text-[#ff7a45]" />
+            <span className="h-px w-16 bg-gradient-to-l from-transparent to-[#e76e3f]/70" />
           </div>
 
           {/* Credit Sections */}
           <div className="space-y-12">
             {VELA_CREDITS.sections.map((sec) => (
               <div key={`${sec.group}-${sec.role}`} className="space-y-2">
-                <p className="text-[10.5px] uppercase tracking-[0.28em] text-sky-400/85 font-semibold">
+                <p className="text-[10.5px] uppercase tracking-[0.28em] text-[#ff7a45] font-semibold">
                   {sec.group}
                 </p>
-                <p className="text-xs text-slate-400">{sec.role}</p>
+                <p className="text-xs text-[#948a80]">{sec.role}</p>
                 <div className="space-y-1 pt-1">
                   {sec.names.map((name) => (
                     <p
                       key={name}
-                      className="text-lg sm:text-xl font-semibold text-white tracking-wide"
+                      className="text-lg sm:text-xl font-semibold text-[#fffcf7] tracking-wide"
                     >
                       {name}
                     </p>
@@ -240,18 +240,18 @@ export default function CinematicCreditsModal({
 
           {/* Special Thanks & Closing */}
           <div className="space-y-6 pt-8">
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-md mx-auto">
+            <p className="text-xs sm:text-sm text-[#d7d0c7] leading-relaxed max-w-md mx-auto">
               {VELA_CREDITS.thanks}
             </p>
             <div className="space-y-1.5 pt-4">
-              <p className="text-base sm:text-lg font-semibold text-white">
+              <p className="text-base sm:text-lg font-semibold text-[#fffcf7]">
                 {VELA_CREDITS.closing}
               </p>
-              <p className="text-xs text-orange-300/90">
+              <p className="text-xs text-[#f3d8c6]">
                 {VELA_CREDITS.journeyThanks}
               </p>
             </div>
-            <div className="pt-8 space-y-1 text-[11px] text-slate-500">
+            <div className="pt-8 space-y-1 text-[11px] text-[#80766d]">
               <p className="uppercase tracking-[0.22em]">
                 {VELA_CREDITS.footerStudio}
               </p>
@@ -266,16 +266,16 @@ export default function CinematicCreditsModal({
         className="pointer-events-none fixed inset-x-0 bottom-0 h-28 z-10"
         style={{
           background:
-            "linear-gradient(to top, #080a16 35%, rgba(8,10,22,0))",
+            "linear-gradient(to top, #0d0b0a 35%, rgba(13,11,10,0))",
         }}
       />
 
-      <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 px-3 py-2 rounded-lg bg-slate-900/85 border border-white/15 backdrop-blur-md text-xs">
+      <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#1c1814]/90 border border-white/15 backdrop-blur-md text-xs">
         {!reducedMotion && (
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-slate-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[#d7d0c7] hover:text-[#fffcf7] hover:bg-white/10 transition-colors cursor-pointer"
           >
             {paused ? <Play size={13} /> : <Pause size={13} />}
             {paused ? "Lanjutkan" : "Jeda"}
@@ -284,7 +284,7 @@ export default function CinematicCreditsModal({
         <button
           type="button"
           onClick={handleReplay}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-slate-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[#d7d0c7] hover:text-[#fffcf7] hover:bg-white/10 transition-colors cursor-pointer"
         >
           <RotateCcw size={13} />
           Putar Ulang
@@ -295,8 +295,8 @@ export default function CinematicCreditsModal({
           className={[
             "inline-flex items-center gap-1.5 px-2.5 py-1 rounded transition-colors cursor-pointer",
             reducedMotion
-              ? "bg-sky-500/20 text-sky-300 border border-sky-400/30"
-              : "text-slate-300 hover:text-white hover:bg-white/10",
+              ? "bg-[#e76e3f]/20 text-[#ff7a45] border border-[#e76e3f]/35"
+              : "text-[#d7d0c7] hover:text-[#fffcf7] hover:bg-white/10",
           ].join(" ")}
         >
           {reducedMotion ? "Mode Statis: Aktif" : "Kurangi Gerakan"}

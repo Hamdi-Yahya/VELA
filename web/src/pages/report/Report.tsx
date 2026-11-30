@@ -168,14 +168,14 @@ export default function Report() {
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Laporan VELA — ${reportTitle.trim() || analysis.filename}</title>
+  <title>Laporan VELA : ${reportTitle.trim() || analysis.filename}</title>
   <style>
-    body { font-family: "Inter", "Plus Jakarta Sans", system-ui, sans-serif; color: #0b1120; background: #ffffff; max-width: 820px; margin: 32px auto; padding: 0 20px; line-height: 1.6; }
+    body { font-family: "Inter", "Plus Jakarta Sans", system-ui, sans-serif; color: #181512; background: #ffffff; max-width: 820px; margin: 32px auto; padding: 0 20px; line-height: 1.6; }
     h1, h2, h3 { margin-top: 24px; margin-bottom: 8px; }
     table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
-    th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
-    th { background: #f8fafc; }
-    .meta { color: #64748b; font-size: 13px; }
+    th, td { border: 1px solid #e6dfd6; padding: 8px 10px; text-align: left; }
+    th { background: #f4f0ea; }
+    .meta { color: #70665e; font-size: 13px; }
   </style>
 </head>
 <body>${content}</body>

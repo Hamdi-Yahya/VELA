@@ -66,9 +66,9 @@ export default function Button({
         borderRadius: "var(--radius-sm)",
         boxShadow:
           variant === "primary"
-            ? "var(--btn-primary-highlight), 0 1px 2px rgba(15, 23, 42, 0.14)"
+            ? "var(--btn-primary-highlight), 0 1px 2px rgba(24, 21, 18, 0.14)"
             : variant === "secondary"
-              ? "0 1px 2px rgba(15, 23, 42, 0.04)"
+              ? "0 1px 2px rgba(24, 21, 18, 0.04)"
               : undefined,
         ...style,
       }}

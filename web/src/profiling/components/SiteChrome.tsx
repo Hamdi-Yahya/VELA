@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, ArrowUpRight, Compass, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Menu, X, ArrowUpRight, Compass, FileSpreadsheet } from 'lucide-react';
 import { workspacePath, workspacePreviewPath } from '../config/site.config';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -8,13 +8,7 @@ export function Brand() {
   return (
     <Link to="/" className="site-brand" aria-label="VELA beranda">
       <img src="/vela-mark.png" width="30" height="30" alt="" />
-      <span>
-        vela
-        <span className="brand-compass-dots" aria-hidden="true">
-          <i className="dot-empiris" />
-          <i className="dot-literatur" />
-        </span>
-      </span>
+      <span>vela</span>
     </Link>
   );
 }
@@ -73,17 +67,16 @@ export function SiteHeader({ isTeam }: { isTeam: boolean }) {
           <Link
             className="nav-web-link"
             to={workspacePreviewPath}
-            aria-label="Coba mode pratinjau VELA Web dengan data contoh"
-            title="Coba VELA langsung dengan dataset contoh"
+            aria-label="Muat data contoh di VELA Web"
+            title="Muat dataset contoh langsung di browser"
           >
-            <Sparkles size={14} />
-            <span>Demo Data</span>
-            <span className="badge-beta">Live</span>
+            <FileSpreadsheet size={14} strokeWidth={1.6} />
+            <span>Muat Data Contoh</span>
           </Link>
           <ThemeToggle />
           <Link to={workspacePath} className="button primary nav-download">
-            <Compass size={15} />
-            <span>Buka VELA</span>
+            <Compass size={15} strokeWidth={1.7} />
+            <span>Buka Workspace VELA</span>
           </Link>
           <button
             ref={toggleRef}
@@ -116,12 +109,11 @@ export function SiteHeader({ isTeam }: { isTeam: boolean }) {
               </Link>
             ))}
             <Link to={workspacePreviewPath} onClick={() => setOpen(false)}>
-              <span>Coba Mode Pratinjau VELA</span>
-              <span className="badge-beta">Live</span>
+              <span>Muat Data Contoh</span>
               <ArrowUpRight size={17} />
             </Link>
             <Link to={workspacePath} onClick={() => setOpen(false)}>
-              Buka Workspace VELA Web
+              Buka Workspace VELA
               <Compass size={17} />
             </Link>
           </nav>
@@ -132,9 +124,6 @@ export function SiteHeader({ isTeam }: { isTeam: boolean }) {
 }
 
 export function SiteFooter() {
-  const location = useLocation();
-  const topTarget = location.pathname === '/tim' ? '#main-content' : '/#hero';
-
   return (
     <footer className="site-bottom">
       <div className="site-container">
@@ -151,14 +140,14 @@ export function SiteFooter() {
             <span>Platform</span>
             <Link to="/#features">Fitur &amp; Modul VELA</Link>
             <Link to={workspacePath}>
-              Buka VELA Web
+              Buka Workspace VELA
             </Link>
-            <Link to={workspacePreviewPath}>Coba Data Pratinjau</Link>
+            <Link to={workspacePreviewPath}>Muat Data Contoh</Link>
             <Link to="/#addons">Ekosistem &amp; Plugin</Link>
             <Link to="/#requirements">Spesifikasi sistem</Link>
           </div>
           <div className="footer-link-group">
-            <span>Di balik VELA</span>
+            <span>Tentang VELA</span>
             <Link to="/tentang">Filosofi &amp; glosarium VELA</Link>
             <Link to="/pengaturan">Pengaturan &amp; aksesibilitas</Link>
           </div>
@@ -171,12 +160,8 @@ export function SiteFooter() {
         </div>
         <div className="footer-baseline">
           <span>© 2026 Metriks Studio</span>
-          <span>VELA · Dual-Compass Research Observatory</span>
-          {topTarget.startsWith('#') ? (
-            <a href={topTarget}>Kembali ke atas ↑</a>
-          ) : (
-            <Link to={topTarget}>Kembali ke atas ↑</Link>
-          )}
+          <span>VELA Dual-Compass Research Observatory</span>
+          <a href="#hero">Kembali ke atas ↑</a>
         </div>
       </div>
     </footer>

@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
   ArrowRight,
-  GitFork as Github,
   Database,
   Workflow,
   BookOpen,
@@ -24,7 +23,7 @@ import {
   Activity,
   Globe,
   Compass,
-  Sparkles,
+  FileSpreadsheet,
   ExternalLink,
 } from 'lucide-react';
 import { productConfig } from '../config/product.config';
@@ -38,7 +37,6 @@ import {
 import {
   addonCategories,
   verifiedAddons,
-  addonsCatalogMeta,
   type AddonCategoryId,
 } from '../config/addons.config';
 
@@ -62,7 +60,7 @@ const flagshipModules = [
   {
     id: 'academic-literature-sinta',
     title: 'Verifikasi pustaka & celah riset.',
-    text: 'Cari paper lintas 6 provider ilmiah, cek akreditasi SINTA 1–6 terpisah dari DOAJ/Scopus, petakan Research Gap, dan cetak laporan A4.',
+    text: 'Cari paper lintas 6 provider ilmiah, cek akreditasi SINTA 1-6 terpisah dari DOAJ/Scopus, petakan Research Gap, dan cetak laporan A4.',
     icon: BookOpen,
     label: 'Kompas Literatur · SINTA',
     compass: 'literatur' as const,
@@ -73,9 +71,9 @@ const heroViews = [
   {
     id: 'overview',
     label: 'Overview',
-    stage: '01 · Kompas Utama & KPI Dataset',
+    stage: 'Kompas Utama : Dataset',
     src: '/screenshots/overview.png',
-    title: 'Overview · Pusat Kendali Riset VELA',
+    title: 'Overview : Pusat Kendali Riset VELA',
     summary:
       'Ringkasan dataset aktif (18.420 baris), diagnosis kualitas data, Peta Navigasi 4 tahap, rekomendasi ML, dan pintasan Kompas Literatur.',
     routeTo: '/workspace?preview',
@@ -83,9 +81,9 @@ const heroViews = [
   {
     id: 'analysis',
     label: 'Analisis',
-    stage: '02 · 4 Pilar Analisis & 10 Grafik',
+    stage: '4 Pilar Analisis & 10 Grafik',
     src: '/screenshots/analysis-visual.png',
-    title: 'Analisis · Visualisasi 10 Grafik & Uji Inferensial',
+    title: 'Analisis : Visualisasi 10 Grafik & Uji Inferensial',
     summary:
       'Eksplorasi sebaran fitur dengan ekspor PNG/SVG standar publikasi, matriks korelasi, sidik jari SHA-256, dan 16 uji hipotesis.',
     routeTo: '/analisis/visualisasi?preview',
@@ -93,9 +91,9 @@ const heroViews = [
   {
     id: 'node-editor',
     label: 'Node Editor',
-    stage: '03 · 117+ Node ML Visual',
+    stage: '117+ Node ML Visual',
     src: '/screenshots/node-editor.png',
-    title: 'Node Editor · Pipeline Machine Learning Visual',
+    title: 'Node Editor : Pipeline Machine Learning Visual',
     summary:
       'Kanvas visual dengan palet 117+ node, preset Klasifikasi/Regresi/Clustering satu klik, validasi koneksi, dan ekspor artefak lengkap.',
     routeTo: '/node-editor?preview',
@@ -103,11 +101,11 @@ const heroViews = [
   {
     id: 'research',
     label: 'Pustaka & AI',
-    stage: '04 · SINTA/Scopus & Tanya VELA',
+    stage: 'SINTA/Scopus & Tanya VELA',
     src: '/screenshots/research.png',
-    title: 'Pustaka Akademik · Verifikasi SINTA/Scopus & Research Gap',
+    title: 'Pustaka Akademik : Verifikasi SINTA/Scopus & Research Gap',
     summary:
-      'Pencarian literatur otomatis dari fingerprint dataset dengan pemeriksaan SINTA 1–6, keranjang sitasi BibTeX/RIS, dan pemetaan Research Gap.',
+      'Pencarian literatur otomatis dari fingerprint dataset dengan pemeriksaan SINTA 1-6, keranjang sitasi BibTeX/RIS, dan pemetaan Research Gap.',
     routeTo: '/riset?preview',
   },
 ] as const;
@@ -144,7 +142,7 @@ const researchFlowSteps = [
   {
     step: '05',
     label: 'Pustaka & SINTA',
-    detail: '6 provider paper, akreditasi SINTA 1–6, BibTeX/RIS & Research Gap',
+    detail: '6 provider paper, akreditasi SINTA 1-6, BibTeX/RIS & Research Gap',
     viewIndex: 3,
     compass: 'literatur' as const,
   },
@@ -432,10 +430,8 @@ export function HomePage() {
 
         <div className="site-container hero-inner">
           <div className="hero-compass-pill">
-            <span className="pill-dot-empiris" aria-hidden="true" />
             <span>Eksplorasi Empiris</span>
-            <span aria-hidden="true">×</span>
-            <span className="pill-dot-literatur" aria-hidden="true" />
+            <span aria-hidden="true">/</span>
             <span>Eksplorasi Literatur</span>
           </div>
 
@@ -445,32 +441,18 @@ export function HomePage() {
             menuju <span>arah riset.</span>
           </h1>
           <p className="hero-lead">
-            <strong>VELA</strong> (Visual Exploration &amp; Literature Assistant) menyatukan analisis data 4 pilar,
-            <br className="desktop-break" /> pipeline ML visual, asisten AI Tanya VELA, dan verifikasi pustaka SINTA/Scopus dalam satu ruang kerja.
+            <strong>VELA</strong> menyatukan analisis data 4 pilar, pipeline ML visual, dan verifikasi pustaka SINTA/Scopus dalam satu ruang kerja.
           </p>
 
           <div className="hero-actions">
             <Link className="button primary" to={workspacePath}>
-              <Compass size={17} />
+              <Compass size={17} strokeWidth={1.7} />
               <span>Buka Workspace VELA</span>
             </Link>
-            <a className="button secondary" href="#preview">
-              <span>Lihat {previews.length} ruang kerja</span>
-              <ArrowRight size={16} />
-            </a>
-            <Link className="button tertiary" to={workspacePreviewPath}>
-              <Sparkles size={15} />
-              <span>Coba Mode Pratinjau</span>
-              <span className="badge-beta">Live</span>
+            <Link className="button secondary" to={workspacePreviewPath}>
+              <FileSpreadsheet size={15} strokeWidth={1.6} />
+              <span>Muat Data Contoh</span>
             </Link>
-          </div>
-
-          <div className="hero-caption">
-            <span>VELA Web · Dual-Compass Research Observatory</span>
-            <span className="caption-dot" />
-            <span>Penyimpanan Lokal IndexedDB</span>
-            <span className="caption-dot" />
-            <span>Lisensi MIT (Open Source)</span>
           </div>
 
           <div className="hero-product-stage">
@@ -481,8 +463,7 @@ export function HomePage() {
             >
               <div className="hero-view-pill-cluster">
                 <div className="hero-view-cluster-label">
-                  <span className="cluster-beacon" aria-hidden="true" />
-                  <span>Observatorium:</span>
+                  <span>Observatorium</span>
                 </div>
                 <div className="hero-view-cluster-divider" aria-hidden="true" />
                 <div className="hero-view-tabs">
@@ -497,7 +478,6 @@ export function HomePage() {
                         setActiveStep(idx === 0 ? 0 : idx === 1 ? 2 : idx === 2 ? 3 : 4);
                       }}
                     >
-                      <span className="hero-view-tab-num">0{idx + 1}</span>
                       <span>{view.label}</span>
                     </button>
                   ))}
@@ -610,7 +590,7 @@ export function HomePage() {
         </div>
 
         <div className="module-grid">
-          {flagshipModules.map((module, index) => {
+          {flagshipModules.map((module) => {
             const Icon = module.icon;
             const item = features.find((f) => f.id === module.id);
             return (
@@ -619,10 +599,9 @@ export function HomePage() {
                 key={module.id}
               >
                 <div className="module-top">
-                  <Icon size={25} />
-                  <span>0{index + 1}</span>
+                  <Icon size={24} strokeWidth={1.6} />
+                  <span className="module-label">{module.label}</span>
                 </div>
-                <span className="module-label">{module.label}</span>
                 <h3>{module.title}</h3>
                 <p>{module.text}</p>
                 {item && (
@@ -676,10 +655,10 @@ export function HomePage() {
           <div className="node-pipeline-motion-banner" aria-hidden="true">
             <div className="pipeline-banner-header">
               <span className="pipeline-live-tag">
-                <span className="pulse-dot" /> ALUR TERPADU DUAL-COMPASS VELA
+                ALUR TERPADU DUAL-COMPASS VELA
               </span>
               <span className="pipeline-latency">
-                EMPIRIS (CERULEAN) → LITERATUR (TERRACOTTA)
+                EMPIRIS ke LITERATUR
               </span>
             </div>
             <svg
@@ -700,28 +679,28 @@ export function HomePage() {
               <g className="node-group" transform="translate(40, 20)">
                 <rect width="140" height="70" rx="8" className="node-box" />
                 <circle cx="18" cy="24" r="4.5" className="node-port" />
-                <text x="32" y="28" className="node-title">01 · DATASET</text>
+                <text x="32" y="28" className="node-title">DATASET</text>
                 <text x="18" y="50" className="node-sub">CSV, Excel, HF, Kaggle</text>
               </g>
 
               <g className="node-group" transform="translate(300, 20)">
                 <rect width="140" height="70" rx="8" className="node-box" />
                 <circle cx="18" cy="24" r="4.5" className="node-port" />
-                <text x="32" y="28" className="node-title">02 · 4-PILAR EDA</text>
+                <text x="32" y="28" className="node-title">4-PILAR EDA</text>
                 <text x="18" y="50" className="node-sub">10 Grafik, 16 Uji</text>
               </g>
 
               <g className="node-group" transform="translate(560, 20)">
                 <rect width="140" height="70" rx="8" className="node-box active-node" />
                 <circle cx="18" cy="24" r="4.5" className="node-port active-port" />
-                <text x="32" y="28" className="node-title">03 · NODE &amp; AI</text>
+                <text x="32" y="28" className="node-title">NODE &amp; AI</text>
                 <text x="18" y="50" className="node-sub">117+ Node, Tanya VELA</text>
               </g>
 
               <g className="node-group" transform="translate(820, 20)">
                 <rect width="140" height="70" rx="8" className="node-box literatur-node" />
                 <circle cx="18" cy="24" r="4.5" className="node-port literatur-port" />
-                <text x="32" y="28" className="node-title">04 · PUSTAKA &amp; A4</text>
+                <text x="32" y="28" className="node-title">PUSTAKA &amp; A4</text>
                 <text x="18" y="50" className="node-sub">SINTA, Gap, PDF A4</text>
               </g>
             </svg>
@@ -729,7 +708,6 @@ export function HomePage() {
 
           <div className="workflow-layout">
             <div className="workflow-copy">
-              <span className="eyebrow">Workspace Studio · Visual &amp; Kode</span>
               <h2>
                 Susun alurnya.
                 <br />
@@ -794,7 +772,7 @@ export function HomePage() {
       >
         <div className="section-heading centered-heading">
           <span className="eyebrow">
-            <Activity size={13} className="motion-pulse-icon" /> Pratinjau Antarmuka VELA
+            <Activity size={13} /> Pratinjau Antarmuka VELA
           </span>
           <h2 id="preview-heading">
             Dirancang untuk presisi.
@@ -802,7 +780,7 @@ export function HomePage() {
             <span>Disusun untuk alur riset.</span>
           </h2>
           <p>
-            Dokumentasi visual antarmuka asli VELA Web di seluruh tahapan kerja — dari Overview, Tanya VELA AI, 4 Pilar Analisis, Vision, hingga Pustaka SINTA/Scopus dan Laporan A4.
+            Dokumentasi visual antarmuka asli VELA Web di seluruh tahapan kerja: Overview, Tanya VELA AI, 4 Pilar Analisis, Vision, hingga Pustaka SINTA/Scopus dan Laporan A4.
           </p>
         </div>
 
@@ -969,7 +947,6 @@ export function HomePage() {
         <div className="site-container">
           <div className="section-heading">
             <div>
-              <span className="eyebrow">Ekosistem &amp; Ekstensi Modular</span>
               <h2 id="addons-heading">
                 Ekosistem VELA.
                 <br />
@@ -977,7 +954,7 @@ export function HomePage() {
               </h2>
             </div>
             <p>
-              VELA hadir lengkap sejak awal dengan konektor dataset, literatur, AI, dan studio analisis bawaan. Katalog ini mendokumentasikan arsitektur ekstensi resmi untuk riset lanjutan.
+              VELA hadir lengkap sejak awal dengan konektor dataset, literatur, AI, dan studio analisis bawaan untuk riset lanjutan.
             </p>
           </div>
 
@@ -1037,12 +1014,9 @@ export function HomePage() {
               aria-label="Status katalog ekstensi eksternal VELA"
             >
               <div className="addons-empty-main">
-                <span className="addons-status-pill">
-                  Status katalog · Diperiksa {addonsCatalogMeta.lastChecked}
-                </span>
                 <h3>Seluruh integrasi inti sudah tertanam di dalam VELA.</h3>
                 <p>
-                  Hingga pembaruan terakhir, belum ada paket add-on pihak ketiga mandiri yang diterbitkan terpisah dari repositori inti VELA. Semua kapabilitas utama dapat langsung digunakan tanpa pemasangan ekstensi tambahan.
+                  Semua kapabilitas utama dapat langsung digunakan di browser tanpa pemasangan paket tambahan.
                 </p>
                 <p className="addons-builtin-note">
                   Konektor katalog publik{' '}
@@ -1060,51 +1034,49 @@ export function HomePage() {
                   langsung di dalam ekosistem VELA.
                 </p>
                 <div className="addons-empty-actions">
-                  <a
-                    className="button secondary"
-                    href={addonsCatalogMeta.mainRepositoryUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <Github size={16} />
-                    <span>Periksa repositori VELA</span>
+                  <Link className="button secondary" to="/node-editor?preview">
+                    <Workflow size={16} strokeWidth={1.6} />
+                    <span>Buka Visual Node Editor</span>
+                    <ArrowRight size={15} />
+                  </Link>
+                  <Link className="inline-link" to="/editor?preview">
+                    <span>Buka Editor Python Pyodide</span>
                     <ArrowUpRight size={15} />
-                  </a>
-                  <a
-                    className="inline-link"
-                    href={addonsCatalogMeta.submissionIssuesUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span>Usulkan ekstensi lewat GitHub Issues</span>
-                    <ArrowUpRight size={15} />
-                  </a>
+                  </Link>
                 </div>
               </div>
 
               <div className="addons-verification-box">
-                <h4>Kriteria verifikasi ekstensi</h4>
+                <h4>Standar arsitektur modul VELA</h4>
                 <p>
-                  Setiap ekstensi komunitas wajib memenuhi empat standar sebelum masuk katalog resmi VELA:
+                  Setiap integrasi modul mengikuti empat prinsip kualitas antarmuka dan keandalan komputasi:
                 </p>
                 <ul className="check-list">
-                  {addonsCatalogMeta.verificationCriteria.map((criterion) => (
-                    <li key={criterion}>
-                      <Check size={15} />
-                      <span>{criterion}</span>
-                    </li>
-                  ))}
+                  <li>
+                    <Check size={15} />
+                    <span>Integrasi langsung dengan state dataset aktif &amp; IndexedDB lokal.</span>
+                  </li>
+                  <li>
+                    <Check size={15} />
+                    <span>Pemisahan akreditasi SINTA 1-6 secara akurat dari indeks DOAJ &amp; Scopus.</span>
+                  </li>
+                  <li>
+                    <Check size={15} />
+                    <span>Ekspor grafik standar publikasi ilmiah (PNG &amp; SVG) bebas tema web.</span>
+                  </li>
+                  <li>
+                    <Check size={15} />
+                    <span>Kompatibel lintas Editor Python Pyodide, Visual Node Editor, &amp; Laporan A4.</span>
+                  </li>
                 </ul>
                 <dl className="addons-schema-preview">
                   <div>
                     <dt>Cakupan ekosistem</dt>
-                    <dd>Plugin Node ML · Konektor AI/Literatur · Preset .vela.json · Studio DKB</dd>
+                    <dd>Plugin Node ML, Konektor AI/Literatur, Preset .vela.json, Studio DKB</dd>
                   </div>
                   <div>
-                    <dt>Sumber rujukan</dt>
-                    <dd>
-                      GitHub {platformMeta.repositorySlug}
-                    </dd>
+                    <dt>Penyimpanan</dt>
+                    <dd>IndexedDB Lokal (Tanpa Login)</dd>
                   </div>
                 </dl>
               </div>
@@ -1116,14 +1088,13 @@ export function HomePage() {
       <section id="access" className="download-section">
         <div className="site-container download-layout">
           <div>
-            <span className="eyebrow">Akses Instan · Ruang Kerja Web</span>
             <h2>
               Siap menavigasi
               <br />
               <span>data &amp; literatur Anda?</span>
             </h2>
             <p>
-              Masuk langsung ke ruang kerja VELA Web dari browser yang sama, atau coba data contoh untuk menjelajahi seluruh fitur analisis data dan literatur ilmiah secara instan.
+              Masuk langsung ke ruang kerja VELA Web dari browser yang sama, atau muat data contoh untuk menjelajahi seluruh fitur analisis data dan literatur ilmiah.
             </p>
             <div className="download-facts">
               <span>
@@ -1136,21 +1107,20 @@ export function HomePage() {
               </span>
               <span>
                 <Code2 size={17} />
-                MIT Open Source
+                Akses Terbuka
               </span>
             </div>
 
             <div className="web-access-box">
               <div className="web-access-header">
-                <span className="badge-beta badge-literatur">INSTAN</span>
-                <strong>Coba Mode Pratinjau Tanpa Backend</strong>
+                <strong>Pratinjau dengan Data Contoh (18.420 Baris)</strong>
               </div>
               <p>
-                Eksplorasi seluruh tampilan Overview, Analisis 4 Pilar, ML Intelligence, Laporan A4, Editor Python Pyodide, dan Tanya VELA memakai dataset contoh 18.420 baris secara instan.
+                Eksplorasi seluruh tampilan Overview, Analisis 4 Pilar, ML Intelligence, Laporan A4, Editor Python Pyodide, dan Tanya VELA memakai dataset contoh tanpa perlu mengunggah file sendiri.
               </p>
-              <Link className="button primary web-button" to={workspacePreviewPath}>
-                <Sparkles size={15} />
-                <span>Buka Mode Pratinjau</span>
+              <Link className="button secondary web-button" to={workspacePreviewPath}>
+                <FileSpreadsheet size={15} strokeWidth={1.6} />
+                <span>Muat Data Contoh</span>
                 <ArrowRight size={15} />
               </Link>
             </div>
@@ -1164,11 +1134,11 @@ export function HomePage() {
                 </span>
                 <div className="download-card-title-group">
                   <strong>VELA Web Workspace</strong>
-                  <small>Terintegrasi langsung · Dual-Compass Observatory</small>
+                  <small>Dual-Compass Research Observatory</small>
                 </div>
               </div>
               <div className="download-file">
-                {platformMeta.webStack} · {platformMeta.desktopParity}
+                {platformMeta.webStack}
               </div>
               <dl className="release-facts">
                 <div>
@@ -1180,18 +1150,18 @@ export function HomePage() {
                   <dd>{features.length} Ruang Kerja</dd>
                 </div>
                 <div>
-                  <dt>Lisensi</dt>
-                  <dd>MIT (Gratis)</dd>
+                  <dt>Penyimpanan</dt>
+                  <dd>IndexedDB Lokal</dd>
                 </div>
               </dl>
               <Link className="button primary full-width" to={workspacePath}>
-                <Compass size={16} />
-                <span>Masuk ke Workspace VELA</span>
+                <Compass size={16} strokeWidth={1.7} />
+                <span>Buka Workspace VELA</span>
                 <ArrowRight size={15} />
               </Link>
               <p className="download-origin">
                 <ShieldCheck size={14} />
-                Terhubung langsung dalam satu aplikasi · Tanpa login
+                Terhubung langsung dalam satu aplikasi tanpa login
               </p>
             </div>
           </div>
@@ -1200,7 +1170,6 @@ export function HomePage() {
 
       <section id="requirements" className="site-container requirements-section-new">
         <div>
-          <span className="eyebrow">Spesifikasi Lingkungan</span>
           <h2>
             Pastikan perangkat
             <br />
@@ -1233,7 +1202,6 @@ export function HomePage() {
 
       <section id="faq" className="site-container faq-new">
         <div>
-          <span className="eyebrow">Hal yang mungkin Anda tanyakan</span>
           <h2>
             Sebelum melangkah
             <br />

@@ -1,5 +1,5 @@
 import { useLocation } from "react-router-dom";
-import { Menu, Search, ChevronRight, RefreshCw, Sparkles } from "lucide-react";
+import { Menu, Search, ChevronRight, RefreshCw, MessageSquareText } from "lucide-react";
 import DatasetSwitcher from "../components/ui/DatasetSwitcher";
 import ThemeToggle from "../components/ui/ThemeToggle";
 import { useUiStore } from "../lib/store/useUiStore";
@@ -242,7 +242,7 @@ export default function Header({
           aria-label="Buka panel asisten Tanya VELA (Ctrl+J)"
           title="Tanya VELA Copilot (Ctrl+J)"
         >
-          <Sparkles size={13} strokeWidth={1.8} className="shrink-0" />
+          <MessageSquareText size={13} strokeWidth={1.8} className="shrink-0" />
           <span className="hidden xl:inline">Tanya VELA</span>
         </button>
       </div>
