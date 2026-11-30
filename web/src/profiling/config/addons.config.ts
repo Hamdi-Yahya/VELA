@@ -70,6 +70,6 @@ export const addonsCatalogMeta = {
     'Repositori publik tersedia, aktif, dan memiliki lisensi terbuka yang jelas.',
     'Dokumentasi menjelaskan keterkaitan langsung dengan API atau alur kerja VELA.',
     'Tautan panduan instalasi, skema node, atau berkas template dapat diuji valid.',
-    'Rentang kompatibilitas versi VELA (mis. VELA Web v7.0 / FastAPI Engine) tercantum jelas.',
+    'Rentang kompatibilitas dengan VELA Web dan FastAPI Engine tercantum jelas.',
   ],
 };

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, ArrowUpRight, Compass, Sparkles } from 'lucide-react';
-import { workspacePath, workspacePreviewPath, platformMeta } from '../config/site.config';
+import { workspacePath, workspacePreviewPath } from '../config/site.config';
 import { ThemeToggle } from './ThemeToggle';
 
 export function Brand() {
@@ -50,8 +50,8 @@ export function SiteHeader({ isTeam }: { isTeam: boolean }) {
     { to: '/#features', label: 'Fitur' },
     { to: '/#preview', label: 'Pratinjau' },
     { to: '/#addons', label: 'Ekosistem' },
-    { to: '/#github', label: 'Repositori' },
-    { to: '/tim', label: 'Tim Pengembang' },
+    { to: '/#access', label: 'Akses' },
+    { to: '/#faq', label: 'FAQ' },
   ];
 
   return (
@@ -120,10 +120,6 @@ export function SiteHeader({ isTeam }: { isTeam: boolean }) {
               <span className="badge-beta">Live</span>
               <ArrowUpRight size={17} />
             </Link>
-            <Link to="/#installation" onClick={() => setOpen(false)}>
-              Panduan instalasi lokal
-              <ArrowUpRight size={17} />
-            </Link>
             <Link to={workspacePath} onClick={() => setOpen(false)}>
               Buka Workspace VELA Web
               <Compass size={17} />
@@ -155,7 +151,7 @@ export function SiteFooter() {
             <span>Platform</span>
             <Link to="/#features">Fitur &amp; Modul VELA</Link>
             <Link to={workspacePath}>
-              Buka VELA Web <span className="badge-beta">{platformMeta.version}</span>
+              Buka VELA Web
             </Link>
             <Link to={workspacePreviewPath}>Coba Data Pratinjau</Link>
             <Link to="/#addons">Ekosistem &amp; Plugin</Link>
@@ -163,15 +159,14 @@ export function SiteFooter() {
           </div>
           <div className="footer-link-group">
             <span>Di balik VELA</span>
-            <Link to="/tim">Tim pengembang</Link>
-            <Link to="/#github">Repositori &amp; kode sumber</Link>
             <Link to="/tentang">Filosofi &amp; glosarium VELA</Link>
+            <Link to="/pengaturan">Pengaturan &amp; aksesibilitas</Link>
           </div>
           <div className="footer-link-group">
             <span>Informasi</span>
-            <Link to="/#installation">Panduan instalasi lokal</Link>
+            <Link to="/#access">Akses VELA Web</Link>
+            <Link to="/#requirements">Spesifikasi sistem</Link>
             <Link to="/#faq">FAQ &amp; privasi</Link>
-            <Link to="/#access">Akses Web &amp; Desktop</Link>
           </div>
         </div>
         <div className="footer-baseline">

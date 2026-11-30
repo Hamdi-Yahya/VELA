@@ -9,10 +9,7 @@ import { HomePage } from "./profiling/pages/HomePage";
 import AppShell from "./app/AppShell";
 import Overview from "./pages/overview/Overview";
 
-// Lazy-load halaman tim & seluruh modul workspace VELA kecuali beranda & Overview
-const TeamPage = lazy(() =>
-  import("./profiling/pages/TeamPage").then((m) => ({ default: m.TeamPage }))
-);
+// Lazy-load seluruh modul workspace VELA kecuali beranda & Overview
 const DatasetSearch = lazy(() => import("./pages/dataset-search/DatasetSearch"));
 const Dataset = lazy(() => import("./pages/dataset/Dataset"));
 const Analysis = lazy(() => import("./pages/analysis/Analysis"));
@@ -35,20 +32,13 @@ function PageLoader() {
 }
 
 export const router = createBrowserRouter([
-  // Website Profiling VELA (Beranda & Tim Pengembang)
+  // Website Profiling VELA (Beranda)
   {
     path: "/",
     element: <ProfilingLayout />,
     children: [
       { index: true, element: <HomePage /> },
-      {
-        path: "tim",
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <TeamPage />
-          </Suspense>
-        ),
-      },
+      { path: "tim", element: <Navigate to="/" replace /> },
     ],
   },
 

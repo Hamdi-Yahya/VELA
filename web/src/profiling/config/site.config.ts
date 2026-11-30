@@ -12,13 +12,13 @@ export const workspacePreviewPath = '/workspace?preview';
 export const platformMeta = {
   name: 'VELA',
   fullName: 'Visual Exploration & Literature Assistant',
-  version: 'v7.0',
-  releaseLabel: 'VELA Web v7.0 · Paritas Desktop',
+  version: '',
+  releaseLabel: 'VELA Web · Dual-Compass Research Observatory',
   license: 'MIT License (Open Source)',
   studio: 'Metriks Studio',
   webStack: 'React 19 · TypeScript · Vite · Tailwind CSS',
-  desktopParity: 'Python 3.11+ · FastAPI · PySide6 Desktop',
-  backendStack: 'FastAPI · Python 3.11+ · PySide6 Desktop',
+  desktopParity: 'FastAPI · Python 3.11+ · Pyodide WebAssembly',
+  backendStack: 'FastAPI · Python 3.11+',
   updated: 'November 2026',
   repositorySlug: 'Hamdi-Yahya / VELA',
 };

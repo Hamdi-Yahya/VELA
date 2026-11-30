@@ -178,7 +178,7 @@ export default function About() {
           </div>
           <dl className="grid grid-cols-[130px_1fr] gap-y-2.5 text-xs">
             <dt className="text-muted">Platform</dt>
-            <dd className="text-fg font-semibold">VELA Web v7.0</dd>
+            <dd className="text-fg font-semibold">VELA Web</dd>
             <dt className="text-muted">Author</dt>
             <dd className="text-fg font-medium">Abdul Muhis (Metriks Studio)</dd>
             <dt className="text-muted">Tim Desain &amp; Web</dt>
