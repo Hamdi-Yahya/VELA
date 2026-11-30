@@ -69,16 +69,16 @@
   --literatur-bg: #f5e5d8;
   --literatur-border: #e7cfc2;
 
-  /* Soft Pastel Surface Tints (Figcraft Cards) */
+  /* Soft Pastel Surface Tints (Warm Figcraft Cards — Zero Purple/Mauve) */
   --tint-peach: #f0e3dc;
   --tint-sage: #e6eee4;
   --tint-amber: #f4ebd8;
-  --tint-rose: #f3e3e4;
+  --tint-rose: #f6e7e2;
   --tint-sand: #f5e5d8;
 
   /* Semantic Status Tokens */
   --critical: #b42318;
-  --critical-bg: #f3e3e4;
+  --critical-bg: #fbeae7;
   --warning: #a8690f;
   --warning-bg: #f4ebd8;
   --good: #2e9e5b;
@@ -142,20 +142,20 @@
   --literatur-bg: #251d18;
   --literatur-border: rgba(231, 110, 63, 0.28);
 
-  /* Soft Pastel Surface Tints — Dark Mode */
+  /* Soft Pastel Surface Tints — Dark Mode (Warm Terracotta/Earth, Zero Purple) */
   --tint-peach: #251d18;
-  --tint-sage: #1c3326;
-  --tint-amber: #39341c;
-  --tint-rose: #3b2230;
+  --tint-sage: #1c2c22;
+  --tint-amber: #2e2618;
+  --tint-rose: #2b1a16;
   --tint-sand: #251d18;
 
   /* Semantic Status Tokens */
   --critical: #f87171;
-  --critical-bg: #3b2230;
+  --critical-bg: #2e1714;
   --warning: #fbbf24;
-  --warning-bg: #39341c;
+  --warning-bg: #2e2618;
   --good: #4ade80;
-  --good-bg: #1c3326;
+  --good-bg: #1c2c22;
 
   /* Specular Top-Edge Luminance Stepping for Dark Mode */
   --card-shadow: inset 0 1px 0 rgba(255, 252, 247, 0.04);
@@ -176,7 +176,7 @@
 }
 
 .dark * {
-  scrollbar-color: rgba(148, 163, 184, 0.24) transparent;
+  scrollbar-color: rgba(215, 208, 199, 0.22) transparent;
 }
 
 @theme inline {
@@ -266,7 +266,7 @@
     --literatur-bg: #f5e5d8;
     --literatur-border: #e7cfc2;
     --critical: #b42318;
-    --critical-bg: #f3e3e4;
+    --critical-bg: #fbeae7;
     --warning: #a8690f;
     --warning-bg: #f4ebd8;
     --good: #2e9e5b;

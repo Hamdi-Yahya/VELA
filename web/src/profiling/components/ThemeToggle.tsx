@@ -2,7 +2,7 @@ import { Moon, Sun } from 'lucide-react';
 import { useUiStore } from '../../lib/store/useUiStore';
 import { applyTheme } from '../../lib/store/theme';
 
-/** Toggle tema Profiling VELA — tersinkron langsung dengan tema Workspace VELA */
+/** Toggle tema Profiling VELA : tersinkron langsung dengan tema Workspace VELA */
 export function ThemeToggle() {
   const theme = useUiStore((s) => s.theme);
   const setTheme = useUiStore((s) => s.setTheme);

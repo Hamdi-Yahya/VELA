@@ -180,7 +180,7 @@ export default function Tour() {
             width: rect.width + 8,
             height: rect.height + 8,
             borderRadius: "var(--radius-md)",
-            boxShadow: "0 0 0 4px rgba(14, 165, 233, 0.22)",
+            boxShadow: "0 0 0 4px rgba(231, 110, 63, 0.24)",
           }}
         />
       )}

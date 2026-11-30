@@ -61,7 +61,7 @@ export default function About() {
         overline="Identitas & Filosofi"
         compass="empiris"
         title="Tentang VELA"
-        lead="Visual Exploration & Literature Assistant — platform riset SaaS modern yang menyatukan eksplorasi data empiris, pemodelan machine learning berbasis visual, dan navigasi literatur akademik."
+        lead="Visual Exploration & Literature Assistant: ruang kerja riset untuk eksplorasi data empiris, pemodelan machine learning visual, dan navigasi literatur akademik."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -152,7 +152,7 @@ export default function About() {
                 </div>
                 <p className="text-xs text-fg-2 leading-relaxed">
                   Menandakan pendekatan analisis yang presisi secara metodologis
-                  namun tetap ramah pengguna (<em>user-centric</em>) —
+                  namun tetap ramah pengguna (<em>user-centric</em>),
                   menjembatani kerumitan algoritma <em>node-based</em> machine
                   learning dengan antarmuka visual yang jernih dan intuitif.
                 </p>

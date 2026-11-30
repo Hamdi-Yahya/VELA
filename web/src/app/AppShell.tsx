@@ -61,7 +61,7 @@ export default function AppShell() {
   }, [apiStatus]);
 
   return (
-    <div className="flex min-h-screen bg-[var(--shell-bg)] text-fg print:bg-white">
+    <div className="flex min-h-[100dvh] bg-[var(--shell-bg)] text-fg print:bg-white">
       <a href="#main-content" className="skip-link">
         Lewati ke konten
       </a>
