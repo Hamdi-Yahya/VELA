@@ -2,6 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 type ButtonVariant =
   | "primary"
+  | "dark"
   | "secondary"
   | "ghost"
   | "danger-outline"
@@ -18,6 +19,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
+    "bg-[var(--empiris-vivid)] text-[#fffcf7] border border-[var(--empiris-vivid)] [@media(hover:hover)]:hover:opacity-92 disabled:opacity-40",
+  dark:
     "bg-inverse text-on-inverse border border-inverse [@media(hover:hover)]:hover:opacity-92 disabled:opacity-40",
   secondary:
     "bg-surface border border-line text-fg [@media(hover:hover)]:hover:border-fg/30 [@media(hover:hover)]:hover:bg-subtle/60 disabled:opacity-40",

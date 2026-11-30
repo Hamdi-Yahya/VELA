@@ -8,21 +8,13 @@ export type CardTone =
   | "empiris"
   | "literatur";
 
-const TONE_BORDER: Record<CardTone, string> = {
-  default: "border-line",
-  critical: "border-critical/30",
-  warning: "border-warning/30",
-  good: "border-good/30",
-  empiris: "border-empiris-border",
-  literatur: "border-literatur-border",
-};
-
-const TONE_TOP_ACCENT: Partial<Record<CardTone, string>> = {
-  critical: "bg-critical",
-  warning: "bg-warning",
-  good: "bg-good",
-  empiris: "bg-empiris-vivid",
-  literatur: "bg-literatur-vivid",
+const TONE_SURFACE: Record<CardTone, string> = {
+  default: "bg-surface border-line",
+  critical: "bg-[var(--tint-rose)] border-critical/25",
+  warning: "bg-[var(--tint-amber)] border-warning/25",
+  good: "bg-[var(--tint-sage)] border-good/25",
+  empiris: "bg-surface border-line",
+  literatur: "bg-[var(--tint-sand)] border-literatur-border",
 };
 
 interface CardProps extends HTMLAttributes<HTMLDivElement> {
@@ -38,7 +30,7 @@ const PADDING = {
   lg: "p-5 sm:p-6",
 };
 
-/** Card VELA — permukaan presisi berlapis dengan top-hairline Dual-Compass & elevasi optik */
+/** Card VELA — permukaan hangat presisi sesuai desain Figcraft */
 export default function Card({
   tone = "default",
   padding = "md",
@@ -48,32 +40,24 @@ export default function Card({
   style,
   ...props
 }: CardProps) {
-  const accentBar = TONE_TOP_ACCENT[tone];
-
   return (
     <div
       {...props}
       className={[
-        "relative bg-surface border overflow-hidden",
+        "relative border overflow-hidden",
         interactive
           ? "vela-card-interactive [@media(hover:hover)]:hover:border-empiris/45"
           : "",
-        TONE_BORDER[tone],
+        TONE_SURFACE[tone],
         PADDING[padding],
         className,
       ].join(" ")}
       style={{
-        borderRadius: "var(--radius-md)",
+        borderRadius: "var(--radius-lg)",
         boxShadow: "var(--card-shadow)",
         ...style,
       }}
     >
-      {accentBar && (
-        <span
-          aria-hidden
-          className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] ${accentBar} opacity-90`}
-        />
-      )}
       {children}
     </div>
   );

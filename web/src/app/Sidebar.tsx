@@ -47,7 +47,7 @@ type NavGroup = {
 
 const GROUPS: NavGroup[] = [
   {
-    label: "Kompas Utama",
+    label: "Ruang Kerja",
     compass: "neutral",
     items: [
       {
@@ -55,12 +55,6 @@ const GROUPS: NavGroup[] = [
         label: "Overview",
         hint: "Peta kondisi riset, unggah data, dan langkah berikutnya",
         icon: <LayoutDashboard size={15} strokeWidth={1.7} />,
-      },
-      {
-        to: "/tanya-vela",
-        label: "Tanya VELA",
-        hint: "Asisten AI riset & penjelasan akademik dataset/pustaka (Ctrl+J)",
-        icon: <Sparkles size={15} strokeWidth={1.7} />,
       },
     ],
   },
@@ -70,7 +64,7 @@ const GROUPS: NavGroup[] = [
     items: [
       {
         to: "/cari-dataset",
-        label: "Cari Dataset",
+        label: "Dataset Search",
         hint: "Telusuri dataset publik dari Hugging Face, Kaggle, Zenodo, OpenML",
         icon: <Search size={15} strokeWidth={1.7} />,
       },
@@ -83,7 +77,7 @@ const GROUPS: NavGroup[] = [
       },
       {
         to: "/analisis",
-        label: "Analisis",
+        label: "Analysis",
         hint: "Kesehatan data, profil distribusi, korelasi, dan uji statistik",
         icon: <BarChart2 size={15} strokeWidth={1.7} />,
         needsDataset: true,
@@ -97,19 +91,19 @@ const GROUPS: NavGroup[] = [
       },
       {
         to: "/vision",
-        label: "Vision",
+        label: "Vision Intelligence",
         hint: "Audit kesiapan dataset citra, video, atau arsip ZIP",
         icon: <Eye size={15} strokeWidth={1.7} />,
       },
     ],
   },
   {
-    label: "Eksplorasi Literatur",
+    label: "Riset & Publikasi",
     compass: "literatur",
     items: [
       {
         to: "/riset",
-        label: "Pustaka & SINTA",
+        label: "Academic Research",
         hint: "Cari paper akademik dan verifikasi akreditasi jurnal SINTA/Scopus",
         icon: <BookOpen size={15} strokeWidth={1.7} />,
       },
@@ -121,7 +115,7 @@ const GROUPS: NavGroup[] = [
       },
       {
         to: "/laporan",
-        label: "Laporan",
+        label: "Research Report",
         hint: "Susun laporan riset A4 siap cetak PDF atau ekspor HTML",
         icon: <FileText size={15} strokeWidth={1.7} />,
         needsDataset: true,
@@ -129,14 +123,20 @@ const GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "Workspace Studio",
+    label: "Alat Tambahan",
     compass: "empiris",
     items: [
       {
         to: "/editor",
-        label: "Editor Analisis",
+        label: "Editor Analysis",
         hint: "Notebook Python interaktif (Pyodide) langsung di browser",
         icon: <Code2 size={15} strokeWidth={1.7} />,
+      },
+      {
+        to: "/tanya-vela",
+        label: "Tanya VELA",
+        hint: "Asisten AI riset & penjelasan akademik dataset/pustaka (Ctrl+J)",
+        icon: <Sparkles size={15} strokeWidth={1.7} />,
       },
       {
         to: "/node-editor",
@@ -163,8 +163,8 @@ const FOOTER_ITEMS: NavItem[] = [
   },
   {
     to: "/tentang",
-    label: "Tentang VELA",
-    hint: "Filosofi VELA, glosarium istilah riset, dan penyimpanan lokal",
+    label: "Tentang & Bantuan",
+    hint: "Panduan alur kerja, filosofi VELA, glosarium istilah, dan kredit",
     icon: <Info size={15} strokeWidth={1.7} />,
   },
 ];
@@ -228,24 +228,24 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
 
     const activeSurface =
       compass === "literatur"
-        ? "bg-surface text-fg font-semibold border border-literatur-border/80"
+        ? "bg-[#2a2520] text-[#fffcf7] font-semibold"
         : compass === "empiris"
-          ? "bg-surface text-fg font-semibold border border-empiris-border/80"
-          : "bg-surface text-fg font-semibold border border-line";
+          ? "bg-[#2a2520] text-[#fffcf7] font-semibold"
+          : "bg-[#2a2520] text-[#fffcf7] font-semibold";
 
     const activeDotColor =
       compass === "literatur"
-        ? "bg-literatur-vivid"
+        ? "bg-[#ea580c]"
         : compass === "empiris"
-          ? "bg-empiris-vivid"
-          : "bg-line-strong";
+          ? "bg-[#fffcf7]"
+          : "bg-[#fffcf7]";
 
     const activeIconClass =
       compass === "literatur"
-        ? "text-literatur"
+        ? "text-[#ea580c]"
         : compass === "empiris"
-          ? "text-empiris"
-          : "text-fg";
+          ? "text-[#fffcf7]"
+          : "text-[#fffcf7]";
 
     const linkEl = (
       <NavLink
@@ -257,7 +257,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           expanded ? "px-2.5" : "justify-center px-2",
           isActive
             ? activeSurface
-            : "border border-transparent text-fg-2 [@media(hover:hover)]:hover:bg-subtle/80 [@media(hover:hover)]:hover:text-fg",
+            : "border border-transparent text-[#80766d] hover:bg-[rgba(255,252,247,0.07)] hover:text-[#fffcf7]",
         ].join(" ")}
         style={{
           borderRadius: "var(--radius-sm)",
@@ -276,7 +276,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             expanded && isActive ? "ml-1" : "",
             isActive
               ? activeIconClass
-              : "text-muted [@media(hover:hover)]:group-hover:text-fg",
+              : "text-[#80766d] group-hover:text-[#fffcf7]",
           ].join(" ")}
         >
           {item.icon}
@@ -320,17 +320,17 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
               <Tooltip.Content
                 side="right"
                 sideOffset={10}
-                className="z-50 max-w-[230px] bg-surface border border-line px-3 py-2 text-left vela-popover-content"
+                className="z-50 max-w-[230px] bg-[#2a2520] border border-[rgba(255,252,247,0.12)] px-3 py-2 text-left vela-popover-content"
                 style={{
                   borderRadius: "var(--radius-sm)",
                   boxShadow: "var(--popover-shadow)",
                 }}
               >
-                <p className="text-xs font-semibold text-fg">
+                <p className="text-xs font-semibold text-[#fffcf7]">
                   {item.label}
                   {item.needsDataset && !hasDataset ? " (butuh dataset)" : ""}
                 </p>
-                <p className="text-[11.5px] text-muted mt-0.5 leading-snug">
+                <p className="text-[11.5px] text-[#80766d] mt-0.5 leading-snug">
                   {item.hint}
                 </p>
               </Tooltip.Content>
@@ -349,7 +349,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
     return (
       <div className="flex flex-col h-full">
         {/* Brand Header 56px */}
-        <div className="flex items-center justify-between px-3.5 h-14 border-b border-line shrink-0">
+        <div className="flex items-center justify-between px-3.5 h-14 border-b border-[rgba(255,252,247,0.09)] shrink-0">
           {expanded ? (
             <NavLink
               to="/workspace"
@@ -357,10 +357,10 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
               className="flex items-center gap-2.5 min-w-0 group"
             >
               <div
-                className="w-8 h-8 flex items-center justify-center bg-surface border border-line shrink-0 transition-transform duration-150 group-hover:scale-[1.03]"
+                className="w-9 h-9 flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-[1.03]"
                 style={{
                   borderRadius: "var(--radius-sm)",
-                  boxShadow: "var(--card-shadow)",
+                  background: "#0e0c0b",
                 }}
               >
                 <img
@@ -370,27 +370,21 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
                 />
               </div>
               <div className="flex flex-col min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[14.5px] font-extrabold text-fg tracking-[0.07em] leading-none font-display">
-                    VELA
-                  </span>
-                  <span className="inline-flex items-center gap-0.5" aria-hidden>
-                    <span className="w-1.5 h-1.5 rounded-full bg-empiris-vivid" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-literatur-vivid" />
-                  </span>
-                </div>
-                <span className="text-[10.5px] text-muted truncate leading-tight mt-0.5">
-                  Research Observatory
+                <span className="text-[14.5px] font-extrabold text-[#fffcf7] tracking-[0.07em] leading-none font-display">
+                  VELA
+                </span>
+                <span className="text-[10.5px] text-[#93877d] truncate leading-tight mt-0.5">
+                  Visual Exploration &amp; Literature Assistant
                 </span>
               </div>
             </NavLink>
           ) : (
             <NavLink
               to="/workspace"
-              className="mx-auto w-8 h-8 flex items-center justify-center bg-surface border border-line"
+              className="mx-auto w-9 h-9 flex items-center justify-center"
               style={{
                 borderRadius: "var(--radius-sm)",
-                boxShadow: "var(--card-shadow)",
+                background: "#0e0c0b",
               }}
               title="VELA — Overview Workspace"
             >
@@ -406,7 +400,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             <button
               type="button"
               onClick={onCloseMobile}
-              className="vela-pressable text-muted hover:text-fg hover:bg-subtle p-1.5 ml-auto cursor-pointer"
+              className="vela-pressable text-[#80766d] hover:text-[#fffcf7] hover:bg-[rgba(255,252,247,0.07)] p-1.5 ml-auto cursor-pointer"
               style={{ borderRadius: "var(--radius-xs)" }}
               aria-label="Tutup menu"
             >
@@ -417,7 +411,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
               <button
                 type="button"
                 onClick={toggle}
-                className="vela-pressable text-muted hover:text-fg hover:bg-subtle p-1.5 ml-auto cursor-pointer"
+                className="vela-pressable text-[#80766d] hover:text-[#fffcf7] hover:bg-[rgba(255,252,247,0.07)] p-1.5 ml-auto cursor-pointer"
                 style={{ borderRadius: "var(--radius-xs)" }}
                 aria-label="Ciutkan sidebar"
                 title="Ciutkan sidebar"
@@ -434,7 +428,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             <button
               type="button"
               onClick={toggle}
-              className="vela-pressable w-full flex items-center justify-center py-1.5 text-muted hover:text-fg hover:bg-subtle cursor-pointer"
+              className="vela-pressable w-full flex items-center justify-center py-1.5 text-[#80766d] hover:text-[#fffcf7] hover:bg-[rgba(255,252,247,0.07)] cursor-pointer"
               style={{ borderRadius: "var(--radius-xs)" }}
               aria-label="Perluas sidebar"
               title="Perluas sidebar"
@@ -454,14 +448,14 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
                   navigate("/dataset");
                   if (isMobile) onCloseMobile();
                 }}
-                className="vela-pressable w-full text-left p-2.5 bg-surface hover:border-empiris-border border border-line cursor-pointer group"
+                className="vela-pressable w-full text-left p-2.5 hover:border-[rgba(255,252,247,0.18)] border border-[rgba(255,252,247,0.09)] cursor-pointer group"
                 style={{
                   borderRadius: "var(--radius-sm)",
-                  boxShadow: "var(--card-shadow)",
+                  background: "rgba(255,252,247,0.05)",
                 }}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.04em] text-empiris">
+                  <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#ea580c]">
                     <FileSpreadsheet size={12} strokeWidth={1.8} />
                     Dataset aktif
                   </span>
@@ -485,14 +479,14 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
                     />
                     <ChevronRight
                       size={12}
-                      className="text-muted group-hover:text-fg group-hover:translate-x-0.5 transition-transform duration-150"
+                      className="text-[#80766d] group-hover:text-[#fffcf7] group-hover:translate-x-0.5 transition-transform duration-150"
                     />
                   </span>
                 </div>
-                <p className="text-[12.5px] font-semibold text-fg truncate mt-1.5">
+                <p className="text-[12.5px] font-semibold text-[#fffcf7] truncate mt-1.5">
                   {analysis.filename}
                 </p>
-                <p className="text-[11px] text-muted tabular-nums mt-0.5">
+                <p className="text-[11px] text-[#80766d] tabular-nums mt-0.5">
                   {formatInt(analysis.profile.rows)} baris ·{" "}
                   {formatInt(analysis.profile.columns)} kolom
                 </p>
@@ -504,17 +498,17 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
                   navigate("/workspace");
                   if (isMobile) onCloseMobile();
                 }}
-                className="vela-pressable w-full text-left px-3 py-2.5 bg-surface/80 hover:bg-empiris-bg/60 border border-dashed border-line hover:border-empiris-border cursor-pointer group"
+                className="vela-pressable w-full text-left px-3 py-2.5 hover:border-[rgba(255,252,247,0.18)] border border-dashed border-[rgba(255,252,247,0.09)] hover:bg-[rgba(255,252,247,0.05)] cursor-pointer group"
                 style={{ borderRadius: "var(--radius-sm)" }}
               >
-                <div className="flex items-center justify-between gap-2 text-xs font-medium text-fg-2 group-hover:text-empiris">
+                <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#80766d] group-hover:text-[#fffcf7]">
                   <span className="inline-flex items-center gap-2 min-w-0">
                     <Upload size={13} strokeWidth={1.7} className="shrink-0" />
                     <span className="truncate">Muat dataset CSV…</span>
                   </span>
                   <ChevronRight
                     size={12}
-                    className="text-muted group-hover:text-empiris shrink-0"
+                    className="text-[#80766d] group-hover:text-[#fffcf7] shrink-0"
                   />
                 </div>
               </button>
@@ -530,15 +524,15 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           {GROUPS.map((group) => {
             const dotClass =
               group.compass === "empiris"
-                ? "bg-empiris-vivid"
+                ? "bg-[#fffcf7]"
                 : group.compass === "literatur"
-                  ? "bg-literatur-vivid"
+                  ? "bg-[#ea580c]"
                   : null;
 
             return (
               <div key={group.label}>
                 {expanded ? (
-                  <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted px-2.5 mb-1.5">
+                  <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#93877d] px-2.5 mb-1.5">
                     {dotClass && (
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${dotClass}`}
@@ -548,7 +542,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
                     {group.label}
                   </p>
                 ) : (
-                  <div className="h-px bg-line mx-2 mb-2" aria-hidden />
+                  <div className="h-px bg-[rgba(255,252,247,0.09)] mx-2 mb-2" aria-hidden />
                 )}
                 <ul className="flex flex-col gap-0.5">
                   {group.items.map((item) =>
@@ -560,8 +554,8 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           })}
         </nav>
 
-        {/* Footer items: Pengaturan & Tentang VELA */}
-        <div className="p-2.5 border-t border-line shrink-0">
+        {/* Footer items: Bantuan, Pengaturan, Tentang */}
+        <div className="p-2.5 border-t border-[rgba(255,252,247,0.09)] shrink-0">
           <ul className="flex flex-col gap-0.5">
             {FOOTER_ITEMS.map((item) =>
               renderLink(item, "neutral", expanded, isMobile)
@@ -577,8 +571,8 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
       {/* Desktop sidebar >= 1024px */}
       <aside
         data-tour="sidebar"
-        className="hidden lg:flex flex-col bg-rail border-r border-line h-screen sticky top-0 shrink-0 transition-[width] duration-[200ms] ease-out print:hidden"
-        style={{ width: collapsed ? 68 : 256 }}
+        className="hidden lg:flex flex-col border-r border-[rgba(255,252,247,0.09)] h-screen sticky top-0 shrink-0 transition-[width] duration-[200ms] ease-out print:hidden"
+        style={{ width: collapsed ? 68 : 256, background: "#1c1814" }}
       >
         {navContent(false)}
       </aside>
@@ -592,8 +586,8 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             aria-hidden
           />
           <aside
-            className="fixed inset-y-0 left-0 w-[272px] max-w-[85vw] bg-rail border-r border-line z-10 vela-drawer-left"
-            style={{ boxShadow: "var(--popover-shadow)" }}
+            className="fixed inset-y-0 left-0 w-[272px] max-w-[85vw] border-r border-[rgba(255,252,247,0.09)] z-10 vela-drawer-left"
+            style={{ background: "#1c1814", boxShadow: "var(--popover-shadow)" }}
           >
             {navContent(true)}
           </aside>

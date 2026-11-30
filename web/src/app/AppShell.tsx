@@ -61,7 +61,7 @@ export default function AppShell() {
   }, [apiStatus]);
 
   return (
-    <div className="flex min-h-screen bg-bg text-fg">
+    <div className="flex min-h-screen bg-[var(--shell-bg)] text-fg print:bg-white">
       <a href="#main-content" className="skip-link">
         Lewati ke konten
       </a>
@@ -71,52 +71,54 @@ export default function AppShell() {
         onCloseMobile={() => setMobileOpen(false)}
       />
 
-      <div className="flex flex-col flex-1 min-w-0">
-        <Header
-          onOpenMobileMenu={() => setMobileOpen(true)}
-          apiStatus={apiStatus}
-          onCheckApi={probe}
-        />
+      <div className="flex flex-col flex-1 min-w-0 lg:py-3 lg:pr-3 print:p-0">
+        <div className="flex flex-col flex-1 min-w-0 bg-[var(--canvas)] lg:rounded-[26px] border border-transparent dark:border-[rgba(255,252,247,0.08)] overflow-x-clip print:bg-white print:rounded-none print:border-0">
+          <Header
+            onOpenMobileMenu={() => setMobileOpen(true)}
+            apiStatus={apiStatus}
+            onCheckApi={probe}
+          />
 
-        {apiStatus === "down" && (
-          <div className="border-b border-line bg-warning-bg/65 px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-3 text-xs text-fg-2 print:hidden">
-            <span className="inline-flex items-center gap-2">
-              <AlertCircle
-                size={14}
-                strokeWidth={1.7}
-                className="text-warning shrink-0"
-                aria-hidden
-              />
-              <span>
-                Backend API belum aktif di port 8000 (atau server sedang bangun).{" "}
-                <strong className="text-fg font-semibold">
-                  Data contoh pratinjau &amp; Editor Analisis lokal
-                </strong>{" "}
-                tetap dapat langsung digunakan.
+          {apiStatus === "down" && (
+            <div className="mx-4 sm:mx-6 lg:mx-9 mt-2 rounded-xl border border-warning/30 bg-warning-bg/75 px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs text-fg-2 print:hidden">
+              <span className="inline-flex items-center gap-2">
+                <AlertCircle
+                  size={14}
+                  strokeWidth={1.7}
+                  className="text-warning shrink-0"
+                  aria-hidden
+                />
+                <span>
+                  Backend API belum aktif di port 8000 (atau server sedang bangun).{" "}
+                  <strong className="text-fg font-semibold">
+                    Data contoh pratinjau &amp; Editor Analisis lokal
+                  </strong>{" "}
+                  tetap dapat langsung digunakan.
+                </span>
               </span>
-            </span>
-            <button
-              type="button"
-              onClick={probe}
-              className="vela-pressable inline-flex items-center gap-1.5 px-2.5 py-1 border border-line bg-surface text-fg font-medium hover:border-fg/35 cursor-pointer"
-              style={{ borderRadius: "var(--radius-xs)" }}
-            >
-              <RefreshCw size={12} strokeWidth={1.6} />
-              Periksa ulang
-            </button>
-          </div>
-        )}
+              <button
+                type="button"
+                onClick={probe}
+                className="vela-pressable inline-flex items-center gap-1.5 px-2.5 py-1 border border-line bg-surface text-fg font-medium hover:border-fg/35 cursor-pointer"
+                style={{ borderRadius: "var(--radius-xs)" }}
+              >
+                <RefreshCw size={12} strokeWidth={1.6} />
+                Periksa ulang
+              </button>
+            </div>
+          )}
 
-        <main
-          id="main-content"
-          className={[
-            "flex-1 w-full mx-auto px-4 sm:px-6 lg:px-9 py-6 sm:py-9 print:max-w-none print:px-0 print:py-0",
-            isStudioWide ? "max-w-[1600px]" : "max-w-[1260px]",
-          ].join(" ")}
-          tabIndex={-1}
-        >
-          <Outlet />
-        </main>
+          <main
+            id="main-content"
+            className={[
+              "flex-1 w-full mx-auto px-4 sm:px-6 lg:px-9 pt-3 pb-8 sm:pb-10 print:max-w-none print:px-0 print:py-0",
+              isStudioWide ? "max-w-[1600px]" : "max-w-[1280px]",
+            ].join(" ")}
+            tabIndex={-1}
+          >
+            <Outlet />
+          </main>
+        </div>
       </div>
 
       <CommandPalette onCheckApi={probe} />
