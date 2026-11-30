@@ -43,6 +43,7 @@ from app.research.search import AcademicSearchEngine
 from app.research.trend_analyzer import ResearchTrendAnalyzer
 from backend.routers.ai import router as ai_router
 from backend.routers.analysis import router as analysis_router
+from backend.routers.dataset_download import router as dataset_download_router
 from backend.routers.graph import router as graph_router
 from backend.routers.jobs import router as jobs_router
 from backend.routers.ml import router as ml_router
@@ -104,11 +105,19 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["*"],
-    expose_headers=["X-Dora-Report", "Content-Disposition"],
+    expose_headers=[
+        "X-Dora-Report",
+        "X-Vela-Filename",
+        "X-Vela-Source",
+        "X-Vela-Truncated",
+        "X-Vela-Rows",
+        "Content-Disposition",
+    ],
 )
 
 app.include_router(jobs_router)
 app.include_router(analysis_router)
+app.include_router(dataset_download_router)
 app.include_router(ml_router)
 app.include_router(research_router)
 app.include_router(vision_router)

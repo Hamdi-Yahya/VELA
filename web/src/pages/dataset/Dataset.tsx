@@ -98,6 +98,7 @@ export default function Dataset() {
   const cleanReport = useDatasetStore((s) => s.cleanReport);
   const setDataset = useDatasetStore((s) => s.setDataset);
   const setCleanReport = useDatasetStore((s) => s.setCleanReport);
+  const clearDataset = useDatasetStore((s) => s.clear);
   const addToast = useUiStore((s) => s.addToast);
 
   const [selectedColumn, setSelectedColumn] = useState<ColumnStat | null>(null);
@@ -107,6 +108,7 @@ export default function Dataset() {
     null
   );
   const [confirmDropRows, setConfirmDropRows] = useState(false);
+  const [confirmDeleteActive, setConfirmDeleteActive] = useState(false);
   const [pendingDeleteVer, setPendingDeleteVer] =
     useState<DatasetVersionEntry | null>(null);
   const [advancedCleanOpen, setAdvancedCleanOpen] = useState(false);
@@ -456,6 +458,21 @@ export default function Dataset() {
                 </Button>
               </>
             )}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => navigate("/?ganti=1")}
+            >
+              Ganti dataset
+            </Button>
+            <Button
+              variant="danger-outline"
+              size="sm"
+              icon={<Trash2 size={13} strokeWidth={1.5} />}
+              onClick={() => setConfirmDeleteActive(true)}
+            >
+              Hapus dataset
+            </Button>
             <Button
               variant="primary"
               size="sm"
@@ -1139,6 +1156,22 @@ export default function Dataset() {
             : ""
         }
         confirmLabel="Hapus versi"
+      />
+
+      <ConfirmDialog
+        open={confirmDeleteActive}
+        onClose={() => setConfirmDeleteActive(false)}
+        onConfirm={() => {
+          const removedName = analysis.filename;
+          setConfirmDeleteActive(false);
+          clearDataset();
+          addToast(`Dataset “${removedName}” dihapus dari sesi aktif.`, "info");
+          navigate("/");
+        }}
+        dangerous
+        title="Hapus dataset yang sudah dianalisis?"
+        description={`Dataset “${analysis.filename}” beserta hasil analisis dan evaluasi ML pada sesi aktif akan dihapus. Kamu dapat mengunggah atau mencari dataset baru kapan saja.`}
+        confirmLabel="Ya, hapus dataset"
       />
     </div>
   );

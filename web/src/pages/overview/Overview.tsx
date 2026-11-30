@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
+  CheckCircle2,
   Compass,
   CopyX,
   Cpu,
@@ -13,6 +14,7 @@ import {
   FolderKanban,
   History,
   Network,
+  RefreshCw,
   RotateCcw,
   Search,
   ShieldCheck,
@@ -31,7 +33,7 @@ import StepIndicator from "../../components/ui/StepIndicator";
 import ScoreBar from "../../components/ui/ScoreBar";
 import ErrorState from "../../components/ui/ErrorState";
 import Term from "../../components/ui/Term";
-import { ConfirmDialog } from "../../components/ui/Dialog";
+import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
 import { analyzeDataset } from "../../lib/api/upload";
 import { useQuickClean } from "../../lib/hooks/useQuickClean";
 import { useDatasetStore } from "../../lib/store/useDatasetStore";
@@ -52,40 +54,57 @@ const WORKFLOW_BLUEPRINT = [
   {
     step: "01",
     compass: "empiris" as const,
-    title: "Impor & kamus data",
-    desc: "Deteksi delimiter, sheet Excel, tipe kolom, dan anomali awal secara otomatis.",
+    title: "Cari, unduh, atau unggah dataset",
+    desc: "Cari & unduh dataset publik (Hugging Face, Kaggle, OpenML, Zenodo) untuk langsung dianalisis, atau unggah file CSV/Excel/TSV/JSON milikmu di Overview.",
     to: "/cari-dataset",
-    action: "Cari dataset",
+    action: "Cari & unduh dataset",
   },
   {
     step: "02",
     compass: "empiris" as const,
-    title: "Audit 4 pilar & statistik",
-    desc: "Periksa nilai kosong, duplikat, outlier, korelasi, hingga 16 uji hipotesis.",
-    to: "/editor",
-    action: "Editor Python",
+    title: "Periksa kamus data & bersihkan",
+    desc: "Tinjau struktur kolom, pratinjau spreadsheet, lalu bersihkan nilai kosong, duplikat, atau nilai 0 lewat pembersihan cepat & Studio Pembersihan Lanjutan.",
+    to: "/dataset",
+    action: "Buka Dataset",
   },
   {
     step: "03",
     compass: "empiris" as const,
-    title: "Rekomendasi & uji ML",
-    desc: "Deteksi target otomatis, evaluasi model K-Fold, dan susun pipeline node.",
-    to: "/node-editor",
-    action: "Node Editor",
+    title: "Analisis, visualisasi & uji statistik",
+    desc: "Audit 4 pilar kualitas data, buat 10 jenis grafik (unduh PNG/SVG standar publikasi), cek matriks korelasi, dan jalankan 16 uji hipotesis inferensial.",
+    to: "/analisis",
+    action: "Buka Analisis",
   },
   {
     step: "04",
+    compass: "empiris" as const,
+    title: "Uji model ML atau pipeline node",
+    desc: "Deteksi tugas ML & kebocoran data otomatis, latih perbandingan model K-Fold CV, atau rangkai alur visual di Node Editor dan Editor Python.",
+    to: "/ml",
+    action: "Buka ML Intelligence",
+  },
+  {
+    step: "05",
     compass: "literatur" as const,
-    title: "Pustaka SINTA & laporan",
-    desc: "Cari jurnal, cek akreditasi SINTA/Scopus, petakan research gap, cetak A4.",
+    title: "Cari pustaka, SINTA & research gap",
+    desc: "Temukan paper akademik relevan dengan dataset, verifikasi akreditasi SINTA/Scopus, ekspor sitasi BibTeX/RIS, dan petakan celah penelitian.",
     to: "/riset",
-    action: "Buka Pustaka",
+    action: "Buka Pustaka & SINTA",
+  },
+  {
+    step: "06",
+    compass: "literatur" as const,
+    title: "Susun & cetak laporan akhir",
+    desc: "Gabungkan profil data, narasi metodologis, metrik evaluasi ML, daftar pustaka APA, dan research gap menjadi laporan A4 siap cetak PDF atau HTML.",
+    to: "/laporan",
+    action: "Susun Laporan Akhir",
   },
 ];
 
 /** Halaman Overview VELA — Observatory Onboarding & Active Dataset Command Center */
 export default function Overview() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const analysis = useDatasetStore((s) => s.analysis);
   const sourceFile = useDatasetStore((s) => s.sourceFile);
   const cleanReport = useDatasetStore((s) => s.cleanReport);
@@ -115,6 +134,16 @@ export default function Overview() {
   const [slowNotice, setSlowNotice] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDropRows, setConfirmDropRows] = useState(false);
+  const [replaceDialogOpen, setReplaceDialogOpen] = useState(false);
+  const [confirmDeleteDataset, setConfirmDeleteDataset] = useState(false);
+
+  // Buka otomatis dialog ganti dataset saat diarahkan lewat /?ganti=1
+  useEffect(() => {
+    if (searchParams.get("ganti") === "1" && analysis) {
+      setReplaceDialogOpen(true);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, analysis, setSearchParams]);
 
   const recentVersions = useLiveQuery(
     () =>
@@ -152,6 +181,7 @@ export default function Overview() {
       );
       setPhase("analyze");
       setDataset(result, file);
+      setReplaceDialogOpen(false);
       addToast(`Dataset ${result.filename} selesai dianalisis.`, "success");
     } catch (err) {
       setError(
@@ -430,17 +460,27 @@ export default function Overview() {
           </div>
         </div>
 
-        {/* 4-Stage Research Blueprint Strip */}
+        {/* 6-Stage Research Workflow Guide (Cari/Unduh Dataset → Laporan Akhir) */}
         <section className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-muted">
-              Alur kerja riset di VELA
-            </h2>
-            <span className="text-xs text-muted hidden sm:inline">
-              Dari data mentah hingga naskah laporan A4
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-muted">
+                Panduan langkah penggunaan VELA (01 → 06)
+              </h2>
+              <p className="text-xs text-fg-2 mt-0.5">
+                Ikuti urutan langkah berikut dari mencari/mengunduh dataset sampai mencetak laporan riset akhir.
+              </p>
+            </div>
+            <Button
+              variant="empiris"
+              size="sm"
+              icon={<Search size={12} strokeWidth={1.7} />}
+              onClick={() => navigate("/cari-dataset")}
+            >
+              Mulai dari Cari Dataset →
+            </Button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {WORKFLOW_BLUEPRINT.map((item) => (
               <button
                 key={item.step}
@@ -463,7 +503,7 @@ export default function Overview() {
                       ].join(" ")}
                       style={{ borderRadius: 6 }}
                     >
-                      {item.step}
+                      Langkah {item.step}
                     </span>
                     <ArrowUpRight
                       size={14}
@@ -580,8 +620,26 @@ export default function Overview() {
                 Unduh CSV
               </Button>
             )}
-            <Button variant="secondary" size="sm" onClick={clearDataset}>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<RefreshCw size={13} strokeWidth={1.6} />}
+              onClick={() => {
+                setError(null);
+                setReplaceDialogOpen(true);
+              }}
+              disabled={isCleaning || busy}
+            >
               Ganti dataset
+            </Button>
+            <Button
+              variant="danger-outline"
+              size="sm"
+              icon={<Trash2 size={13} strokeWidth={1.6} />}
+              onClick={() => setConfirmDeleteDataset(true)}
+              disabled={isCleaning || busy}
+            >
+              Hapus dataset
             </Button>
             <Button
               variant="primary"
@@ -1107,6 +1165,176 @@ export default function Overview() {
           </div>
         </Card>
       </section>
+
+      {/* Panduan Lengkap Langkah Penggunaan (01 → 06) */}
+      <Card padding="lg" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="vela-heading text-sm font-semibold text-fg">
+              Panduan langkah penggunaan (01 → 06)
+            </h2>
+            <p className="text-xs text-muted mt-0.5">
+              Pantau progres risetmu dari pencarian/unggah dataset hingga cetak laporan akhir. Klik langkah mana saja untuk membuka halamannya.
+            </p>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Search size={12} strokeWidth={1.6} />}
+            onClick={() => navigate("/cari-dataset")}
+          >
+            Cari dataset lain
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {WORKFLOW_BLUEPRINT.map((item) => {
+            const isDone =
+              item.step === "01"
+                ? true
+                : item.step === "02"
+                  ? !!cleanReport ||
+                    (missingCells === 0 && analysis.profile.duplicate_rows === 0)
+                  : item.step === "03"
+                    ? summary.criticalCount === 0
+                    : item.step === "04"
+                      ? !!mlEvaluation
+                      : item.step === "05"
+                        ? !!research
+                        : false;
+
+            return (
+              <button
+                key={item.step}
+                type="button"
+                onClick={() => navigate(item.to)}
+                className="vela-card-interactive vela-pressable group text-left p-3.5 border border-line hover:border-fg/30 bg-subtle/40 hover:bg-surface flex flex-col justify-between gap-2.5 cursor-pointer"
+                style={{ borderRadius: "var(--radius-sm)" }}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-semibold text-muted">
+                      Langkah {item.step}
+                    </span>
+                    {isDone ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-good">
+                        <CheckCircle2 size={12} strokeWidth={2} />
+                        Selesai
+                      </span>
+                    ) : (
+                      <ArrowUpRight
+                        size={13}
+                        className="text-muted group-hover:text-fg transition-colors"
+                      />
+                    )}
+                  </div>
+                  <p className="text-[13px] font-semibold text-fg leading-snug">
+                    {item.title}
+                  </p>
+                  <p className="text-[11.5px] text-fg-2 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+                <span className="text-[11px] font-medium text-empiris group-hover:underline">
+                  {item.action} →
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+
+      {/* Dialog Ganti Dataset Aktif (tanpa menghapus data saat ini jika dibatalkan) */}
+      <Dialog
+        open={replaceDialogOpen}
+        onClose={() => {
+          if (!busy) setReplaceDialogOpen(false);
+        }}
+        title="Ganti dataset aktif"
+        description={`Dataset saat ini (${analysis.filename}) akan tetap aman jika kamu membatalkan. Unggah file baru, cari dataset publik, atau muat data contoh.`}
+        size="lg"
+      >
+        <div className="space-y-4">
+          <Dropzone
+            onFile={runAnalysis}
+            maxSizeMB={10}
+            disabled={busy}
+            previewBeforeSubmit
+            onLoadSample={() => {
+              void handleLoadSample().then(() => setReplaceDialogOpen(false));
+            }}
+            sampleLabel="Pakai data contoh"
+            headline="Seret file dataset baru ke sini atau klik untuk memilih"
+            hint="Mendukung CSV, Excel (.xlsx/.xls), TSV, dan JSON · maks. 10 MB"
+          />
+
+          {busy && (
+            <Card padding="md" tone="empiris" aria-live="polite">
+              <div className="space-y-3">
+                <ProgressBar
+                  value={phase === "analyze" ? 100 : uploadPct}
+                  label={
+                    phase === "analyze"
+                      ? "Mengaudit kualitas dan menghitung statistik…"
+                      : "Mengunggah file dataset baru…"
+                  }
+                />
+                <LoadingSteps steps={loadingSteps} />
+              </div>
+            </Card>
+          )}
+
+          {error && (
+            <ErrorState
+              title="Gagal mengganti dataset"
+              reason={error}
+              onRetry={() => setError(null)}
+            />
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-line">
+            <Button
+              variant="empiris"
+              size="sm"
+              icon={<Search size={13} strokeWidth={1.6} />}
+              disabled={busy}
+              onClick={() => {
+                setReplaceDialogOpen(false);
+                navigate("/cari-dataset");
+              }}
+            >
+              Cari &amp; unduh dataset publik →
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => setReplaceDialogOpen(false)}
+            >
+              Batal
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      <ConfirmDialog
+        open={confirmDeleteDataset}
+        onClose={() => setConfirmDeleteDataset(false)}
+        onConfirm={() => {
+          const removedName = analysis.filename;
+          setConfirmDeleteDataset(false);
+          clearDataset();
+          setError(null);
+          addToast(
+            `Dataset “${removedName}” dihapus dari sesi aktif.`,
+            "info"
+          );
+        }}
+        dangerous
+        title="Hapus dataset yang sudah dianalisis?"
+        description={`Dataset “${analysis.filename}” beserta hasil analisis dan evaluasi ML pada sesi aktif akan dihapus dari ruang kerja. Riwayat proyek tersimpan tidak ikut terhapus.`}
+        confirmLabel="Ya, hapus dataset"
+      />
 
       <ConfirmDialog
         open={confirmDropRows}
