@@ -1,7 +1,7 @@
-"""Persistent local conversation history for Tanya DORA.
+"""Persistent local conversation history for Tanya VELA.
 
-Conversation data lives in its own SQLite file under the Tanya DORA data
-directory. It is intentionally separate from DORA project/session databases
+Conversation data lives in its own SQLite file under the Tanya VELA data
+directory. It is intentionally separate from VELA project/session databases
 and is never added to the Knowledge Base automatically.
 """
 

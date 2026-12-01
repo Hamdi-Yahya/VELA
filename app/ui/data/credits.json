@@ -1,8 +1,8 @@
 {
   "intro": "A Metriks Studio Production",
   "presentation": "Presents",
-  "app": "DORA",
-  "tagline": "Data Overview & Research Assistant",
+  "app": "VELA",
+  "tagline": "Visual Exploration & Literature Assistant",
   "project": "A Project by Metriks Studio",
   "team": "Metriks Studio",
   "sections": [
@@ -33,7 +33,7 @@
     }
   ],
   "thanks": "To everyone who contributed their ideas, creativity, knowledge, and dedication to this project.",
-  "closing": "Thank you for using DORA.",
+  "closing": "Thank you for using VELA.",
   "journey_thanks": "Thank you for being part of our journey.",
   "footer_studio": "A Metriks Studio Production",
   "footer": "© 2026 Metriks Studio. All rights reserved."

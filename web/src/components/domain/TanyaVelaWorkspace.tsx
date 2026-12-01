@@ -722,7 +722,7 @@ export default function TanyaVelaWorkspace({
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         title="Pengaturan Mesin AI Tanya VELA"
-        description="Sesuai arsitektur DORA/VELA: Mesin Akademik Lokal berjalan instan tanpa kunci apa pun, dengan opsi peningkatan Gemini API atau Ollama lokal."
+        description="Mesin Akademik Lokal berjalan instan tanpa kunci apa pun, dengan opsi peningkatan Gemini API atau Ollama lokal."
         size="md"
       >
         <div className="space-y-4 text-xs">

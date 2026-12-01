@@ -15,7 +15,7 @@ export const productConfig: ProductConfig = {
     shortDescription:
       'Platform riset modern oleh Metriks Studio yang menyatukan eksplorasi dataset multi-format, analisis 4 pilar (10 grafik publikasi & 16 uji inferensial), ML Intelligence, Vision & Video Audit, Editor Python WebAssembly (Pyodide), Visual Node Editor 117+ node, Tanya VELA AI/RAG, serta pencarian literatur & verifikasi SINTA/Scopus hingga Laporan A4.',
     fullDescription:
-      'VELA (Visual Exploration & Literature Assistant) adalah evolusi terbaru dari ekosistem riset DORA oleh Metriks Studio. Terinspirasi dari rasi bintang Vela sebagai penunjuk navigasi, VELA memadukan dua kompas utama dalam satu platform terpadu: Eksplorasi Empiris (olah data, 4 pilar analisis, ML, Vision, dan Workspace Studio) serta Eksplorasi Literatur (pencarian jurnal lintas 6 indeks, verifikasi akreditasi SINTA 1-6 / DOAJ / Scopus, Research Gap, dan penyusunan Laporan A4).',
+      'VELA (Visual Exploration & Literature Assistant) adalah platform riset oleh Metriks Studio yang terinspirasi dari rasi bintang Vela sebagai penunjuk navigasi. VELA memadukan dua kompas utama dalam satu platform terpadu: Eksplorasi Empiris (olah data, 4 pilar analisis, ML, Vision, dan Workspace Studio) serta Eksplorasi Literatur (pencarian jurnal lintas 6 indeks, verifikasi akreditasi SINTA 1-6 / DOAJ / Scopus, Research Gap, dan penyusunan Laporan A4).',
     version: '',
     developer: {
       name: 'Metriks Studio',
@@ -679,9 +679,9 @@ export const productConfig: ProductConfig = {
     {
       id: 'faq-what-is-vela',
       category: 'general',
-      question: 'Apa itu VELA dan bagaimana hubungannya dengan DORA?',
+      question: 'Apa itu VELA?',
       answer:
-        'VELA (Visual Exploration & Literature Assistant) adalah evolusi generasi terbaru dari ekosistem DORA oleh Metriks Studio. VELA menyatukan seluruh kekuatan analisis data ke dalam arsitektur web Dual-Compass modern (Kompas Empiris & Kompas Literatur) lengkap dengan Analisis 4 Pilar, Visual Node Editor 117+ node, Editor Python WebAssembly (Pyodide), Vision & Video Audit, serta Tanya VELA AI/RAG.',
+        'VELA (Visual Exploration & Literature Assistant) adalah platform riset oleh Metriks Studio. VELA menyatukan analisis data ke dalam arsitektur web Dual-Compass (Kompas Empiris & Kompas Literatur), lengkap dengan Analisis 4 Pilar, Visual Node Editor 117+ node, Editor Python WebAssembly (Pyodide), Vision & Video Audit, serta Tanya VELA AI/RAG.',
     },
     {
       id: 'faq-dual-compass',

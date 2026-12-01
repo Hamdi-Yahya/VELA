@@ -27,9 +27,9 @@ import VisionClassifierTab from "./VisionClassifierTab";
 import { analyzeVisionDataset } from "../../lib/api/vision";
 import { formatBytes, formatInt, formatNumber } from "../../lib/format";
 import type { VisionAnalysisResponse } from "../../lib/types.extra";
+import { MAX_VISION_DATASET_BYTES } from "../../lib/visionLimits";
 
 const IMAGE_EXTS = new Set(["jpg", "jpeg", "png", "bmp", "webp", "tif", "tiff"]);
-const MAX_TOTAL_BYTES = 20 * 1024 * 1024;
 
 function isSupportedVisionFile(file: File): boolean {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
@@ -78,8 +78,8 @@ export default function Vision() {
       return;
     }
     const totalSize = chosen.reduce((acc, f) => acc + f.size, 0);
-    if (totalSize > MAX_TOTAL_BYTES) {
-      setError("Total ukuran file melebihi batas 20 MB.");
+    if (totalSize > MAX_VISION_DATASET_BYTES) {
+      setError("Total ukuran dataset gambar melebihi batas 500 MB.");
       return;
     }
     setFiles(chosen);
@@ -175,7 +175,7 @@ export default function Vision() {
             <p className="text-xs text-muted max-w-lg mx-auto">
               Tip: unggah folder atau ZIP berisi subfolder per kelas (mis.{" "}
               <code className="font-mono">kucing/</code>,{" "}
-              <code className="font-mono">anjing/</code>) agar distribusi kelas terdeteksi otomatis. Maksimal 20 MB.
+              <code className="font-mono">anjing/</code>) agar distribusi kelas terdeteksi otomatis. Maksimal 500 MB.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">

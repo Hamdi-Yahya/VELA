@@ -1,0 +1,1 @@
+export const MAX_VISION_DATASET_BYTES = 500 * 1024 * 1024;

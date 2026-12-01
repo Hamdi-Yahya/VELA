@@ -219,7 +219,7 @@ class ModelVersionStore:
         return cursor.rowcount > 0
 
     def get_active_runtime_model(self) -> dict[str, Any] | None:
-        """Return the model explicitly activated for Tanya DORA chat, if any."""
+        """Return the model explicitly activated for Tanya VELA chat, if any."""
         with self._connection() as connection:
             row = connection.execute(
                 "SELECT setting_value FROM model_settings WHERE setting_key = 'active_runtime_json'"

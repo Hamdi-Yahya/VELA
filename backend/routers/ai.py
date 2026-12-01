@@ -1,4 +1,4 @@
-"""Router wrapper for Tanya DORA/VELA AI Studio, RAG Pipeline, DKB, TDID, TDEB, and Fine-Tuning preflight."""
+"""Router wrapper for Tanya VELA AI Studio, RAG Pipeline, DKB, TDID, TDEB, and Fine-Tuning preflight."""
 
 from __future__ import annotations
 
@@ -67,14 +67,14 @@ def _get_tdeb_store() -> TDEBBenchmarkStore:
 
 
 def _local_knowledge_answer(question: str) -> str | None:
-    """Ported from Desktop Tanya DORA local knowledge base (commit f061675) without PySide6 dependency."""
+    """Ported from Desktop Tanya VELA local knowledge base without a PySide6 dependency."""
     normalized = re.sub(r"[^a-z0-9]+", " ", str(question or "").casefold()).strip()
     terms = set(normalized.split())
 
     rules: list[tuple[tuple[str, ...], str]] = [
         (
             ("siapa pembuatmu", "siapa pembuat kamu", "siapa yang membuatmu", "siapa penciptamu", "siapa pembuat dora"),
-            "Saya Tanya VELA / DORA, asisten riset & eksplorasi data yang dikembangkan berdasarkan arsitektur DORA oleh Prof. Muis & tim VELA.",
+            "Saya Tanya VELA, asisten riset dan eksplorasi data yang dikembangkan oleh Prof. Muis & tim VELA.",
         ),
         (
             ("exploratory data analysis", "analisis eksplorasi"),
@@ -228,7 +228,7 @@ def _local_knowledge_answer(question: str) -> str | None:
 
 @router.get("/dkb")
 def list_dkb_documents(category: str | None = None) -> dict[str, Any]:
-    """List indexed documents in Dora Knowledge Base (DKB)."""
+    """List indexed documents in VELA Knowledge Base (DKB)."""
     kb = _get_kb()
     docs = kb.list_documents(category=category or None)
     return _json_safe(
@@ -488,7 +488,7 @@ async def ai_rag_chat(request: Request) -> dict[str, Any]:
             for s in sources_payload[:3]
         ]
         parts.append(
-            "**Bukti dari Dora Knowledge Base (DKB):**\n" + "\n".join(evidence_lines)
+            "**Bukti dari VELA Knowledge Base (DKB):**\n" + "\n".join(evidence_lines)
         )
     if not parts:
         if not allow_general:
@@ -503,7 +503,7 @@ async def ai_rag_chat(request: Request) -> dict[str, Any]:
         {
             "answer": "\n\n".join(parts),
             "provider": "backend_dkb_local",
-            "model": "DKB FTS5 + Pengetahuan Lokal DORA",
+            "model": "DKB FTS5 + Pengetahuan Lokal VELA",
             "retrieval_mode": "keyword_fts5" if include_kb else "local_chat",
             "grounded": bool(sources_payload),
             "sources": sources_payload,
@@ -547,7 +547,7 @@ def list_ai_models(ollama_url: str = "") -> dict[str, Any]:
 
 @router.get("/studio/overview")
 def ai_studio_overview(ollama_url: str = "") -> dict[str, Any]:
-    """Return unified DORA/VELA AI Studio status: Hardware, DKB, TDID, TDEB, and LoRA models."""
+    """Return unified VELA AI Studio status: Hardware, DKB, TDID, TDEB, and LoRA models."""
     kb = _get_kb()
     docs = kb.list_documents()
     tdid_versions = _get_tdid_store().list_versions()

@@ -515,7 +515,7 @@ export function answerLocallyWithContext(
     }
   }
 
-  // 2b. Pertanyaan konseptual Data Science & Machine Learning (paritas Desktop Tanya DORA)
+  // 2b. Pertanyaan konseptual Data Science & Machine Learning (paritas Desktop Tanya VELA)
   const conceptMatch = matchDesktopDataScienceConcept(question);
   if (conceptMatch && (/apa itu|jelaskan|beda|perbedaan|bagaimana|mengapa|kenapa|kapan|definisi|\?/.test(q) || !analysis)) {
     return {

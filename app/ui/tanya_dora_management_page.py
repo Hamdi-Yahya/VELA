@@ -1,4 +1,4 @@
-"""Working local management studio for Tanya DORA services."""
+"""Working local management studio for Tanya VELA services."""
 
 from __future__ import annotations
 
@@ -960,7 +960,7 @@ class ModelManagerTab(QWidget):
         else:
             self.status.setText(
                 "Ollama tidak tersedia. Instal Ollama dan mulai server lokal, lalu pasang model pilihan dari Ollama Library. "
-                "Tidak ada unduhan dimulai dari Tanya DORA. Ukuran unduhan bergantung pada tag dan kuantisasi; periksa ukuran tag serta ruang disk sebelum memasang."
+                "Tidak ada unduhan dimulai dari Tanya VELA. Ukuran unduhan bergantung pada tag dan kuantisasi; periksa ukuran tag serta ruang disk sebelum memasang."
             )
         self.active_label.setText(f"Model produksi: {active_name or 'belum dipilih'}")
         if active_name:
@@ -1001,7 +1001,7 @@ class ModelManagerTab(QWidget):
         if not model: return
         answer = QMessageBox.question(
             self, "Ganti model chat aktif?",
-            f"Jadikan {model} sebagai model chat aktif Tanya DORA?\n\nPergantian dicatat dan dapat di-rollback.",
+            f"Jadikan {model} sebagai model chat aktif Tanya VELA?\n\nPergantian dicatat dan dapat di-rollback.",
         )
         if answer != QMessageBox.StandardButton.Yes: return
         try:
@@ -1032,7 +1032,7 @@ class ModelManagerTab(QWidget):
         return str(self.adapter_table.item(row, 0).data(Qt.ItemDataRole.UserRole)) if row >= 0 else None
 
     def import_adapter(self) -> None:
-        archive, _ = QFileDialog.getOpenFileName(self, "Impor adapter Tanya DORA", "", "ZIP (*.zip)")
+        archive, _ = QFileDialog.getOpenFileName(self, "Impor adapter Tanya VELA", "", "ZIP (*.zip)")
         if not archive: return
         base = QFileDialog.getExistingDirectory(self, "Pilih base model lokal adapter")
         if not base: return
@@ -1075,7 +1075,7 @@ class ModelManagerTab(QWidget):
             self, "Merge dan ganti model aktif?",
             f"Adapter {version_id[:10]} akan di-merge menjadi full model Safetensors.\n"
             f"Perkiraan ruang bebas sekarang: {_bytes(free)}. Hasil import masuk ke Ollama.\n\n"
-            "Setelah berhasil, model chat aktif Tanya DORA akan berpindah ke model hasil fine-tuning. Lanjutkan?",
+            "Setelah berhasil, model chat aktif Tanya VELA akan berpindah ke model hasil fine-tuning. Lanjutkan?",
         )
         if answer != QMessageBox.StandardButton.Yes: return
         self.adapter_detail.setText("Merge lokal berjalan. Model aktif saat ini tetap dipakai sampai import berhasil.")
@@ -1543,8 +1543,8 @@ class TanyaDoraManagementPage(QWidget):
         self._owns_manager = llm_manager is None
         self.model_tab: ModelManagerTab | None = None
         root = QVBoxLayout(self); root.setContentsMargins(ui_px(26), ui_px(18), ui_px(26), ui_px(24)); root.setSpacing(ui_px(14))
-        title = QLabel("Tanya DORA Management Studio"); title.setObjectName("tanyaDoraStudioTitle")
-        subtitle = QLabel("Kelola sumber lokal, dataset terverifikasi, training, model, dan evaluasi dari service Tanya DORA yang sama.")
+        title = QLabel("Tanya VELA Management Studio"); title.setObjectName("tanyaDoraStudioTitle")
+        subtitle = QLabel("Kelola sumber lokal, dataset terverifikasi, training, model, dan evaluasi dari service Tanya VELA yang sama.")
         subtitle.setObjectName("tanyaDoraStudioSubtitle"); subtitle.setWordWrap(True)
         root.addWidget(title); root.addWidget(subtitle)
         self.tabs = QTabWidget(); self.tabs.setObjectName("tanyaDoraStudioTabs")

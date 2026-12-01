@@ -2182,7 +2182,7 @@ QPushButton#overviewSidebarLink[kind="settings"][active="true"] {
     border-radius: @px(3);
 }
 
-/* Vision Intelligence stays within the shared DORA workspace palette. */
+/* Vision Intelligence stays within the shared VELA workspace palette. */
 #visionAnalysisTabs::pane {
     background: transparent;
     border: none;
@@ -2499,7 +2499,7 @@ QLineEdit#visionDatasetPath:focus, QComboBox#visionTaskSelector:focus {
     padding: @px(9) @px(12);
 }
 
-/* Tanya DORA local assistant */
+/* Tanya VELA local assistant */
 #tanyaDoraPage { background: #F1F7FF; }
 #tanyaDoraTitle {
     color: #172033;
@@ -2621,7 +2621,7 @@ QLineEdit#visionDatasetPath:focus, QComboBox#visionTaskSelector:focus {
 #tanyaDoraSettingsNote { color: #7A899C; font-size: @px(11); }
 
 /* ═══════════════════════════════════════════════════════════════════
-   Compact floating chat  –  Tanya DORA (navigation item overlay)
+   Compact floating chat  –  Tanya VELA (navigation item overlay)
    ═══════════════════════════════════════════════════════════════════ */
 
 #tanyaDoraPage[compactMode="true"] {

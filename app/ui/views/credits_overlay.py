@@ -1,4 +1,4 @@
-"""Fullscreen animated end credits overlay for the DORA desktop app."""
+"""Fullscreen animated end credits overlay for the VELA desktop app."""
 
 from __future__ import annotations
 
@@ -125,7 +125,7 @@ class CreditsOverlay(QWidget):
         if not pixmap.isNull():
             logo.setPixmap(pixmap.scaled(112, 112, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         else:
-            logo.setText(credits.get("app", "DORA"))
+            logo.setText(credits.get("app", "VELA"))
             logo.setObjectName("creditsLogoName")
         logo.setStyleSheet("background: transparent;")
         self.content_layout.addWidget(logo, 0, Qt.AlignHCenter)

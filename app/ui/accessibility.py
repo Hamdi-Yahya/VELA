@@ -489,7 +489,7 @@ class AccessibilitySettingsPage(QWidget):
         self.root_layout.addWidget(self.title)
 
         self.subtitle = QLabel(
-            "Atur cara DORA membacakan teks saat pointer diarahkan ke bagian antarmuka."
+            "Atur cara VELA membacakan teks saat pointer diarahkan ke bagian antarmuka."
         )
         self.subtitle.setObjectName("settingsPageSubtitle")
         self.subtitle.setWordWrap(True)
@@ -522,7 +522,7 @@ class AccessibilitySettingsPage(QWidget):
         self.tts_toggle.setObjectName("accessibilityTtsToggle")
         self.tts_toggle.setAccessibleName("Bacakan teks saat diarahkan")
         self.tts_toggle.setAccessibleDescription(
-            "Saat aktif, DORA membacakan label, teks singkat, dan isi sel tabel ketika "
+            "Saat aktif, VELA membacakan label, teks singkat, dan isi sel tabel ketika "
             "pointer berhenti di atasnya."
         )
         self.tts_toggle.setChecked(speech_controller.is_enabled)

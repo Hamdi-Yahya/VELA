@@ -2100,7 +2100,7 @@ class UploadPage(QWidget):
         browse_link.setCursor(Qt.PointingHandCursor)
         browse_link.clicked.connect(self.select_dataset)
         description_row.addWidget(browse_link, 0, 1, Qt.AlignLeft | Qt.AlignVCenter)
-        suffix = QLabel("CSV, TSV, Excel, JSON, JSONL, Parquet hingga 200 MB")
+        suffix = QLabel("CSV, TSV, TXT, Excel, JSON, JSONL, Parquet, Feather, ARFF, Stata, SPSS, SAS, HDF5 hingga 300 MB")
         suffix.setObjectName("uploadDropDescription")
         suffix.setObjectName("uploadDropSizeLimit")
         suffix.setWordWrap(True)
@@ -2192,7 +2192,7 @@ class UploadPage(QWidget):
         search_layout.addWidget(search_title)
         search_layout.addSpacing(ui_px(4))
         search_description = QLabel(
-            "Cari dataset publik di Kaggle dan Hugging Face, lalu impor langsung ke DORA."
+            "Cari dataset publik di Kaggle dan Hugging Face, lalu impor langsung ke VELA."
         )
         search_description.setObjectName("cardDescription")
         search_description.setWordWrap(True)
@@ -14450,7 +14450,7 @@ class HelpPage(QWidget):
         self.content.addWidget(heading)
 
         subtitle = QLabel(
-            "Panduan fitur DORA: memuat dan memeriksa data, menjalankan analisis, melatih model, "
+            "Panduan fitur VELA: memuat dan memeriksa data, menjalankan analisis, melatih model, "
             "menelusuri literatur, hingga menyimpan laporan."
         )
         subtitle.setObjectName("helpPageSubtitle")
@@ -14485,7 +14485,7 @@ class HelpPage(QWidget):
             (
                 "1. Unggah dataset dari komputer",
                 "Buka Dataset → Unggah dari komputer, lalu pilih atau seret file ke area unggah. "
-                "Format yang didukung: CSV, TSV, XLS/XLSX, JSON, JSONL, dan Parquet hingga 200 MB. "
+                "Format yang didukung: CSV, TSV, TXT, XLS/XLSX/XLSM/XLSB/ODS, JSON/JSONL, Parquet, Feather, ARFF, DTA, SAV/ZSAV, SAS7BDAT, H5/HDF5 hingga 300 MB. "
                 "Pada konfirmasi, periksa nama kolom; untuk CSV/TSV, tinjau pemisah dan encoding. "
                 "Lanjutkan dengan Unggah & Pratinjau.",
                 "Buka Dataset",
@@ -14532,7 +14532,7 @@ class HelpPage(QWidget):
             ),
             (
                 "6. Atur fitur, algoritma, dan validasi",
-                "Di Opsi ML, centang Pilih algoritma otomatis agar DORA mengevaluasi metode yang "
+                "Di Opsi ML, centang Pilih algoritma otomatis agar VELA mengevaluasi metode yang "
                 "tersedia untuk task itu; hapus centangnya untuk memilih algoritma sendiri. Pada tab Fitur, pilih kolom input "
                 "yang relevan dan jangan masukkan label target sebagai fitur. Data uji akhir (10–40%, "
                 "bawaan 20%) disisihkan untuk evaluasi akhir. Fold validasi (2–10, bawaan 3) membantu "
@@ -14694,7 +14694,7 @@ class MainWindow(QMainWindow):
     def __init__(self, startup_splash=None):
         super().__init__()
         self._startup_splash = startup_splash
-        self._startup_checkpoint("Menyiapkan tampilan DORA…")
+        self._startup_checkpoint("Menyiapkan tampilan VELA…")
 
         application = QApplication.instance()
         self.scale_manager = ScaleManager()
@@ -14729,7 +14729,7 @@ class MainWindow(QMainWindow):
         # widget is styled as soon as it is created.
         self._load_stylesheet()
 
-        self.setWindowTitle("Data Overview & Research Assistant")
+        self.setWindowTitle("VELA — Visual Exploration & Literature Assistant")
         app_icon = _resource_path("assets/dataset_research.ico")
         if app_icon.exists():
             self.setWindowIcon(QIcon(str(app_icon)))
@@ -14869,7 +14869,7 @@ class MainWindow(QMainWindow):
         except Exception as error:
             self._shutdown_pending = False
             self._shutdown_idle_checks = 0
-            self.setWindowTitle("Data Overview & Research Assistant")
+            self.setWindowTitle("VELA — Visual Exploration & Literature Assistant")
             if self.centralWidget() is not None:
                 self.centralWidget().setEnabled(True)
             self.statusBar().clearMessage()
@@ -14934,7 +14934,7 @@ class MainWindow(QMainWindow):
         if vision_page is not None:
             vision_page.cancel_active_operation()
         self._shutdown_idle_checks = 0
-        self.setWindowTitle("Data Overview & Research Assistant — Menutup sesi")
+        self.setWindowTitle("VELA — Visual Exploration & Literature Assistant — Menutup sesi")
         if self.centralWidget() is not None:
             self.centralWidget().setEnabled(False)
         self.statusBar().showMessage(
@@ -14960,7 +14960,7 @@ class MainWindow(QMainWindow):
             application = QApplication.instance()
             if application is not None:
                 # Keep Qt controls independent from the host OS appearance.
-                # DORA's stylesheet and palette are designed for the light UI.
+                # VELA's stylesheet and palette are designed for the light UI.
                 application.setStyle("Fusion")
                 application.styleHints().setColorScheme(Qt.ColorScheme.Light)
 
@@ -14992,7 +14992,7 @@ class MainWindow(QMainWindow):
                 muted = tokens.get("muted", "#757575")
                 blue = tokens.get("blue", "#006bb8")
                 blue_active = tokens.get("blue-active", "#c9e0ff")
-                # Start from Fusion's neutral palette, then apply DORA's light
+                # Start from Fusion's neutral palette, then apply VELA's light
                 # colors to every state so disabled/inactive controls stay legible.
                 palette = QPalette()
                 role_colors = {
@@ -15757,7 +15757,7 @@ class MainWindow(QMainWindow):
             "visionLoadingPlaceholder", "Vision Intelligence"
         )
         self._tanya_dora_placeholder = deferred_page(
-            "tanyaDoraLoadingPlaceholder", "Tanya DORA"
+            "tanyaDoraLoadingPlaceholder", "Tanya VELA"
         )
         self._startup_checkpoint("Menyiapkan halaman bantuan…")
         self.about_page = AboutPage()
@@ -15832,8 +15832,8 @@ class MainWindow(QMainWindow):
             "gap": "Research Gap",
             "report": "Research Report",
             "vision": "Vision Intelligence",
-            "tanya_dora": "Tanya DORA",
-            "about": "Tentang DORA",
+            "tanya_dora": "Tanya VELA",
+            "about": "Tentang VELA",
             "copyright": "Credits",
             "help": "Bantuan",
             "settings": "Pengaturan",
@@ -15913,10 +15913,10 @@ class MainWindow(QMainWindow):
         brand_text = QVBoxLayout(brand_text_container)
         brand_text.setContentsMargins(0, 0, 0, 0)
         brand_text.setSpacing(2)
-        title = QLabel("DORA")
+        title = QLabel("VELA")
         self.sidebar_brand_title = title
         title.setObjectName("brandTitle")
-        subtitle = QLabel("Data Overview & Research Assistant")
+        subtitle = QLabel("Visual Exploration & Literature Assistant")
         self.sidebar_brand_subtitle = subtitle
         subtitle.setObjectName("brandSubtitle")
         subtitle.setWordWrap(True)
@@ -15959,7 +15959,7 @@ class MainWindow(QMainWindow):
         layout.addSpacing(2)
         optional_tools = [
             ("editor_analysis", "editor-analysis.svg", "Editor Analysis"),
-            ("tanya_dora", "tanya-dora.svg", "Tanya DORA"),
+            ("tanya_dora", "tanya-dora.svg", "Tanya VELA"),
         ]
         if NODE_EDITOR_UI_ENABLED:
             optional_tools.append(("node_editor", "node-editor.svg", "Node Editor"))
@@ -16006,7 +16006,7 @@ class MainWindow(QMainWindow):
             footer_layout.addWidget(button)
             self.sidebar_footer_buttons[key] = button
 
-        self.sidebar_copyright_label = QLabel("© 2026 DORA\nBuilt by Meks Studio")
+        self.sidebar_copyright_label = QLabel("© 2026 VELA\nBuilt by Meks Studio")
         self.sidebar_copyright_label.setObjectName("sidebarCopyrightLabel")
         self.sidebar_copyright_label.hide()
         footer_layout.addWidget(self.sidebar_copyright_label)
@@ -16866,7 +16866,7 @@ class MainWindow(QMainWindow):
         self.set_active_button("tanya_dora")
 
     def _tanya_dora_tool_context(self):
-        """Copy bounded, read-only DORA context for the local tool registry."""
+        """Copy bounded, read-only VELA context for the local tool registry."""
         dataframe = getattr(self, "current_dataset", None)
         if dataframe is None:
             return {"active_dataset": None, "analysis": {}}

@@ -29,10 +29,12 @@ from app.vision.image_classifier import (
 )
 from app.vision.readiness import assess_image_readiness
 from app.vision.recommendations import recommend_approaches
+from backend.upload_utils import MAX_VISION_UPLOAD_BYTES
 
 router = APIRouter(prefix="/api/vision", tags=["vision"])
 
-MAX_VISION_BYTES = 20 * 1024 * 1024
+MAX_VISION_BYTES = MAX_VISION_UPLOAD_BYTES
+MAX_LEGACY_JSON_BYTES = 20 * 1024 * 1024
 
 
 def _strip_non_finite(obj: Any) -> Any:
@@ -67,16 +69,98 @@ async def _materialize_vision_payload(
     filename: str = "",
     default_task: str = "classification",
 ) -> tuple[Path, str, dict[str, Any]]:
-    """Save uploaded JSON base64 images or raw ZIP/image body into temp_dir."""
+    """Save multipart image collections or raw ZIP/image bodies to disk."""
     content_type = (request.headers.get("content-type") or "").lower()
     target_path: Path = temp_dir
     selected_task = default_task
     options: dict[str, Any] = {}
 
-    if "application/json" in content_type:
+    if "multipart/form-data" in content_type:
         try:
-            payload = await request.json()
+            form = await request.form(max_files=10_000, max_fields=10)
         except Exception as exc:
+            raise HTTPException(status_code=400, detail="Form unggahan gambar tidak valid.") from exc
+        try:
+            selected_task = str(form.get("task") or default_task or "classification")
+            options = {
+                "auto_download": str(form.get("auto_download") or "false").lower() == "true",
+                "train_custom": str(form.get("train_custom") or "true").lower() == "true",
+            }
+            raw_paths = form.get("paths")
+            try:
+                paths = json.loads(str(raw_paths)) if raw_paths else []
+            except (TypeError, json.JSONDecodeError):
+                paths = []
+            if not isinstance(paths, list):
+                paths = []
+            upload_files = form.getlist("files")
+            declared_total = sum(
+                int(getattr(upload, "size", 0) or 0)
+                for upload in upload_files
+                if hasattr(upload, "read")
+            )
+            if declared_total > MAX_VISION_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail="Total ukuran dataset gambar maksimal 500 MB.",
+                )
+            total_bytes = 0
+            saved_count = 0
+            for idx, upload in enumerate(upload_files):
+                if not hasattr(upload, "read"):
+                    continue
+                raw_name = (
+                    str(paths[idx]) if idx < len(paths) and paths[idx]
+                    else str(getattr(upload, "filename", "") or f"image_{idx}.png")
+                ).replace("\\", "/")
+                parts = [part for part in Path(raw_name).parts if part not in {"", ".", "..", "/"}]
+                if parts and parts[0].endswith(":"):
+                    parts = parts[1:]
+                rel_path = Path(*parts) if parts else Path(f"image_{idx}.png")
+                if rel_path.suffix.lower() not in IMAGE_EXTENSIONS:
+                    continue
+
+                dest = temp_dir / rel_path
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                with dest.open("wb") as target:
+                    while chunk := await upload.read(1024 * 1024):
+                        total_bytes += len(chunk)
+                        if total_bytes > MAX_VISION_BYTES:
+                            raise HTTPException(
+                                status_code=413,
+                                detail="Total ukuran dataset gambar maksimal 500 MB.",
+                            )
+                        target.write(chunk)
+                saved_count += 1
+
+            if saved_count == 0:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Tidak ada gambar yang didukung (JPG, PNG, WEBP, BMP, TIFF).",
+                )
+        finally:
+            await form.close()
+    elif "application/json" in content_type:
+        try:
+            content_length = int(request.headers.get("content-length", "0"))
+        except ValueError:
+            content_length = 0
+        if content_length > MAX_LEGACY_JSON_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail="Unggahan gambar besar harus memakai transfer file langsung.",
+            )
+        try:
+            raw_payload = await request.body()
+            if len(raw_payload) > MAX_LEGACY_JSON_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail="Unggahan gambar besar harus memakai transfer file langsung.",
+                )
+            payload = json.loads(raw_payload)
+        except Exception as exc:
+            if isinstance(exc, HTTPException):
+                raise
             raise HTTPException(status_code=400, detail="Payload JSON tidak valid.") from exc
 
         if not isinstance(payload, dict):
@@ -112,7 +196,7 @@ async def _materialize_vision_payload(
 
             total_bytes += len(raw_bytes)
             if total_bytes > MAX_VISION_BYTES:
-                raise HTTPException(status_code=413, detail="Total ukuran gambar maksimal 20 MB.")
+                raise HTTPException(status_code=413, detail="Total ukuran dataset gambar maksimal 500 MB.")
 
             dest = temp_dir / rel_path
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -125,25 +209,32 @@ async def _materialize_vision_payload(
                 detail="Tidak ada gambar yang didukung (JPG, PNG, WEBP, BMP, TIFF).",
             )
     else:
-        raw_bytes = await request.body()
-        if not raw_bytes:
-            raise HTTPException(status_code=400, detail="File dataset visual kosong.")
-        if len(raw_bytes) > MAX_VISION_BYTES:
-            raise HTTPException(status_code=413, detail="Ukuran file maksimal 20 MB.")
-
         clean_name = Path((filename or "dataset.zip").replace("\\", "/")).name
         suffix = Path(clean_name).suffix.lower()
         if suffix == ".zip":
             zip_path = temp_dir / "dataset.zip"
-            zip_path.write_bytes(raw_bytes)
             target_path = zip_path
         elif suffix in IMAGE_EXTENSIONS:
-            (temp_dir / clean_name).write_bytes(raw_bytes)
+            zip_path = temp_dir / clean_name
         else:
             raise HTTPException(
                 status_code=400,
                 detail="Format tidak didukung. Kirim arsip ZIP atau file gambar (JPG, PNG, WEBP, BMP, TIFF).",
             )
+
+        output_path = zip_path if suffix == ".zip" else temp_dir / clean_name
+        total_bytes = 0
+        with output_path.open("wb") as target:
+            async for chunk in request.stream():
+                total_bytes += len(chunk)
+                if total_bytes > MAX_VISION_BYTES:
+                    raise HTTPException(
+                        status_code=413,
+                        detail="Ukuran dataset visual maksimal 500 MB.",
+                    )
+                target.write(chunk)
+        if total_bytes == 0:
+            raise HTTPException(status_code=400, detail="File dataset visual kosong.")
 
     return target_path, selected_task, options
 

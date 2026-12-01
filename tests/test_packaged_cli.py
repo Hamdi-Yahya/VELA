@@ -16,7 +16,7 @@ def test_packaged_pip_command_restores_missing_windowed_stdio(monkeypatch):
 
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(
-        sys, "argv", ["DORA.exe", "--dora-editor-pip", "--version"]
+        sys, "argv", ["VELA.exe", "--dora-editor-pip", "--version"]
     )
     monkeypatch.setattr(sys, "stdin", None)
     monkeypatch.setattr(sys, "stdout", None)
@@ -38,4 +38,4 @@ def test_packaged_pip_command_restores_missing_windowed_stdio(monkeypatch):
     assert result == 0
     assert opened_streams[("w", 11)].getvalue() == "pip output is available"
     assert opened_streams[("w", 12)].getvalue() == "pip errors are available"
-    assert sys.argv == ["DORA.exe", "--dora-editor-pip", "--version"]
+    assert sys.argv == ["VELA.exe", "--dora-editor-pip", "--version"]

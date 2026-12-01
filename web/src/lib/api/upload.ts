@@ -3,8 +3,8 @@ import { normalizeDatasetAnalysis } from "../normalize";
 import type { UploadProgress } from "../types.extra";
 
 const BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
-const MAX_CSV_BYTES = 10 * 1024 * 1024;
-const UPLOAD_TIMEOUT_MS = 120_000;
+const MAX_CSV_BYTES = 300 * 1024 * 1024;
+const UPLOAD_TIMEOUT_MS = 900_000;
 
 /** Validasi file CSV di frontend sebelum dikirim ke server (sesuai design.md §8.1 & master.md §5) */
 export function validateCsvFile(file: File): string | null {
@@ -16,9 +16,32 @@ export function validateCsvFile(file: File): string | null {
     return "File CSV kosong. Pilih file yang berisi data tabel.";
   }
   if (file.size > MAX_CSV_BYTES) {
-    return "File terlalu besar. Batasnya 10 MB. Coba simpan sebagian baris saja, lalu unggah lagi.";
+    return "File terlalu besar. Batasnya 300 MB.";
   }
   return null;
+}
+
+/** Convert formats that the browser cannot decode (Parquet, Feather, ARFF). */
+export async function convertDatasetToCsv(file: File, baseName?: string): Promise<File> {
+  const raw = await fetch(
+    `${BASE}/api/datasets/convert?filename=${encodeURIComponent(file.name)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: file,
+      signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+    }
+  );
+  if (!raw.ok) {
+    const body = await raw.text();
+    throw new ApiError(
+      raw.status,
+      extractErrorMessage(raw.status, body, raw.headers.get("content-type") ?? "")
+    );
+  }
+  const csv = await raw.blob();
+  const name = baseName || file.name.replace(/\.[^.]+$/, "dataset");
+  return new File([csv], `${name}.csv`, { type: "text/csv;charset=utf-8" });
 }
 
 /** Upload file raw bytes (application/octet-stream) via XHR agar progress terlacak stabil */
@@ -76,7 +99,7 @@ export function uploadFile<T>(
       reject(
         new ApiError(
           0,
-          "Analisis melebihi batas waktu (2 menit). Coba unggah file lebih kecil atau ulangi sebentar lagi."
+          "Unggah atau analisis melebihi batas waktu. Periksa koneksi, lalu coba lagi."
         )
       )
     );
@@ -99,7 +122,7 @@ export function uploadFile<T>(
 }
 
 /**
- * Analyze dataset dengan lacak progress XHR, validasi CSV ≤ 10 MB, dan normalisasi defensif.
+ * Analyze dataset dengan progress unggah, batas 300 MB, dan normalisasi defensif.
  */
 export async function analyzeDataset<T>(
   filename: string,

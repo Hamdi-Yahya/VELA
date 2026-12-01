@@ -67,7 +67,7 @@ class TestTanyaDoraPage(unittest.TestCase):
         self.assertEqual(page.model_combo.currentText(), "Tidak ada model lokal")
         self.assertFalse(page.send_button.isEnabled())
         self.assertFalse(page.online_research_checkbox.isChecked())
-        self.assertIn("Selamat datang di Tanya DORA", page.transcript.toPlainText())
+        self.assertIn("Selamat datang di Tanya VELA", page.transcript.toPlainText())
         self.assertEqual(page.conversation_store.list_conversations(), ())
 
 

@@ -1,4 +1,4 @@
-"""Versioned held-out Tanya DORA benchmark datasets and local evaluation runs."""
+"""Versioned held-out Tanya VELA benchmark datasets and local evaluation runs."""
 
 from __future__ import annotations
 

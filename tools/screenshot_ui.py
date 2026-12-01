@@ -1,4 +1,4 @@
-"""Capture a named DORA screen at the Figma reference dimensions."""
+"""Capture a named VELA screen at the Figma reference dimensions."""
 
 from __future__ import annotations
 

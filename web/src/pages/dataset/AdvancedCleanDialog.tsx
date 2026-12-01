@@ -291,7 +291,7 @@ export default function AdvancedCleanDialog({
             />
           )}
 
-          {/* Perlakuan Nilai 0 (Fitur Khas Desktop DORA) */}
+          {/* Perlakuan Nilai 0 (Fitur Khas Desktop VELA) */}
           <div className="space-y-2.5 pt-2 border-t border-line">
             <Select
               label="Perlakuan nilai angka 0 (Zero-as-Missing)"

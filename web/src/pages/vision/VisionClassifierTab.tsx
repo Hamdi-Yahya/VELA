@@ -22,9 +22,9 @@ import {
   type VisionClassifierStatus,
 } from "../../lib/api/vision";
 import { formatBytes, formatInt, formatPercent } from "../../lib/format";
+import { MAX_VISION_DATASET_BYTES } from "../../lib/visionLimits";
 
 const IMAGE_EXTS = new Set(["jpg", "jpeg", "png", "bmp", "webp", "tif", "tiff"]);
-const MAX_TOTAL_BYTES = 20 * 1024 * 1024;
 
 function isSupportedVisionFile(file: File): boolean {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
@@ -75,8 +75,8 @@ export default function VisionClassifierTab() {
       return;
     }
     const totalSize = chosen.reduce((acc, f) => acc + f.size, 0);
-    if (totalSize > MAX_TOTAL_BYTES) {
-      setError("Total ukuran file melebihi batas 20 MB.");
+    if (totalSize > MAX_VISION_DATASET_BYTES) {
+      setError("Total ukuran dataset gambar melebihi batas 500 MB.");
       return;
     }
     setFiles(chosen);

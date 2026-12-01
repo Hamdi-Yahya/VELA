@@ -71,7 +71,7 @@ def _execute(request: dict, namespace: dict, pyplot):
 
     try:
         importlib.invalidate_caches()
-        tree = ast.parse(source, filename="<DORA Editor Analysis>", mode="exec")
+        tree = ast.parse(source, filename="<VELA Editor Analysis>", mode="exec")
         trailing_expression = tree.body[-1] if tree.body and isinstance(tree.body[-1], ast.Expr) else None
         statements = tree.body[:-1] if trailing_expression else tree.body
         if statements:
@@ -82,11 +82,11 @@ def _execute(request: dict, namespace: dict, pyplot):
         namespace["display"] = capture_display
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
             if body is not None:
-                exec(compile(body, "<DORA Editor Analysis>", "exec"), namespace)
+                exec(compile(body, "<VELA Editor Analysis>", "exec"), namespace)
             if trailing_expression is not None:
                 expression = ast.Expression(body=trailing_expression.value)
                 ast.fix_missing_locations(expression)
-                value = eval(compile(expression, "<DORA Editor Analysis>", "eval"), namespace)
+                value = eval(compile(expression, "<VELA Editor Analysis>", "eval"), namespace)
                 _format_value(value, output, rich_outputs)
     except BaseException:
         error = True

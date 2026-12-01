@@ -111,7 +111,7 @@ def _download_file(
     max_bytes: int,
 ) -> None:
     temporary = destination.with_suffix(destination.suffix + ".part")
-    request = urllib.request.Request(url, headers={"User-Agent": "DORA-Vision/1.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": "VELA-Vision/1.0"})
     try:
         with urllib.request.urlopen(request, timeout=30) as response, temporary.open("wb") as target:
             total = int(response.headers.get("Content-Length") or 0)

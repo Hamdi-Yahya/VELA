@@ -1,4 +1,4 @@
-/* DORA theme tokens. MainWindow resolves placeholders before Qt loads QSS. */
+/* VELA theme tokens. MainWindow resolves placeholders before Qt loads QSS. */
 /* @canvas: #f1f7ff */
 /* @credits-bg: rgba(7, 26, 50, 232) */
 /* @credits-font: "Georgia" */
@@ -351,7 +351,7 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
 #uploadPage QLabel#pageSubtitle { font-size: 14px; }
 #uploadPage #uploadCard { padding: 0; }
 
-/* Dataset Preview: keep its spreadsheet controls inside the shared DORA light theme. */
+/* Dataset Preview: keep its spreadsheet controls inside the shared VELA light theme. */
 #datasetPreviewScroll, #datasetPreviewScroll::viewport, #datasetPreviewContainer { background: #F6FBFF; }
 #datasetPreviewHeader { background: transparent; border: none; border-radius: 0; }
 #datasetPreviewHeader QLabel#pageTitle { color: #0C1648; font-family: "Plus Jakarta Sans"; font-size: @px(30); font-weight: 700; }
@@ -1188,7 +1188,7 @@ QWidget#sidebar[figmaPage4="true"] QLabel#navText[figmaPage4="true"][active="tru
     font-weight: 600;
 }
 
-/* Shared DORA surfaces for active pages without a dedicated Figma frame. */
+/* Shared VELA surfaces for active pages without a dedicated Figma frame. */
 QWidget#papersToolPage,
 QWidget#researchInsightsPage,
 QWidget#researchLandscapeToolPage,

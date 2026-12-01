@@ -1,4 +1,4 @@
-"""Headless, typed graph execution for the DORA node editor."""
+"""Headless, typed graph execution for the VELA node editor."""
 
 from .engine import GraphEngine, GraphError, Node, NodeSpec, PortSpec
 

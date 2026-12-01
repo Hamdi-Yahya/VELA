@@ -3,13 +3,13 @@ setlocal
 cd /d "%~dp0"
 
 set "PYTHON=.venv\Scripts\python.exe"
-set "APP_NAME=Data-Overview-Research-Assistant-v3.0.0"
-set "APP_EXE_NAME=DORA.exe"
+set "APP_NAME=VELA-v3.0.0"
+set "APP_EXE_NAME=VELA.exe"
 set "APP_VERSION=3.0.0"
-set "BUILD_DIR=build\installer-dora-v3.0.0"
+set "BUILD_DIR=build\installer-vela-v3.0.0"
 set "PAYLOAD_ROOT=hasil_compile\%APP_NAME%\payload"
-set "PAYLOAD_DIR=%PAYLOAD_ROOT%\DORA"
-set "INSTALLER=hasil_compile\Data-Overview-Research-Assistant-v3.0.0-Setup.exe"
+set "PAYLOAD_DIR=%PAYLOAD_ROOT%\VELA"
+set "INSTALLER=hasil_compile\VELA-v3.0.0-Setup.exe"
 set "ISCC="
 
 if not exist "%PYTHON%" (
@@ -27,7 +27,7 @@ echo [0/3] Preparing an incremental build for v%APP_VERSION%...
 if exist "%PAYLOAD_DIR%" (
     rmdir /s /q "%PAYLOAD_DIR%"
     if exist "%PAYLOAD_DIR%" (
-        echo [ERROR] The application payload is locked. Close DORA and retry the build.
+        echo [ERROR] The application payload is locked. Close VELA and retry the build.
         exit /b 1
     )
 )

@@ -1,4 +1,4 @@
-"""Bounded, read-only tool registry for Tanya DORA."""
+"""Bounded, read-only tool registry for Tanya VELA."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import Any
 
 
 class ToolCallingError(RuntimeError):
-    """Raised when a model requests an invalid or unavailable DORA tool."""
+    """Raised when a model requests an invalid or unavailable VELA tool."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -191,7 +191,7 @@ def build_dora_tool_registry(
     allow_online_research: bool = False,
     include_knowledge_base: bool = True,
 ) -> DoraToolRegistry:
-    """Build the read-only tool set from a UI-thread snapshot of DORA state."""
+    """Build the read-only tool set from a UI-thread snapshot of VELA state."""
     snapshot = dict(context) if isinstance(context, Mapping) else {}
     dataset = snapshot.get("active_dataset")
     analysis = snapshot.get("analysis")
@@ -220,7 +220,7 @@ def build_dora_tool_registry(
             if result is None:
                 return {
                     "available": False,
-                    "detail": f"DORA belum memiliki hasil '{result_key}' untuk dataset aktif.",
+                    "detail": f"VELA belum memiliki hasil '{result_key}' untuk dataset aktif.",
                 }
             return {"available": True, "dataset": dataset, "result": result}
 
@@ -228,24 +228,24 @@ def build_dora_tool_registry(
 
     add_analysis_tool(
         "get_dataset_profile",
-        "Read the already computed DORA dataset profile. Do not estimate row or column counts.",
+        "Read the already computed VELA dataset profile. Do not estimate row or column counts.",
         "profile",
     )
     add_analysis_tool(
         "get_missing_values",
-        "Read DORA's computed missing-value analysis for the active dataset.",
+        "Read VELA's computed missing-value analysis for the active dataset.",
         "missing_values",
     )
     add_analysis_tool(
         "get_duplicate_analysis",
-        "Read DORA's computed duplicate-row analysis for the active dataset.",
+        "Read VELA's computed duplicate-row analysis for the active dataset.",
         "duplicates",
     )
 
     def statistics(arguments):
         result = analysis.get("statistics")
         if result is None:
-            return {"available": False, "detail": "DORA belum menghitung statistik dataset ini."}
+            return {"available": False, "detail": "VELA belum menghitung statistik dataset ini."}
         if not isinstance(result, Sequence) or isinstance(result, (str, bytes)):
             return {"available": True, "dataset": dataset, "result": result}
         column = str(arguments.get("column") or "").strip()
@@ -258,7 +258,7 @@ def build_dora_tool_registry(
 
     add_analysis_tool(
         "get_statistical_summary",
-        "Read computed DORA column statistics; pass a column name to limit the response.",
+        "Read computed VELA column statistics; pass a column name to limit the response.",
         "statistics",
         _object_schema(
             {"column": {"type": "string", "description": "Optional exact dataset column name."}}
@@ -267,7 +267,7 @@ def build_dora_tool_registry(
     )
     add_analysis_tool(
         "get_correlation_results",
-        "Read DORA's computed correlation result. Never derive correlation values in the model.",
+        "Read VELA's computed correlation result. Never derive correlation values in the model.",
         "correlations",
     )
 

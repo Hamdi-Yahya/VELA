@@ -1,4 +1,4 @@
-"""Cinematic end-credits page for DORA."""
+"""Cinematic end-credits page for VELA."""
 
 from __future__ import annotations
 
@@ -64,9 +64,9 @@ class CinematicCreditsPage(QWidget):
         controls_layout.setContentsMargins(ui_px(18), ui_px(6), ui_px(18), ui_px(6))
         controls_layout.setSpacing(ui_px(10))
 
-        self.back_button = QPushButton("Back to DORA", controls)
+        self.back_button = QPushButton("Back to VELA", controls)
         self.back_button.setObjectName("creditsControlButton")
-        self.back_button.setAccessibleName("Close credits and return to DORA")
+        self.back_button.setAccessibleName("Close credits and return to VELA")
         self.back_button.clicked.connect(self._back_to_app)
         controls_layout.addWidget(self.back_button)
         controls_layout.addStretch(1)
@@ -178,7 +178,7 @@ class CinematicCreditsPage(QWidget):
         self._add_scene_label(self.opening_scene, "PRESENTS", "creditsSmallCaption")
         self._add_scene_label(
             self.opening_scene,
-            str(self._credits.get("app", "DORA")).upper(),
+            str(self._credits.get("app", "VELA")).upper(),
             "creditsDoraTitle",
         )
         self._add_scene_label(
@@ -201,7 +201,7 @@ class CinematicCreditsPage(QWidget):
         )
         self._add_roll_label("PRESENTS", "creditsSmallCaption", ui_px(32))
         self._add_roll_label(
-            str(self._credits.get("app", "DORA")).upper(),
+            str(self._credits.get("app", "VELA")).upper(),
             "creditsDoraTitle",
             ui_px(5),
         )
@@ -234,7 +234,7 @@ class CinematicCreditsPage(QWidget):
             str(self._credits.get("thanks", "")), "creditsThanks", ui_px(24)
         )
         self._add_roll_label(
-            str(self._credits.get("closing", "THANK YOU FOR USING DORA.")).upper(),
+            str(self._credits.get("closing", "THANK YOU FOR USING VELA.")).upper(),
             "creditsRole",
             ui_px(48),
         )
@@ -273,7 +273,7 @@ class CinematicCreditsPage(QWidget):
         )
         self._add_scene_label(
             self.closing_scene,
-            str(self._credits.get("app", "DORA")).upper(),
+            str(self._credits.get("app", "VELA")).upper(),
             "creditsClosingDora",
         )
         self._add_scene_label(
