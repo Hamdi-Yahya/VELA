@@ -389,7 +389,7 @@ export default function Report() {
             <img
               src="/vela-mark.png"
               alt=""
-              className="w-4 h-4 object-contain"
+              className="w-5 h-5 object-contain rounded-[4px] bg-[#0e0c0b] p-[2.5px]"
             />
             Laporan Visual Exploration &amp; Literature Assistant (VELA)
           </p>
