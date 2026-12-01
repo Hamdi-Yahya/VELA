@@ -375,10 +375,12 @@
 }
 
 .vela-site .site-brand img {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   object-fit: contain;
   border-radius: var(--radius-sm);
+  background: #0e0c0b;
+  padding: 4px;
 }
 
 .vela-site .site-brand > span {

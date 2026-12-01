@@ -494,7 +494,13 @@ export function HomePage() {
                     <i className="dot-yellow" />
                     <i className="dot-green" />
                   </span>
-                  <img src="/vela-mark.png" width="16" height="16" alt="" />
+                  <img
+                    src="/vela-mark.png"
+                    width="18"
+                    height="18"
+                    alt=""
+                    style={{ background: '#0e0c0b', padding: 2, borderRadius: 4 }}
+                  />
                   <strong>VELA Web</strong>
                   <span className="frame-stage-badge">{activeHeroView.stage}</span>
                 </div>

@@ -173,7 +173,7 @@ export default function Header({
           <img
             src="/vela-mark.png"
             alt=""
-            className="w-4 h-4 object-contain shrink-0"
+            className="w-5 h-5 object-contain shrink-0 rounded-[4px] bg-[#0e0c0b] p-[2.5px]"
           />
           <span className="truncate hidden min-[440px]:inline">
             {crumb.title}
