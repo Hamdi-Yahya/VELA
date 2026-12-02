@@ -172,7 +172,7 @@ class DatasetSearchPage(QWidget):
 
         subtitle = QLabel(
             "Temukan dataset publik dari Hugging Face Hub dan Kaggle, periksa format filenya, "
-            "lalu unduh atau impor dataset tersebut secara langsung ke ruang kerja DORA."
+            "lalu unduh atau impor dataset tersebut secara langsung ke ruang kerja VELA."
         )
         subtitle.setObjectName("datasetSearchSubtitle")
         subtitle.setWordWrap(True)

@@ -1,4 +1,4 @@
-"""Local document store and keyword retrieval for Dora Knowledge Base."""
+"""Local document store and keyword retrieval for VELA Knowledge Base."""
 
 from __future__ import annotations
 
@@ -1006,7 +1006,7 @@ class DoraKnowledgeBase:
     def _normalize_category(cls, category: str) -> str:
         normalized = str(category or "").strip().lower()
         if normalized not in cls.CATEGORIES:
-            raise ValueError(f"Unknown Dora Knowledge Base category: {category!r}.")
+            raise ValueError(f"Unknown VELA Knowledge Base category: {category!r}.")
         return normalized
 
     @classmethod

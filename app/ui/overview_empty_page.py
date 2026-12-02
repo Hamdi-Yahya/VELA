@@ -1,4 +1,4 @@
-"""Page 4 welcome state for the DORA Overview screen."""
+"""Page 4 welcome state for the VELA Overview screen."""
 
 from __future__ import annotations
 
@@ -194,7 +194,7 @@ class Page4OverviewEmptyPage(QWidget):
         self.hero_layout = layout
         layout.setContentsMargins(28, 20, 28, 24)
         layout.setSpacing(12)
-        badge = QLabel("Selamat Datang di DORA")
+        badge = QLabel("Selamat Datang di VELA")
         badge.setObjectName("overviewEmptyWelcomeBadge")
         badge.setAttribute(Qt.WA_StyledBackground, True)
         layout.addWidget(badge, 0, Qt.AlignLeft)
@@ -204,7 +204,7 @@ class Page4OverviewEmptyPage(QWidget):
         self.hero_title = title
         layout.addWidget(title)
         description = QLabel(
-            "DORA (Data Overview & Research Assistant) membantu Anda mengelola dataset, "
+            "VELA (Visual Exploration & Literature Assistant) membantu Anda mengelola dataset, "
             "menganalisis data, membangun model machine learning, hingga menemukan wawasan "
             "riset, semua dalam satu workspace yang terintegrasi."
         )
@@ -480,7 +480,7 @@ class Page4OverviewEmptyPage(QWidget):
         heading.setSpacing(4)
         title = QLabel("Mulai dengan 5 Langkah Mudah")
         title.setObjectName("overviewEmptySectionTitle")
-        subtitle = QLabel("Ikuti alur berikut untuk melakukan analisis penelitian menggunakan DORA.")
+        subtitle = QLabel("Ikuti alur berikut untuk melakukan analisis penelitian menggunakan VELA.")
         subtitle.setObjectName("overviewEmptySectionSubtitle")
         heading.addWidget(title)
         heading.addWidget(subtitle)
@@ -584,7 +584,7 @@ class Page4OverviewEmptyPage(QWidget):
         feature_layout = QVBoxLayout(features)
         feature_layout.setContentsMargins(12, 12, 12, 12)
         feature_layout.setSpacing(8)
-        heading = QLabel("Fitur Utama DORA")
+        heading = QLabel("Fitur Utama VELA")
         heading.setObjectName("overviewEmptySectionTitle")
         description = QLabel("Semua yang Anda butuhkan untuk penelitian berbasis data, dalam satu platform.")
         description.setObjectName("overviewEmptySectionSubtitle")
@@ -655,7 +655,7 @@ class Page4OverviewEmptyPage(QWidget):
         layout.setContentsMargins(16, 16, 16, 12)
         layout.setSpacing(4)
         heading = QHBoxLayout()
-        title = QLabel("Tentang DORA")
+        title = QLabel("Tentang VELA")
         title.setObjectName("overviewEmptyAboutTitle")
         heading.addWidget(title)
         heading.addStretch(1)
@@ -671,7 +671,7 @@ class Page4OverviewEmptyPage(QWidget):
         heading.addWidget(learn)
         layout.addLayout(heading)
         description = QLabel(
-            "DORA adalah platform terpadu untuk membantu peneliti dalam mengelola data, "
+            "VELA adalah platform terpadu untuk membantu peneliti dalam mengelola data, "
             "melakukan analisis, membangun model machine learning, serta mendapatkan wawasan "
             "ilmiah yang relevan."
         )

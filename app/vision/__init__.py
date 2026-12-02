@@ -1,4 +1,4 @@
-"""Local image and video dataset analysis services for DORA."""
+"""Local image and video dataset analysis services for VELA."""
 
 from app.vision.analyzer import (
     AnalysisCancelledError,

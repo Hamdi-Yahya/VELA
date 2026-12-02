@@ -635,7 +635,7 @@ class _VisionTab(QWidget):
             self.recognition_button.setObjectName("primaryButton")
             self.recognition_button.setEnabled(False)
             self.recognition_status = QLabel(
-                "MobileNetV2 pralatih mengenali kelas ImageNet dan menghasilkan fitur. Jika label kelas valid tersedia, DORA melatih serta membandingkan classifier ML pada fitur tersebut."
+                "MobileNetV2 pralatih mengenali kelas ImageNet dan menghasilkan fitur. Jika label kelas valid tersedia, VELA melatih serta membandingkan classifier ML pada fitur tersebut."
             )
             self.recognition_status.setObjectName("visionRecognitionStatus")
             self.recognition_status.setWordWrap(True)
@@ -643,7 +643,7 @@ class _VisionTab(QWidget):
             recognition_action.addWidget(self.recognition_button)
             recognition_layout.addLayout(recognition_action)
             recognition_layout.addWidget(self._small_note(
-                "DORA membandingkan SGD Logistic, Linear SVM, dan Extra Trees dengan macro-F1 3-fold pada data latih, lalu melaporkan metrik pada holdout 20% yang terpisah. Bobot MobileNetV2 tetap pralatih dan tidak di-fine-tune. Label folder/CSV perlu divalidasi sebagai ground truth; akurasi 100% universal tidak dapat dijanjikan. Object detection/segmentation memerlukan anotasi dan model khusus."
+                "VELA membandingkan SGD Logistic, Linear SVM, dan Extra Trees dengan macro-F1 3-fold pada data latih, lalu melaporkan metrik pada holdout 20% yang terpisah. Bobot MobileNetV2 tetap pralatih dan tidak di-fine-tune. Label folder/CSV perlu divalidasi sebagai ground truth; akurasi 100% universal tidak dapat dijanjikan. Object detection/segmentation memerlukan anotasi dan model khusus."
             ))
             recognition_distribution_title = QLabel("Distribusi prediksi MobileNetV2 ImageNet-1K")
             recognition_distribution_title.setObjectName("visionSubsectionTitle")
@@ -797,7 +797,7 @@ class _VisionTab(QWidget):
         title.setAlignment(Qt.AlignCenter)
         card_layout.addWidget(title)
         description = QLabel(
-            "Pilih folder atau ZIP. DORA akan memindai gambar, label, distribusi, resolusi, dan indikator kualitas, lalu menampilkan sampel serta ringkasan hasil."
+            "Pilih folder atau ZIP. VELA akan memindai gambar, label, distribusi, resolusi, dan indikator kualitas, lalu menampilkan sampel serta ringkasan hasil."
         )
         description.setObjectName("visionUploadDescription")
         description.setWordWrap(True)

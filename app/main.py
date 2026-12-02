@@ -69,7 +69,7 @@ class _StartupController(QObject):
         if error_info is not None:
             error, formatted_traceback = error_info
             sys.stderr.write(formatted_traceback)
-            self.splash.set_message(f"DORA tidak dapat dimuat: {error}")
+            self.splash.set_message(f"VELA tidak dapat dimuat: {error}")
             self.splash.show_startup_error(str(error))
             return
 

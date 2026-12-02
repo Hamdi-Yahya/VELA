@@ -1,4 +1,4 @@
-"""Tanya DORA local research assistant page."""
+"""Tanya VELA local research assistant page."""
 
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ def _local_test_answer(question: str) -> str:
             "siapa pembuat dora",
         )
     ):
-        return "Saya Tanya DORA, asisten data yang dibuat oleh Prof. Muis."
+        return "Saya Tanya VELA, asisten data yang dibuat oleh Prof. Muis."
     if "eda" in terms or any(term in normalized for term in ("exploratory data analysis", "analisis eksplorasi")):
         return (
             "EDA adalah eksplorasi awal untuk memahami bentuk dan kualitas data. Biasanya kita "
@@ -347,15 +347,16 @@ def _local_test_answer(question: str) -> str:
         )
     if any(term in normalized for term in ("fitur dora", "fitur apa", "bisa apa", "apa yang bisa kamu", "bantuan", "help")):
         return (
-            "DORA dapat membantu memuat dan memeriksa dataset, membuat profil dan statistik, "
+            "VELA dapat membantu memuat dan memeriksa dataset, membuat profil dan statistik, "
             "meninjau missing values, duplikat, dan outlier, melakukan EDA dan visualisasi, "
             "menjalankan uji statistik, menyiapkan machine learning, serta mendukung pencarian "
             "literatur dan pembuatan laporan."
         )
     if any(term in normalized for term in ("format", "jenis file", "tipe file", "bisa diunggah")):
         return (
-            "Format dataset yang didukung adalah CSV, TSV, Excel (XLS/XLSX), JSON, JSONL, dan "
-            "Parquet, dengan batas unggah yang ditampilkan aplikasi hingga 200 MB. Kolomnya "
+            "Format dataset tabular yang didukung meliputi CSV, TSV, TXT, Excel (XLS/XLSX/XLSM/XLSB/ODS), "
+            "JSON, JSONL, Parquet, Feather, ARFF, Stata, SPSS, SAS, dan HDF5. Batas unggah "
+            "mengikuti fitur dan batas yang ditampilkan aplikasi. Kolomnya "
             "dapat berisi angka, kategori, tanggal/waktu, atau teks."
         )
     if any(term in normalized for term in ("tipe data", "jenis data", "data numerik", "data kategorikal")):
@@ -388,18 +389,18 @@ def _local_test_answer(question: str) -> str:
     if any(term in normalized for term in ("forecasting", "peramalan", "time series", "deret waktu")):
         return (
             "Forecasting memperkirakan nilai pada waktu mendatang berdasarkan data berurutan. "
-            "DORA memerlukan kolom target numerik dan kolom tanggal/waktu; pemisahan datanya "
+            "VELA memerlukan kolom target numerik dan kolom tanggal/waktu; pemisahan datanya "
             "mengikuti urutan waktu."
         )
     if any(term in normalized for term in ("outlier", "nilai ekstrem")):
         return (
-            "Outlier adalah nilai yang jauh berbeda dari pola sebagian besar data. DORA dapat "
+            "Outlier adalah nilai yang jauh berbeda dari pola sebagian besar data. VELA dapat "
             "menandainya untuk ditinjau; nilai tersebut tidak otomatis dihapus. Periksa konteks "
             "sebelum memutuskan tindakan."
         )
     if any(term in normalized for term in ("missing value", "nilai kosong", "data kosong", "duplikat")):
         return (
-            "DORA dapat memeriksa nilai yang hilang dan baris duplikat. Sebelum membersihkan "
+            "VELA dapat memeriksa nilai yang hilang dan baris duplikat. Sebelum membersihkan "
             "data, tinjau hasilnya; nilai 0 tidak otomatis dianggap sebagai nilai yang hilang."
         )
 
@@ -413,7 +414,7 @@ def _local_test_answer(question: str) -> str:
         )
     if any(term in normalized for term in ("tanya dora", "apa itu dora", "dora")):
         return (
-            "Saya DORA — Data Overview & Research Assistant, asisten data Anda. "
+            "Saya VELA — Visual Exploration & Literature Assistant, asisten data Anda. "
             "Saya dirancang untuk membantu analisis dataset, mendukung riset akademik, "
             "menjawab pertanyaan seputar data sains dan machine learning, "
             "serta memberikan rekomendasi analisis yang relevan dengan kebutuhan Anda."
@@ -453,7 +454,7 @@ def _local_test_answer(question: str) -> str:
         )
     if terms.intersection({"halo", "hai", "hello", "hi"}):
         return (
-            "Halo! Saya DORA, asisten data Anda. Saya siap membantu analisis dataset, "
+            "Halo! Saya VELA, asisten data Anda. Saya siap membantu analisis dataset, "
             "menjawab pertanyaan seputar data sains, machine learning, dan riset akademik. "
             "Silakan ajukan pertanyaan Anda."
         )
@@ -558,7 +559,7 @@ class _ChatThread(QThread):
 
 
 class TanyaDoraPage(QWidget):
-    """A local-only chat workspace grounded in the Dora Knowledge Base."""
+    """A local-only chat workspace grounded in the VELA Knowledge Base."""
 
     TEMPORARY_CONVERSATIONS_SETTING = "tanya_dora/temporary_conversation_ids"
 
@@ -636,11 +637,11 @@ class TanyaDoraPage(QWidget):
             avatar_path = Path(__file__).resolve().parent / "assets" / "icons" / "dora-robot-avatar.svg"
             self.avatar_label.setPixmap(QIcon(str(avatar_path)).pixmap(ui_px(34), ui_px(34)))
             self.avatar_label.setAlignment(Qt.AlignCenter)
-            self.avatar_label.setAccessibleName("Logo robot Tanya DORA")
+            self.avatar_label.setAccessibleName("Logo robot Tanya VELA")
             header.addWidget(self.avatar_label)
         title_block = QVBoxLayout()
         title_block.setSpacing(ui_px(3))
-        title = QLabel("Tanya DORA")
+        title = QLabel("Tanya VELA")
         title.setObjectName("tanyaDoraTitle")
         subtitle = QLabel("Uji chat lokal; tanpa Ollama tersedia balasan contoh")
         subtitle.setObjectName("tanyaDoraSubtitle")
@@ -687,7 +688,7 @@ class TanyaDoraPage(QWidget):
             header.addWidget(self.header_new_conversation_button)
             self.close_overlay_button = QPushButton("×")
             self.close_overlay_button.setObjectName("tanyaDoraCloseButton")
-            self.close_overlay_button.setAccessibleName("Tutup chat Tanya DORA")
+            self.close_overlay_button.setAccessibleName("Tutup chat Tanya VELA")
             self.close_overlay_button.setToolTip("Tutup chat")
             self.close_overlay_button.clicked.connect(
                 lambda _checked=False: self._close_compact_overlay()
@@ -766,7 +767,7 @@ class TanyaDoraPage(QWidget):
         self.embedding_combo.setMinimumWidth(ui_px(168))
         self.embedding_combo.setToolTip(
             "Pilih model embedding Ollama yang memang mendukung /api/embed. "
-            "Tanpa pilihan, Tanya DORA memakai pencarian keyword FTS5."
+            "Tanpa pilihan, Tanya VELA memakai pencarian keyword FTS5."
         )
         source_row.addWidget(self.embedding_combo, 1)
         source_row.addStretch(1)
@@ -890,7 +891,7 @@ class TanyaDoraPage(QWidget):
         self.transcript.setReadOnly(True)
         self.transcript.setAcceptRichText(False)
         self.transcript.setPlaceholderText(
-            "Mulai percakapan. Tanpa Ollama, coba: halo, apa itu DORA, atau apa itu data sains."
+            "Mulai percakapan. Tanpa Ollama, coba: halo, apa itu VELA, atau apa itu data sains."
         )
         chat_layout.addWidget(self.transcript, 1)
 
@@ -921,7 +922,7 @@ class TanyaDoraPage(QWidget):
         chat_layout.addWidget(references_frame)
 
         self.activity_label = QLabel(
-            "Tanpa Ollama, Tanya DORA memakai balasan contoh lokal untuk pengujian."
+            "Tanpa Ollama, Tanya VELA memakai balasan contoh lokal untuk pengujian."
         )
         self.activity_label.setObjectName("tanyaDoraActivity")
         self.activity_label.setWordWrap(True)
@@ -938,7 +939,7 @@ class TanyaDoraPage(QWidget):
             "Tekan Enter untuk mengirim pesan atau Shift+Enter untuk membuat baris baru."
         )
         self.message_input.setPlaceholderText(
-            "Tanpa Ollama, coba: halo, apa itu DORA, atau apa itu data sains…"
+            "Tanpa Ollama, coba: halo, apa itu VELA, atau apa itu data sains…"
         )
         self.message_input.setFixedHeight(ui_px(88))
         self.message_input.installEventFilter(self)
@@ -1276,7 +1277,7 @@ class TanyaDoraPage(QWidget):
             callback(*args)
         except Exception as error:
             detail = str(error).strip() or error.__class__.__name__
-            self.activity_label.setText(f"Pembaruan Tanya DORA gagal: {detail[:240]}")
+            self.activity_label.setText(f"Pembaruan Tanya VELA gagal: {detail[:240]}")
             self._finish_generation_state()
 
     @Slot(int)
@@ -1388,8 +1389,8 @@ class TanyaDoraPage(QWidget):
         self.transcript.clear()
         if not messages:
             self.transcript.setPlainText(
-                "Selamat datang di Tanya DORA.\n\n"
-                "Tanpa Ollama, kamu tetap bisa mencoba balasan contoh lokal: halo, apa itu DORA, "
+                "Selamat datang di Tanya VELA.\n\n"
+                "Tanpa Ollama, kamu tetap bisa mencoba balasan contoh lokal: halo, apa itu VELA, "
                 "data sains, dataset, analisis data, machine learning, dan AI. Balasan uji "
                 "bukan hasil model AI. Pilih model Ollama untuk jawaban AI yang lebih bebas.\n\n"
                 "Dokumen percakapan disimpan di database lokal yang terpisah dari Knowledge Base."
@@ -1399,15 +1400,15 @@ class TanyaDoraPage(QWidget):
             if index:
                 self.transcript.append("")
             if message.role != "user" and message.model == "mode-uji-lokal":
-                label = "Tanya DORA · balasan uji"
+                label = "Tanya VELA · balasan uji"
             elif message.role == "user":
                 label = "Anda"
             elif message.status == "interrupted":
-                label = "Tanya DORA · dihentikan"
+                label = "Tanya VELA · dihentikan"
             elif message.status == "error":
-                label = "Tanya DORA · perlu diperiksa"
+                label = "Tanya VELA · perlu diperiksa"
             else:
-                label = "Tanya DORA"
+                label = "Tanya VELA"
             self.transcript.append(f"{label}\n{message.content}")
         cursor = self.transcript.textCursor()
         cursor.movePosition(cursor.MoveOperation.End)
@@ -1438,7 +1439,7 @@ class TanyaDoraPage(QWidget):
             entries = [
                 (
                     "assistant",
-                    "Halo! Aku Tanya DORA. Tanyakan apa saja, misalnya tentang DORA atau data sains.",
+                    "Halo! Aku Tanya VELA. Tanyakan apa saja, misalnya tentang VELA atau data sains.",
                     None,
                 )
             ]
@@ -1862,7 +1863,7 @@ class TanyaDoraPage(QWidget):
                 include_knowledge_base=include_knowledge_base,
             )
         except Exception as error:
-            self.activity_label.setText(f"Konteks DORA tidak dapat dibaca: {error}")
+            self.activity_label.setText(f"Konteks VELA tidak dapat dibaca: {error}")
             self.send_button.setEnabled(bool(self.model_combo.currentData()))
             return
         self._streaming_text = ""
@@ -1932,7 +1933,7 @@ class TanyaDoraPage(QWidget):
             return
         if not self._streaming_started:
             self._streaming_started = True
-            self.transcript.append("Tanya DORA · sedang menjawab")
+            self.transcript.append("Tanya VELA · sedang menjawab")
         cursor = self.transcript.textCursor()
         cursor.movePosition(cursor.MoveOperation.End)
         cursor.insertText(delta)
@@ -1978,9 +1979,9 @@ class TanyaDoraPage(QWidget):
             )
         elif any(result.provides_evidence for result in response.tool_results):
             tool_names = ", ".join(dict.fromkeys(result.name for result in response.tool_results))
-            self.activity_label.setText(f"Jawaban memakai hasil tool DORA: {tool_names}")
+            self.activity_label.setText(f"Jawaban memakai hasil tool VELA: {tool_names}")
         else:
-            self.activity_label.setText("DKB dan tool DORA belum memberi bukti yang cukup.")
+            self.activity_label.setText("DKB dan tool VELA belum memberi bukti yang cukup.")
         # Use sidebar-only refresh to avoid an extra _render_compact_messages call
         # immediately after the one above.  The Ollama path renders chat via streaming
         # deltas already; this call only needs to update the history list title.
@@ -2078,13 +2079,13 @@ class TanyaDoraPage(QWidget):
             label = (
                 "Online · OpenAlex/Crossref"
                 if execution.name == "search_academic_papers"
-                else f"DORA · {execution.name}"
+                else f"VELA · {execution.name}"
             )
             item = QListWidgetItem(label)
             item.setData(Qt.UserRole, execution.to_json())
             item.setToolTip(
                 "Hasil pencarian paper online" if execution.name == "search_academic_papers"
-                else "Hasil tool read-only DORA"
+                else "Hasil tool read-only VELA"
             )
             self.source_list.addItem(item)
             source_items.append(item)
@@ -2124,11 +2125,11 @@ class TanyaDoraPage(QWidget):
     @staticmethod
     def _serialize_tool_result(execution: ToolExecution) -> dict[str, Any]:
         return {
-            "source_id": "ONLINE" if execution.name == "search_academic_papers" else "DORA",
+            "source_id": "ONLINE" if execution.name == "search_academic_papers" else "VELA",
             "citation": (
                 "OpenAlex and Crossref search results"
                 if execution.name == "search_academic_papers"
-                else f"DORA read-only tool: {execution.name}"
+                else f"VELA read-only tool: {execution.name}"
             ),
             "tool": execution.name,
             "arguments": execution.arguments,

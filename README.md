@@ -2,6 +2,8 @@
 
 Panduan instalasi hingga menjalankan project **VELA**.
 
+Panduan deploy frontend Vercel dan backend Railway tersedia di [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ---
 
 ## Prasyarat

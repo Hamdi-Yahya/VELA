@@ -23,6 +23,7 @@ import {
   type VideoClipMetric,
 } from "../../lib/videoAudit";
 import { formatBytes, formatInt, formatNumber } from "../../lib/format";
+import { MAX_VISION_DATASET_BYTES } from "../../lib/visionLimits";
 
 function formatDuration(sec: number): string {
   if (!Number.isFinite(sec) || sec <= 0) return "0 dtk";
@@ -67,6 +68,11 @@ export default function VideoAuditTab() {
     }
     if (chosen.length > 60) {
       setError("Maksimal 60 klip video per sesi audit di browser.");
+      return;
+    }
+    const totalSize = chosen.reduce((sum, file) => sum + file.size, 0);
+    if (totalSize > MAX_VISION_DATASET_BYTES) {
+      setError("Total ukuran koleksi video melebihi batas 500 MB.");
       return;
     }
     setFiles(chosen);
@@ -140,7 +146,7 @@ export default function VideoAuditTab() {
               server. Gunakan struktur subfolder per kelas (mis.{" "}
               <code className="font-mono">berjalan/</code>,{" "}
               <code className="font-mono">berlari/</code>) agar distribusi kelas
-              terdeteksi otomatis.
+              terdeteksi otomatis. Maksimal 500 MB per koleksi.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">

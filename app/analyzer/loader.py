@@ -27,7 +27,11 @@ class DatasetLoader:
     ENCODINGS = ["utf-8-sig", "utf-8", "cp1252", "latin1"]
     CSV_ENGINES = ("c", "python")
 
-    SUPPORTED_SUFFIXES = {".csv", ".tsv", ".xlsx", ".xls", ".json", ".jsonl", ".parquet"}
+    SUPPORTED_SUFFIXES = {
+        ".csv", ".tsv", ".txt", ".xlsx", ".xls", ".xlsm", ".xlsb", ".ods",
+        ".json", ".jsonl", ".parquet", ".feather", ".arff", ".dta",
+        ".sav", ".zsav", ".sas7bdat", ".h5", ".hdf5",
+    }
 
     def load(self, file_path: str, chunksize: int | None = None) -> pd.DataFrame:
         """Baca CSV, Excel, JSON, atau Parquet dan normalkan placeholder."""
@@ -47,10 +51,10 @@ class DatasetLoader:
         suffix = path.suffix.lower()
         if suffix not in self.SUPPORTED_SUFFIXES:
             raise DatasetLoadError(
-                "Format tidak didukung. Gunakan CSV, TSV, XLSX, XLS, JSON, JSONL, atau Parquet."
+                "Format tidak didukung. Gunakan CSV, TSV, TXT, Excel, JSON, JSONL, Parquet, Feather, atau ARFF."
             )
         try:
-            if suffix in {".csv", ".tsv"}:
+            if suffix in {".csv", ".tsv", ".txt"}:
                 sample_text = self._read_sample(path)
                 delimiter, skiprows, sample_text = self._csv_read_options(
                     sample_text,
@@ -63,12 +67,44 @@ class DatasetLoader:
                     sample_text=sample_text,
                     skiprows=skiprows,
                 )
-            elif suffix in {".xlsx", ".xls"}:
-                dataframe = pd.read_excel(path)
+            elif suffix in {".xlsx", ".xlsm", ".xlsb", ".xls", ".ods"}:
+                excel_engines = {
+                    ".xlsx": "openpyxl",
+                    ".xlsm": "openpyxl",
+                    ".xlsb": "pyxlsb",
+                    ".xls": "xlrd",
+                    ".ods": "odf",
+                }
+                dataframe = pd.read_excel(path, engine=excel_engines[suffix])
             elif suffix == ".json":
                 dataframe = pd.read_json(path)
             elif suffix == ".jsonl":
                 dataframe = pd.read_json(path, lines=True)
+            elif suffix == ".feather":
+                dataframe = pd.read_feather(path)
+            elif suffix == ".arff":
+                from scipy.io import arff
+
+                records, _ = arff.loadarff(path)
+                dataframe = pd.DataFrame(records)
+                for column in dataframe.select_dtypes(include=["object"]).columns:
+                    dataframe[column] = dataframe[column].map(
+                        lambda value: value.decode("utf-8", errors="replace")
+                        if isinstance(value, bytes)
+                        else value
+                    )
+            elif suffix == ".dta":
+                dataframe = pd.read_stata(path)
+            elif suffix in {".sav", ".zsav"}:
+                dataframe = pd.read_spss(path)
+            elif suffix == ".sas7bdat":
+                dataframe = pd.read_sas(path, format="sas7bdat", encoding="utf-8")
+            elif suffix in {".h5", ".hdf5"}:
+                with pd.HDFStore(path, mode="r") as store:
+                    keys = store.keys()
+                    if not keys:
+                        raise DatasetLoadError("File HDF5 tidak berisi tabel dataset.")
+                    dataframe = store.get(keys[0])
             else:
                 dataframe = pd.read_parquet(path)
         except UnicodeDecodeError as error:

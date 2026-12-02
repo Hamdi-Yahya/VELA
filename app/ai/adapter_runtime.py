@@ -3,7 +3,7 @@
 Adapters are never selected merely because they are present in the registry.
 The conversion path merges a verified LoRA adapter into its local base model,
 then asks the installed Ollama CLI to import the resulting Safetensors model.
-It does not pull a base model or replace Tanya DORA's active model.
+It does not pull a base model or replace Tanya VELA's active model.
 """
 
 from __future__ import annotations

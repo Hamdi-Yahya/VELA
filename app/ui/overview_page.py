@@ -1,4 +1,4 @@
-"""Overview page matching the DORA Figma frame."""
+"""Overview page matching the VELA Figma frame."""
 
 from pathlib import Path
 import sys

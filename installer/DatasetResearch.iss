@@ -1,7 +1,7 @@
-#define AppName "Data Overview & Research Assistant"
+#define AppName "VELA"
 #define AppVersion "3.0.0"
 #define AppPublisher "Metriks Studio"
-#define AppExeName "DORA.exe"
+#define AppExeName "VELA.exe"
 
 [Setup]
 AppId={{6A358E27-5C04-49D8-B3D7-7CC448928AE1}
@@ -13,12 +13,12 @@ VersionInfoProductVersion={#AppVersion}
 VersionInfoCompany={#AppPublisher}
 VersionInfoDescription={#AppName}
 VersionInfoProductName={#AppName}
-DefaultDirName={localappdata}\Programs\DORA
+DefaultDirName={localappdata}\Programs\VELA
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\hasil_compile
-OutputBaseFilename=Data-Overview-Research-Assistant-v3.0.0-Setup
+OutputBaseFilename=VELA-v3.0.0-Setup
 SetupIconFile=..\app\ui\assets\dataset_research.ico
 UninstallDisplayIcon={app}\{#AppExeName}
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -31,11 +31,11 @@ Uninstallable=yes
 CreateAppDir=yes
 
 [Files]
-Source: "..\hasil_compile\Data-Overview-Research-Assistant-v3.0.0\payload\DORA\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\hasil_compile\VELA-v3.0.0\payload\VELA\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"
-Name: "{autodesktop}\DORA"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"
+Name: "{autodesktop}\VELA"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Launch {#AppName}"; Flags: postinstall nowait skipifsilent

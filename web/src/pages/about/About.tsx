@@ -6,7 +6,6 @@ import {
   Compass,
   Film,
   HardDrive,
-  Info,
   Layers,
   Lightbulb,
   Trash2,
@@ -167,73 +166,47 @@ export default function About() {
         </Card>
       </div>
 
-      {/* Identitas Tim & Penyimpanan Lokal */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card padding="lg" className="space-y-4">
+      {/* Penyimpanan Lokal */}
+      <Card padding="lg" className="space-y-4 flex flex-col justify-between">
+        <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <Info size={16} className="text-empiris" />
+            <HardDrive size={16} className="text-empiris" />
             <h2 className="text-base font-semibold text-fg">
-              Identitas &amp; Tim Pengembang
+              Penyimpanan lokal browser
             </h2>
           </div>
-          <dl className="grid grid-cols-[130px_1fr] gap-y-2.5 text-xs">
-            <dt className="text-muted">Platform</dt>
-            <dd className="text-fg font-semibold">VELA Web</dd>
-            <dt className="text-muted">Author</dt>
-            <dd className="text-fg font-medium">Abdul Muhis (Metriks Studio)</dd>
-            <dt className="text-muted">Tim Desain &amp; Web</dt>
-            <dd className="text-fg-2 leading-relaxed">
-              Lyra Anindita Ferani, Muchammad Soufwan Fauzi, Ahmad Turmudi,
-              Muhammad Zaki Musyaffa
-            </dd>
-            <dt className="text-muted">Pembimbing</dt>
-            <dd className="text-fg-2">Rohmad Abidin, M.Kom.</dd>
-            <dt className="text-muted">Lisensi</dt>
-            <dd className="text-fg-2">MIT License</dd>
-          </dl>
-        </Card>
-
-        <Card padding="lg" className="space-y-4 flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <HardDrive size={16} className="text-empiris" />
-              <h2 className="text-base font-semibold text-fg">
-                Penyimpanan lokal browser
-              </h2>
-            </div>
-            <p className="text-xs text-fg-2 leading-relaxed">
-              Workspace Editor Analisis, Node Editor, dan riwayat dataset bersih
-              disimpan lokal di IndexedDB pada perangkat kamu tanpa perlu akun.
-              Menghapus data situs browser akan mengosongkan ruang kerja ini.
-            </p>
-            <div className="grid grid-cols-2 gap-4 pt-1">
-              <div
-                className="p-3 bg-subtle border border-line"
-                style={{ borderRadius: "var(--radius-sm)" }}
-              >
-                <Metric value={wsCount} label="Workspace" />
-              </div>
-              <div
-                className="p-3 bg-subtle border border-line"
-                style={{ borderRadius: "var(--radius-sm)" }}
-              >
-                <Metric value={verCount} label="Versi bersih" />
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-2 border-t border-line">
-            <Button
-              variant="danger-outline"
-              size="sm"
-              icon={<Trash2 size={13} />}
-              onClick={() => setConfirmClear(true)}
+          <p className="text-xs text-fg-2 leading-relaxed">
+            Workspace Editor Analisis, Node Editor, dan riwayat dataset bersih
+            disimpan lokal di IndexedDB pada perangkat kamu tanpa perlu akun.
+            Menghapus data situs browser akan mengosongkan ruang kerja ini.
+          </p>
+          <div className="grid grid-cols-2 gap-4 pt-1">
+            <div
+              className="p-3 bg-subtle border border-line"
+              style={{ borderRadius: "var(--radius-sm)" }}
             >
-              Hapus semua data lokal
-            </Button>
+              <Metric value={wsCount} label="Workspace" />
+            </div>
+            <div
+              className="p-3 bg-subtle border border-line"
+              style={{ borderRadius: "var(--radius-sm)" }}
+            >
+              <Metric value={verCount} label="Versi bersih" />
+            </div>
           </div>
-        </Card>
-      </div>
+        </div>
+
+        <div className="pt-2 border-t border-line">
+          <Button
+            variant="danger-outline"
+            size="sm"
+            icon={<Trash2 size={13} />}
+            onClick={() => setConfirmClear(true)}
+          >
+            Hapus semua data lokal
+          </Button>
+        </div>
+      </Card>
 
       {/* Glosarium Istilah */}
       <section id="glosarium" className="space-y-4">

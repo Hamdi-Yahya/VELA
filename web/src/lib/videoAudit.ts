@@ -1,3 +1,5 @@
+import { MAX_VISION_DATASET_BYTES } from "./visionLimits";
+
 export interface VideoClipMetric {
   id: string;
   name: string;
@@ -252,6 +254,11 @@ export async function auditVideoCollection(
   task: string,
   onProgress?: (done: number, total: number) => void
 ): Promise<VideoAuditReport> {
+  const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+  if (totalBytes > MAX_VISION_DATASET_BYTES) {
+    throw new Error("Total ukuran koleksi video melebihi batas 500 MB.");
+  }
+
   const clips: VideoClipMetric[] = [];
   for (let i = 0; i < files.length; i++) {
     const metric = await probeSingleVideo(files[i]);
@@ -261,8 +268,6 @@ export async function auditVideoCollection(
 
   const valid = clips.filter((c) => c.valid);
   const invalidCount = clips.length - valid.length;
-  const totalBytes = files.reduce((a, f) => a + f.size, 0);
-
   const classDistribution: Record<string, number> = {};
   const formats: Record<string, number> = {};
   const aspectBuckets: Record<string, number> = {};

@@ -1,6 +1,6 @@
 /**
  * Smart Client-Side Tabular Importer untuk VELA Web
- * Mendukung: .csv, .tsv, .xlsx, .xls, .json, .jsonl
+ * Mendukung teks, JSON, Excel, serta konversi server untuk format biner tabular.
  * Mengonversi format non-CSV atau CSV ber-delimiter khusus (mis. ';' dari Excel Indonesia)
  * menjadi objek File CSV UTF-8 standar sehingga 100% kompatibel dengan seluruh endpoint backend.
  */
@@ -20,7 +20,12 @@ export interface TabularPreview {
 }
 
 export const SUPPORTED_TABULAR_ACCEPT =
-  ".csv,.tsv,.xlsx,.xls,.json,.jsonl";
+  ".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.xlsb,.ods,.json,.jsonl,.parquet,.feather,.arff,.dta,.sav,.zsav,.sas7bdat,.h5,.hdf5";
+
+export const SERVER_CONVERTED_SUFFIXES = new Set([
+  "parquet", "feather", "arff", "dta", "sav", "zsav", "sas7bdat", "h5", "hdf5",
+]);
+export const CLIENT_TABULAR_PARSE_LIMIT_BYTES = 10 * 1024 * 1024;
 
 /** Deteksi otomatis pemisah kolom dari baris pertama teks CSV/TSV */
 export function detectDelimiter(sampleText: string): "," | ";" | "\t" | "|" {
@@ -227,7 +232,7 @@ export async function inspectTabularFile(
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   const encoding = options?.encoding ?? "utf-8";
 
-  if (ext === "xlsx" || ext === "xls") {
+  if (["xlsx", "xls", "xlsm", "xlsb", "ods"].includes(ext)) {
     const XLSX = await import("xlsx");
     const buf = await file.arrayBuffer();
     const wb = XLSX.read(buf, { type: "array" });
@@ -344,7 +349,12 @@ export async function convertToStandardCsvFile(
   const baseName = file.name.replace(/\.[^.]+$/, "");
   const encoding = options?.encoding ?? "utf-8";
 
-  if (ext === "xlsx" || ext === "xls") {
+  if (file.size > CLIENT_TABULAR_PARSE_LIMIT_BYTES || SERVER_CONVERTED_SUFFIXES.has(ext)) {
+    const { convertDatasetToCsv } = await import("./api/upload");
+    return convertDatasetToCsv(file, baseName);
+  }
+
+  if (["xlsx", "xls", "xlsm", "xlsb", "ods"].includes(ext)) {
     const XLSX = await import("xlsx");
     const buf = await file.arrayBuffer();
     const wb = XLSX.read(buf, { type: "array" });

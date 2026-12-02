@@ -1,13 +1,22 @@
 import { apiFetch } from "./client";
 import type { VisionAnalysisResponse } from "../types.extra";
+import { MAX_VISION_DATASET_BYTES } from "../visionLimits";
 
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result ?? ""));
-    reader.onerror = () => reject(new Error(`Gagal membaca ${file.name}`));
-    reader.readAsDataURL(file);
-  });
+function makeImageForm(
+  files: File[],
+  options: { task?: string; autoDownload?: boolean }
+): FormData {
+  const form = new FormData();
+  const paths = files.map(
+    (file) => (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name
+  );
+  files.forEach((file) => form.append("files", file, file.name));
+  form.append("paths", JSON.stringify(paths));
+  if (options.task) form.append("task", options.task);
+  if (options.autoDownload !== undefined) {
+    form.append("auto_download", String(options.autoDownload));
+  }
+  return form;
 }
 
 export interface VisionClassifierStatus {
@@ -65,6 +74,10 @@ export async function analyzeVisionDataset(
   files: File[],
   task: string
 ): Promise<VisionAnalysisResponse> {
+  const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+  if (totalBytes > MAX_VISION_DATASET_BYTES) {
+    throw new Error("Total ukuran dataset gambar melebihi batas 500 MB.");
+  }
   if (files.length === 1 && files[0].name.toLowerCase().endsWith(".zip")) {
     const zipFile = files[0];
     const qs = new URLSearchParams({ filename: zipFile.name, task });
@@ -75,27 +88,17 @@ export async function analyzeVisionDataset(
         headers: { "Content-Type": "application/octet-stream" },
         body: zipFile,
       },
-      120_000
+      900_000
     );
   }
-
-  const encoded = await Promise.all(
-    files.map(async (file) => ({
-      path:
-        (file as File & { webkitRelativePath?: string }).webkitRelativePath ||
-        file.name,
-      data_base64: await fileToBase64(file),
-    }))
-  );
 
   return apiFetch<VisionAnalysisResponse>(
     "/api/vision/analyze",
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ task, files: encoded }),
+      body: makeImageForm(files, { task }),
     },
-    120_000
+    900_000
   );
 }
 
@@ -104,6 +107,10 @@ export async function classifyVisionDataset(
   files: File[],
   options: { autoDownload?: boolean } = {}
 ): Promise<VisionClassificationResponse> {
+  const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+  if (totalBytes > MAX_VISION_DATASET_BYTES) {
+    throw new Error("Total ukuran dataset gambar melebihi batas 500 MB.");
+  }
   if (files.length === 1 && files[0].name.toLowerCase().endsWith(".zip")) {
     const zipFile = files[0];
     const qs = new URLSearchParams({
@@ -117,29 +124,16 @@ export async function classifyVisionDataset(
         headers: { "Content-Type": "application/octet-stream" },
         body: zipFile,
       },
-      180_000
+      900_000
     );
   }
-
-  const encoded = await Promise.all(
-    files.map(async (file) => ({
-      path:
-        (file as File & { webkitRelativePath?: string }).webkitRelativePath ||
-        file.name,
-      data_base64: await fileToBase64(file),
-    }))
-  );
 
   return apiFetch<VisionClassificationResponse>(
     "/api/vision/classify",
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        auto_download: Boolean(options.autoDownload),
-        files: encoded,
-      }),
+      body: makeImageForm(files, { autoDownload: Boolean(options.autoDownload) }),
     },
-    180_000
+    900_000
   );
 }

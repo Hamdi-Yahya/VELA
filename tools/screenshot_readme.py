@@ -1,4 +1,4 @@
-"""Capture current DORA screens with deterministic, local demo data."""
+"""Capture current VELA screens with deterministic, local demo data."""
 
 from __future__ import annotations
 
@@ -227,7 +227,7 @@ def main() -> int:
     search_page._on_search_finished([
         DatasetSearchResult(
             dataset_id="kaggle:demo/titanic-passenger-survival",
-            author="DORA demo",
+            author="VELA demo",
             description="Example passenger survival dataset for the screenshot gallery.",
             downloads=12000,
             likes=340,

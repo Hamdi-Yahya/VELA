@@ -51,13 +51,13 @@ from backend.routers.reports import router as reports_router
 from backend.routers.research import router as research_router
 from backend.routers.versions import router as versions_router
 from backend.routers.vision import router as vision_router
+from backend.upload_utils import MAX_UPLOAD_BYTES, MAX_VISION_UPLOAD_BYTES
 
-MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_ANALYSIS_COLUMNS = 120
 MAX_DISTRIBUTION_COLUMNS = 60
 MAX_CORRELATION_COLUMNS = 24
 PREVIEW_ROWS = 50
-SUPPORTED_SUFFIXES = {".csv"}
+SUPPORTED_SUFFIXES = DatasetLoader.SUPPORTED_SUFFIXES
 PROFILE_REQUESTS_PER_MINUTE = int(os.getenv("PROFILE_REQUESTS_PER_MINUTE", "30"))
 RESEARCH_REQUESTS_PER_MINUTE = int(os.getenv("RESEARCH_REQUESTS_PER_MINUTE", "6"))
 RESEARCH_CACHE_TTL = 10 * 60
@@ -72,7 +72,7 @@ WEB_ORIGINS = [
     if origin.strip()
 ]
 
-app = FastAPI(title="DORA Web API", docs_url=None, redoc_url=None)
+app = FastAPI(title="VELA Web API", docs_url=None, redoc_url=None)
 
 _analysis_slot = threading.BoundedSemaphore(1)
 _rate_lock = threading.Lock()
@@ -86,14 +86,29 @@ _research_cache_lock = threading.Lock()
 
 @app.middleware("http")
 async def reject_oversized_upload(request, call_next):
-    if request.method == "POST" and request.url.path.startswith("/api/datasets/"):
+    if request.method == "POST" and (
+        request.url.path.startswith("/api/datasets/")
+        or request.url.path in {"/api/vision/analyze", "/api/vision/classify"}
+    ):
         try:
             request_size = int(request.headers.get("content-length", "0"))
         except ValueError:
             request_size = 0
-        if request_size > MAX_UPLOAD_BYTES:
+        is_vision_upload = request.url.path.startswith("/api/vision/")
+        request_limit = (
+            MAX_VISION_UPLOAD_BYTES + 16 * 1024 * 1024
+            if is_vision_upload
+            else MAX_UPLOAD_BYTES
+        )
+        if request_size > request_limit:
             return JSONResponse(
-                {"detail": "Ukuran dataset terlalu besar. Maksimal 10 MB."},
+                {
+                    "detail": (
+                        "Ukuran unggahan terlalu besar. Maksimal 500 MB."
+                        if is_vision_upload
+                        else "Ukuran unggahan terlalu besar. Maksimal 300 MB."
+                    )
+                },
                 status_code=413,
             )
     return await call_next(request)
@@ -101,7 +116,7 @@ async def reject_oversized_upload(request, call_next):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=WEB_ORIGINS,
     allow_credentials=False,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["*"],
@@ -210,6 +225,29 @@ async def clean_dataset(request: Request, strategy: str = "impute", columns: str
     temporary_path, filename = await _receive_upload(request)
     try:
         return await run_in_threadpool(_run_clean, temporary_path, filename, strategy, selected)
+    finally:
+        temporary_path.unlink(missing_ok=True)
+        _analysis_slot.release()
+
+
+@app.post("/api/datasets/convert")
+async def convert_dataset(request: Request) -> Response:
+    """Convert a supported tabular upload to UTF-8 CSV for browser workflows."""
+    temporary_path, filename = await _receive_upload(request)
+    try:
+        dataframe = await run_in_threadpool(_load_frame, temporary_path)
+        csv_bytes = dataframe.to_csv(index=False).encode("utf-8-sig")
+        if len(csv_bytes) > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail="Hasil konversi melebihi batas 300 MB. Kurangi jumlah baris atau kolom.",
+            )
+        return Response(
+            content=csv_bytes,
+            media_type="text/csv; charset=utf-8",
+        )
+    except DatasetLoadError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     finally:
         temporary_path.unlink(missing_ok=True)
         _analysis_slot.release()
@@ -441,7 +479,10 @@ async def _receive_upload(request: Request) -> tuple[Path, str]:
     if suffix not in SUPPORTED_SUFFIXES:
         raise HTTPException(
             status_code=400,
-            detail="DORA versi web hanya membaca file CSV (.csv).",
+            detail=(
+                "Format dataset tidak didukung. Gunakan: "
+                + ", ".join(sorted(SUPPORTED_SUFFIXES))
+            ),
         )
     if not _analysis_slot.acquire(blocking=False):
         raise HTTPException(
@@ -461,7 +502,7 @@ async def _receive_upload(request: Request) -> tuple[Path, str]:
                 if total_bytes > MAX_UPLOAD_BYTES:
                     raise HTTPException(
                         status_code=413,
-                        detail="Ukuran dataset terlalu besar. Maksimal 10 MB.",
+                        detail="Ukuran dataset terlalu besar. Maksimal 300 MB.",
                     )
                 temporary_file.write(chunk)
         if total_bytes == 0:

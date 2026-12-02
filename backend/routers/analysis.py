@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import math
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -25,10 +24,10 @@ from app.analyzer.inferential_statistics import InferentialStatisticsAnalyzer
 from app.analyzer.ml_readiness import analyze_ml_readiness
 from app.analyzer.relationships import RelationshipAnalyzer
 from app.core.exceptions import DatasetLoadError
+from backend.upload_utils import stream_request_to_temp
 
 router = APIRouter(prefix="/api/analysis", tags=["analysis"])
 
-MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_PLOT_ROWS = 20_000
 
 
@@ -46,19 +45,13 @@ def _json_safe(value: Any) -> Any:
     return _strip_non_finite(json.loads(json.dumps(value, default=str)))
 
 
-async def _load_csv_from_request(request: Request, filename: str) -> pd.DataFrame:
+async def _load_dataset_from_request(request: Request, filename: str) -> pd.DataFrame:
     suffix = Path(filename.replace("\\", "/")).suffix.lower()
-    if suffix != ".csv":
-        raise HTTPException(status_code=400, detail="DORA versi web hanya membaca file CSV (.csv).")
-    raw_bytes = await request.body()
-    if not raw_bytes:
-        raise HTTPException(status_code=400, detail="File dataset kosong.")
-    if len(raw_bytes) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="Ukuran dataset terlalu besar. Maksimal 10 MB.")
-
-    with tempfile.NamedTemporaryFile(prefix="dora-an-", suffix=".csv", delete=False) as tmp:
-        tmp.write(raw_bytes)
-        tmp_path = Path(tmp.name)
+    if suffix not in DatasetLoader.SUPPORTED_SUFFIXES:
+        raise HTTPException(status_code=400, detail="Format dataset tidak didukung.")
+    tmp_path = await stream_request_to_temp(
+        request, prefix="dora-an-", suffix=suffix
+    )
     try:
         return DatasetLoader().load(str(tmp_path))
     except DatasetLoadError as exc:
@@ -94,7 +87,7 @@ async def visualize_dataset(
     second_column: str = "",
 ) -> dict[str, Any]:
     """Compute visualization data matching Desktop AnalysisPage charts."""
-    df = await _load_csv_from_request(request, filename)
+    df = await _load_dataset_from_request(request, filename)
     sample = _sample_df(df)
 
     if chart_type == "covariance":
@@ -275,7 +268,7 @@ async def run_inferential_test(
     group_column: str = "",
 ) -> dict[str, Any]:
     """Run an explicit inferential statistical test via InferentialStatisticsAnalyzer."""
-    df = await _load_csv_from_request(request, filename)
+    df = await _load_dataset_from_request(request, filename)
     result = InferentialStatisticsAnalyzer().analyze(
         df,
         test=test,
@@ -294,7 +287,7 @@ async def run_ml_readiness(
     task: str = "",
 ) -> dict[str, Any]:
     """Compute pre-modeling ML Readiness assessment using app.analyzer.ml_readiness."""
-    df = await _load_csv_from_request(request, filename)
+    df = await _load_dataset_from_request(request, filename)
     scoped = df.iloc[:, :120]
     missing = MissingValueAnalyzer().analyze(scoped)
     dups = DuplicateAnalyzer().analyze(df)

@@ -1,4 +1,4 @@
-"""Small animated DORA startup screen shown while the desktop UI loads."""
+"""Small animated VELA startup screen shown while the desktop UI loads."""
 
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ class StartupSplash(QWidget):
         painter.setPen(QColor("#10254B"))
         title_font = QFont("Segoe UI", 23, QFont.Bold)
         painter.setFont(title_font)
-        painter.drawText(108, 70, "DORA")
+        painter.drawText(108, 70, "VELA")
 
         painter.setPen(QColor("#61738F"))
         subtitle_font = QFont("Segoe UI", 9)
@@ -108,8 +108,8 @@ class StartupSplash(QWidget):
         self._timer.stop()
         QMessageBox.critical(
             self,
-            "DORA tidak dapat dibuka",
-            f"DORA gagal disiapkan.\n\n{message}",
+            "VELA tidak dapat dibuka",
+            f"VELA gagal disiapkan.\n\n{message}",
         )
         self.close()
         application = QApplication.instance()

@@ -74,7 +74,7 @@ const SAMPLE_TDEB_CASE = JSON.stringify(
 );
 
 /**
- * Studio AI Paritas Desktop (Tanya DORA Management):
+ * Studio AI Paritas Desktop (Tanya VELA Management):
  * - Knowledge Base (DKB) SQLite FTS5: unggah dokumen (.txt/.md/.html/.pdf/.docx), reindex, hapus, uji pencarian sitasi [S#].
  * - Model & Hardware Preflight: cek Ollama, daftar adapter LoRA, spesifikasi CPU/RAM/GPU/VRAM, validator LoRA/QLoRA.
  * - Dataset TDID & Benchmark TDEB: validasi JSONL TDID, buat versi benchmark TDEB, dan lihat ringkasan evaluasi + review.

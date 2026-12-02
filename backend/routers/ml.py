@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import math
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -13,11 +12,9 @@ from fastapi import APIRouter, HTTPException, Request
 from app.analyzer import DatasetFingerprint, DatasetLoader
 from app.ml.intelligence import MLIntelligenceEngine
 from backend.routers.jobs import submit_job, update_job
+from backend.upload_utils import stream_request_to_temp
 
 router = APIRouter(prefix="/api/ml", tags=["ml"])
-
-MAX_UPLOAD_BYTES = 10 * 1024 * 1024
-
 
 def _strip_non_finite(obj: Any) -> Any:
     if isinstance(obj, float):
@@ -47,14 +44,9 @@ async def evaluate_ml_models(
 ) -> dict[str, str]:
     """Start background ML training and evaluation on an uploaded CSV."""
     suffix = Path(filename.replace("\\", "/")).suffix.lower()
-    if suffix != ".csv":
-        raise HTTPException(status_code=400, detail="Evaluasi ML web hanya membaca file CSV (.csv).")
+    if suffix not in DatasetLoader.SUPPORTED_SUFFIXES:
+        raise HTTPException(status_code=400, detail="Format dataset tidak didukung.")
 
-    raw_bytes = await request.body()
-    if not raw_bytes:
-        raise HTTPException(status_code=400, detail="File dataset kosong.")
-    if len(raw_bytes) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="Ukuran dataset terlalu besar. Maksimal 10 MB.")
     if not 0.0 < test_size < 0.5:
         raise HTTPException(status_code=400, detail="Porsi data uji harus antara 5% hingga 45%.")
 
@@ -75,13 +67,13 @@ async def evaluate_ml_models(
     target_override = target.strip() or None
     time_col_override = time_column.strip() or None
 
-    with tempfile.NamedTemporaryFile(prefix="dora-ml-", suffix=".csv", delete=False) as tmp:
-        tmp.write(raw_bytes)
-        tmp_path = Path(tmp.name)
+    tmp_path = await stream_request_to_temp(
+        request, prefix="dora-ml-", suffix=suffix
+    )
 
     def _worker(job_id: str, cancel_event) -> dict[str, Any]:
         try:
-            update_job(job_id, phase="Membaca dataset CSV", done=15, total=100, message="Memuat dataset ke memori…")
+            update_job(job_id, phase="Membaca dataset", done=15, total=100, message="Memuat dataset ke memori…")
             if cancel_event.is_set():
                 return {}
             df = DatasetLoader().load(str(tmp_path))

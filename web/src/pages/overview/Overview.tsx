@@ -701,13 +701,13 @@ export default function Overview() {
         <div ref={dropzoneSectionRef} className="space-y-4">
           <Dropzone
             onFile={runAnalysis}
-            maxSizeMB={10}
+            maxSizeMB={300}
             disabled={busy}
             previewBeforeSubmit
             onLoadSample={handleLoadSample}
             sampleLabel="Coba data contoh"
             headline="Seret file dataset ke sini untuk memulai audit"
-            hint="CSV, Excel (.xlsx/.xls), TSV, atau JSON · maks. 10 MB · deteksi sheet & pemisah otomatis"
+            hint="CSV, Excel, TSV, JSON, Parquet, Feather, ARFF, Stata, SPSS, SAS, HDF5 · maks. 300 MB"
           />
 
           {busy && (
@@ -1445,7 +1445,7 @@ export default function Overview() {
         <div className="space-y-4">
           <Dropzone
             onFile={runAnalysis}
-            maxSizeMB={10}
+            maxSizeMB={300}
             disabled={busy}
             previewBeforeSubmit
             onLoadSample={() => {
@@ -1453,7 +1453,7 @@ export default function Overview() {
             }}
             sampleLabel="Pakai data contoh"
             headline="Seret file dataset baru ke sini atau klik untuk memilih"
-            hint="Mendukung CSV, Excel (.xlsx/.xls), TSV, dan JSON · maks. 10 MB"
+            hint="Mendukung format dataset tabular umum · maks. 300 MB"
           />
 
           {busy && (

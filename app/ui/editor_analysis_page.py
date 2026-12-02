@@ -815,7 +815,7 @@ print(f"Rata-rata: {scores.mean():.3f} ± {scores.std():.3f}")
         self.root_layout.addWidget(self.editor_header_container)
 
         self.info_banner = QLabel(
-            "Template dibuat tim DORA, bukan oleh AI. Kode dijalankan lokal dengan salinan dataset; "
+            "Template dibuat tim VELA, bukan oleh AI. Kode dijalankan lokal dengan salinan dataset; "
             "hasilnya tidak mengubah dataset utama. Kode tidak diisolasi dari file dan jaringan komputer; "
             "jalankan hanya kode yang kamu percaya."
         )
@@ -1209,7 +1209,7 @@ plt.tight_layout()
         self.reload_notebook_button.setFixedSize(160, 34)
         self.reload_notebook_button.setEnabled(True)
         self.reload_notebook_button.setToolTip(
-            "Pulihkan sel template bawaan DORA dan bersihkan sel dari notebook yang diimpor."
+            "Pulihkan sel template bawaan VELA dan bersihkan sel dari notebook yang diimpor."
         )
         self.notebook_toolbar.addWidget(self.reload_notebook_button)
         self.save_notebook_button = QPushButton("Simpan notebook")
@@ -2368,7 +2368,7 @@ plt.tight_layout()
             f"$ python -m pip install --no-deps --target \"{self._environment_site_packages()}\" {package}\n\n"
         )
         self._append_library_log(
-            f"Dependency '{module}' belum tersedia. DORA memasang '{package}' otomatis.\n"
+            f"Dependency '{module}' belum tersedia. VELA memasang '{package}' otomatis.\n"
         )
         self.library_status.setText(f"Memasang {package} otomatis untuk sel notebook...")
         self.execution_note.setText(f"Memasang library {package}; sel akan dijalankan ulang setelah selesai...")
@@ -2390,7 +2390,7 @@ plt.tight_layout()
             step = self._steps[index]
             step["output"] = (
                 context["original_output"].rstrip()
-                + f"\n\nDORA mencoba memasang '{context['package']}' otomatis, tetapi pemasangan gagal "
+                + f"\n\nVELA mencoba memasang '{context['package']}' otomatis, tetapi pemasangan gagal "
                 + f"(kode {exit_code}). Buka tab Library untuk melihat log pemasangan."
             )
             step["charts"] = []
@@ -3016,9 +3016,9 @@ plt.tight_layout()
         if self._notebook_path is not None or self._notebook_dirty:
             response = QMessageBox.question(
                 self,
-                "Pulihkan notebook DORA",
+                "Pulihkan notebook VELA",
                 (
-                    "Pulihkan sel bawaan DORA? Sel dari notebook .ipynb yang terbuka "
+                    "Pulihkan sel bawaan VELA? Sel dari notebook .ipynb yang terbuka "
                     "dan perubahan saat ini akan dihapus dari editor. File sumber tetap aman."
                 ),
                 QMessageBox.Yes | QMessageBox.No,
@@ -3039,9 +3039,9 @@ plt.tight_layout()
             self.step_list.setCurrentRow(0)
         else:
             self._select_step(-1)
-        self.notebook_status_label.setText("Notebook bawaan DORA")
+        self.notebook_status_label.setText("Notebook bawaan VELA")
         self.library_status.setText(
-            f"Notebook bawaan DORA dipulihkan: {len(self._steps)} sel template."
+            f"Notebook bawaan VELA dipulihkan: {len(self._steps)} sel template."
         )
         self._autosave_timer.stop()
         self._save_autosave_state()
@@ -3184,7 +3184,7 @@ plt.tight_layout()
         self._notebook_dirty = False
         self.notebook_status_label.setText(f"Tersimpan: {Path(filename).name}")
         self.library_status.setText(
-            f"{len(steps)} sel dimuat ke notebook DORA dari {Path(filename).name}."
+            f"{len(steps)} sel dimuat ke notebook VELA dari {Path(filename).name}."
         )
         self._schedule_autosave()
 

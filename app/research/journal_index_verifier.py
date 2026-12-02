@@ -58,7 +58,7 @@ class JournalIndexVerifier:
                 "select": "id,display_name,maintainer,url,list_version,description",
             },
             timeout=timeout,
-            headers={"Accept": "application/json", "User-Agent": "DORA-DatasetResearch/1.0"},
+            headers={"Accept": "application/json", "User-Agent": "VELA-DatasetResearch/1.0"},
         )
         response.raise_for_status()
         payload = response.json()
@@ -128,7 +128,7 @@ class JournalIndexVerifier:
                     "select": "display_name,issn,issn_l,listed_in",
                 },
                 timeout=self.timeout,
-                headers={"Accept": "application/json", "User-Agent": "DORA-DatasetResearch/1.0"},
+                headers={"Accept": "application/json", "User-Agent": "VELA-DatasetResearch/1.0"},
             )
             response.raise_for_status()
             payload = response.json()
@@ -248,7 +248,7 @@ class JournalIndexVerifier:
                 response = httpx.get(
                     self.DOAJ_URL.format(query_issn),
                     timeout=self.timeout,
-                    headers={"Accept": "application/json", "User-Agent": "DORA-DatasetResearch/1.0"},
+                    headers={"Accept": "application/json", "User-Agent": "VELA-DatasetResearch/1.0"},
                 )
                 response.raise_for_status()
                 matched = self._doaj_match(response.json(), {self.normalize_issn(issn)})
@@ -287,7 +287,7 @@ class JournalIndexVerifier:
                     headers={
                         "Accept": "application/json",
                         "X-ELS-APIKey": self.elsevier_api_key,
-                        "User-Agent": "DORA-DatasetResearch/1.0",
+                        "User-Agent": "VELA-DatasetResearch/1.0",
                     },
                 )
                 if response.status_code in {401, 403}:

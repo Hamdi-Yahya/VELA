@@ -15,6 +15,8 @@ import { Select } from "./Input";
 import { formatBytes, formatInt } from "../../lib/format";
 import {
   SUPPORTED_TABULAR_ACCEPT,
+  CLIENT_TABULAR_PARSE_LIMIT_BYTES,
+  SERVER_CONVERTED_SUFFIXES,
   convertToStandardCsvFile,
   inspectTabularFile,
   type DelimiterOption,
@@ -41,7 +43,7 @@ const DELIMITER_LABELS: Record<"," | ";" | "\t" | "|", string> = {
   "|": "Pipa (|)",
 };
 
-const FORMAT_CHIPS = ["CSV", "XLSX / XLS", "TSV", "JSON / JSONL"];
+const FORMAT_CHIPS = ["CSV / TSV / TXT", "Excel", "JSON / JSONL", "Parquet / Feather / ARFF", "Stata / SPSS / SAS / HDF5"];
 
 /** Dropzone Pintar VELA — concentric frame, drag lift, format badges, & pratinjau langsung */
 export default function Dropzone({
@@ -132,7 +134,7 @@ export default function Dropzone({
         setError("File yang dipilih kosong. Pilih file yang berisi data tabel.");
         return;
       }
-      const rawCapMB = ext === "csv" ? maxSizeMB : Math.max(maxSizeMB, 15);
+      const rawCapMB = maxSizeMB;
       if (file.size > rawCapMB * 1024 * 1024) {
         setError(
           `File terlalu besar (${formatBytes(file.size)}). Batas maksimum ${maxSizeMB} MB.`
@@ -143,6 +145,46 @@ export default function Dropzone({
       setDelimiter("auto");
       setEncoding("utf-8");
       setSelectedSheet("");
+
+      if (file.size > CLIENT_TABULAR_PARSE_LIMIT_BYTES) {
+        if (ext === "csv") {
+          onFile(file);
+          return;
+        }
+        setConverting(true);
+        try {
+          const csvFile = await convertToStandardCsvFile(file);
+          if (csvFile.size > maxSizeMB * 1024 * 1024) {
+            setError(`Hasil konversi melebihi batas ${maxSizeMB} MB (${formatBytes(csvFile.size)}).`);
+            return;
+          }
+          onFile(csvFile);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Gagal memproses file.");
+        } finally {
+          setConverting(false);
+        }
+        return;
+      }
+
+      if (SERVER_CONVERTED_SUFFIXES.has(ext)) {
+        setConverting(true);
+        try {
+          const csvFile = await convertToStandardCsvFile(file);
+          if (csvFile.size > maxSizeMB * 1024 * 1024) {
+            setError(
+              `Hasil konversi tabel melebihi batas ${maxSizeMB} MB (${formatBytes(csvFile.size)}).`
+            );
+            return;
+          }
+          onFile(csvFile);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Gagal memproses file.");
+        } finally {
+          setConverting(false);
+        }
+        return;
+      }
 
       if (previewBeforeSubmit) {
         setPendingFile(file);

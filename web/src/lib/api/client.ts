@@ -8,7 +8,7 @@ export const HTTP_MESSAGES: Record<number, string> = {
   401: "Sesi habis, silakan muat ulang halaman.",
   403: "Akses ditolak.",
   404: "Layanan atau data tidak ditemukan.",
-  413: "File terlalu besar. Batasnya 10 MB. Coba simpan sebagian baris saja, lalu unggah lagi.",
+  413: "File terlalu besar. Batas dataset 300 MB; Vision Intelligence 500 MB.",
   422: "Data yang dikirim tidak sesuai format yang diharapkan.",
   429: "Terlalu banyak permintaan dalam 1 menit. Tunggu sebentar, lalu coba lagi.",
   500: "Server mengalami kesalahan saat memproses data. Coba lagi sebentar.",

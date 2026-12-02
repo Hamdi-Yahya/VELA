@@ -17,6 +17,12 @@ def get_project_root() -> Path:
 @lru_cache(maxsize=1)
 def get_data_dir() -> Path:
     """Return the writable runtime data directory for this application."""
+    configured_data_dir = os.environ.get("VELA_DATA_DIR", "").strip()
+    if configured_data_dir:
+        data_dir = Path(configured_data_dir).expanduser().resolve()
+        data_dir.mkdir(parents=True, exist_ok=True)
+        return data_dir
+
     if not getattr(sys, "frozen", False):
         return get_project_root() / "data"
 

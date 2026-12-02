@@ -1,4 +1,4 @@
-"""About page matching the DORA About frame."""
+"""About page for VELA."""
 
 from pathlib import Path
 import sys
@@ -51,14 +51,14 @@ class AboutPage(QWidget):
         self.content.setSpacing(0)
         self.scroll.setWidget(self.canvas)
 
-        self.title = QLabel("Tentang DORA")
+        self.title = QLabel("Tentang VELA")
         self.title.setObjectName("aboutFigmaTitle")
         self.title.setFixedHeight(41)
         self.content.addWidget(self.title)
         self.content.addSpacing(1)
 
         self.subtitle = QLabel(
-            "Kenali DORA, ruang kerja lokal untuk memahami dataset dan mendukung proses riset Anda."
+            "Kenali VELA, ruang kerja lokal untuk memahami dataset dan mendukung proses riset Anda."
         )
         self.subtitle.setObjectName("aboutFigmaSubtitle")
         self.subtitle.setFixedHeight(31)
@@ -103,11 +103,11 @@ class AboutPage(QWidget):
         brand_text = QVBoxLayout()
         brand_text.setContentsMargins(0, 0, 0, 0)
         brand_text.setSpacing(0)
-        brand_title = QLabel("DORA")
+        brand_title = QLabel("VELA")
         brand_title.setObjectName("aboutBrandTitle")
         brand_title.setFixedHeight(57)
         brand_text.addWidget(brand_title)
-        brand_subtitle = QLabel("Data Overview & Research Assistant")
+        brand_subtitle = QLabel("Visual Exploration & Literature Assistant")
         brand_subtitle.setObjectName("aboutBrandSubtitle")
         brand_subtitle.setContentsMargins(4, 0, 0, 0)
         brand_subtitle.setFixedWidth(276)
@@ -141,7 +141,7 @@ class AboutPage(QWidget):
         description_title.setFixedHeight(25)
         description_layout.addWidget(description_title)
         description = QLabel(
-            "DORA adalah aplikasi desktop yang membantu peneliti memahami dataset, "
+            "VELA adalah aplikasi desktop yang membantu peneliti memahami dataset, "
             "menemukan metode Machine Learning yang sesuai, dan menjelajahi riset akademik terkait "
             "dalam satu ruang kerja lokal. Mulai dari mengunggah dataset hingga membuat laporan riset, "
             "setiap langkah dirancang agar mudah diikuti."
@@ -163,7 +163,7 @@ class AboutPage(QWidget):
         details_layout = QVBoxLayout(self.details_section)
         details_layout.setContentsMargins(0, 0, 0, 0)
         details_layout.setSpacing(12)
-        self.details_heading = QLabel("DORA dalam satu ruang kerja")
+        self.details_heading = QLabel("VELA dalam satu ruang kerja")
         self.details_heading.setObjectName("aboutDetailsHeading")
         details_layout.addWidget(self.details_heading)
 
